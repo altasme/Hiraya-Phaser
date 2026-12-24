@@ -78,4 +78,8 @@ Re-based (merge, no force) onto DES main 7cd24bc: tsc clean, 70 unit (the serve 
 | 5 | 5d0bae7 carry-over on 21a3b26 | **success** | all steps incl. data drift, integration, journey, release package |
 | 6 | 6b0920b carry-over on 7cd24bc | **success** | unit 5 files, integration 6 files, journey 41/41 |
 | 7 | 8e64237 carry-over on 7cd24bc | **failure** | journey 40/41: canopy-fade timing flake (section 2c); typecheck, unit, build, audit, integration passed |
-The pushed head at the time of writing is re-run by pushing (CI triggers on push); its result is quoted in the hand-off message, not here.
+| 8 | f910493 (adds CSP check, flake analysis) | **failure** | journey 40/41, the SAME canopy-fade step (alpha 0.47) as run 7, so it recurs on the GitHub runner (2 of the last 4 runs); the CSP step after it did not run in CI (it passed locally and in the clean checkout) |
+Runs that are red are reported as red; nothing was re-run to turn them green.
+
+### Clean-checkout run (2026-12-24, commit f910493, fresh `git clone` of the pushed branch)
+`npm ci`, backend fetch (pinned server via local source), backend `npm ci`, data drift check, typecheck, build (with compress), unit 70/70, `npm audit --omit=dev` 0, real-server integration 42/42, browser journey 41/41, CSP-through-serve check 5/5, release package: all exit 0. (The whole-tree `npm audit` still reports dev-only advisories in vitest 3/tinypool, see section 2.)
