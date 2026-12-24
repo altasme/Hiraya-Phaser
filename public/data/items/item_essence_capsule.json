@@ -1,0 +1,8 @@
+{
+  "id": "item_essence_capsule",
+  "name": "Essence Capsule",
+  "kind": "capsule",
+  "shop_price_bc": 100,
+  "description": "Activated during a wild battle to try to capture a Beast (GDD §5.5). One capsule is used per attempt, whether it works or not.",
+  "comment": "The item and the BC-only sale are CLIENT-APPROVED in principle (GDD §5.5: Essence Capsule, BC consumable, price in data). shop_price_bc 100 is PROPOSED (D-DES-039): about 2 R with R = 50 BC (bc_rewards_analysis.md §6); calibrate in the playtest. The id matches ENG's ESSENCE_CAPSULE_ITEM. Appearance stays TBD (Q-V1)."
+}

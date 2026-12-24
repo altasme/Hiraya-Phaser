@@ -1,0 +1,8 @@
+{
+  "comment": "Starter kit, director-approved scope D-DES-044: 3 Essence Capsules + 1 Healing Potion, one time per account, granted atomically with the starter Beast (fulfilled purchase OR the free starter, D-ENG-068). A changed kit must use a NEW grant_id (starter_kit_v2). Items only: no BC, BE or PHP. Quantities are exactly the approved ones; nothing new invented.",
+  "grant_id": "starter_kit_v1",
+  "items": [
+    { "item_id": "item_essence_capsule", "qty": 3 },
+    { "item_id": "item_healing_potion", "qty": 1 }
+  ]
+}

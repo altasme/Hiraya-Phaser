@@ -1,0 +1,18 @@
+{
+  "id": "card_rile_up",
+  "name": "PH_Rile Up",
+  "category": "other",
+  "cost": 2,
+  "element": "elem_venom",
+  "target": "priority",
+  "power": 9,
+  "description": "Venom hit; the user gains Empower.",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_empower",
+      "apply_to": "self"
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_03, unlock L12. Concept card; numbers tunable in DES-007."
+}

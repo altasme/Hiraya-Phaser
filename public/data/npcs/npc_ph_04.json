@@ -1,0 +1,49 @@
+{
+  "id": "npc_ph_04",
+  "name": "PH_Gate Warden",
+  "comment": "Transcribed by ENG (ENG-014) from documentation/design/world/vs1_region.md; DES owns the content. Position is an ENG PLACEHOLDER on the placeholder map (KI-ENG-021). BC reward amounts are TBD and not part of this file yet. In front of the Cave Gate; interact only; once per account; defeating the Warden opens the gate (5.4).",
+  "region": "region_ph_01",
+  "pos": [
+    47,
+    26
+  ],
+  "facing": "up",
+  "challenges_on_sight": false,
+  "roster": [
+    {
+      "beast": "beast_ph_03",
+      "level": 7,
+      "slot": "front",
+      "cards": [
+        "card_venom_spit",
+        "card_fang_strike"
+      ]
+    },
+    {
+      "beast": "beast_ph_06",
+      "level": 7,
+      "slot": "mid",
+      "cards": [
+        "card_plate_bash",
+        "card_iron_guard"
+      ]
+    },
+    {
+      "beast": "beast_ph_04",
+      "level": 7,
+      "slot": "back",
+      "cards": [
+        "card_tail_lash",
+        "card_splash_dash"
+      ]
+    }
+  ],
+  "player_party_cap": 3,
+  "ai_profile": "elemental",
+  "rematch": {
+    "mode": "once"
+  },
+  "on_defeat": {
+    "set_flag": "flag_ph_warden_defeated"
+  }
+}

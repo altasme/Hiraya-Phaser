@@ -1,0 +1,10 @@
+{
+  "comment": "CLIENT-APPROVED (GDD §4.5, D-12). Centavos. Server config only; the client never sends a price.",
+  "price_centavos": {
+    "common": 30000,
+    "rare": 60000,
+    "epic": 150000,
+    "mythic": 450000,
+    "legendary": 1500000
+  }
+}

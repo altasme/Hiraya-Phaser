@@ -1,0 +1,12 @@
+{
+  "id": "card_basic_attack",
+  "name": "Basic Attack",
+  "category": "standard",
+  "cost": 0,
+  "element": "none",
+  "target": "priority",
+  "power": 6,
+  "always_available": true,
+  "description": "Always available, 0 AP, neutral. Never uses an equipped slot (GDD §8.6).",
+  "comment": "PROPOSED (D-09). Power from the cost curve, cost 0."
+}

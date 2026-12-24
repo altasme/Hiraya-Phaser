@@ -1,0 +1,49 @@
+{
+  "id": "beast_ph_02",
+  "name": "PH_Mudhorn",
+  "element": "elem_terra",
+  "rarity": "common",
+  "habitats": [
+    "hab_dense_forest",
+    "hab_cave"
+  ],
+  "base": {
+    "hp": 56,
+    "atk": 8,
+    "def": 11,
+    "spd": 7
+  },
+  "growth_tenths": {
+    "hp": 20,
+    "atk": 6,
+    "def": 9,
+    "spd": 4
+  },
+  "max_ap": 6,
+  "exp_yield": 100,
+  "starter": true,
+  "size_class": "M",
+  "cards": [
+    {
+      "id": "card_horn_ram",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_mud_guard",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_ground_stomp",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 45
+  },
+  "art": {
+    "rig": "beast_ph_02__rig",
+    "portrait": "beast_ph_02__portrait",
+    "card": "beast_ph_02__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011). Stats from documentation/design/progression.md; tuned with the DES prototype sim (documentation/design/balance/), not yet with tools/balance_sim."
+}
