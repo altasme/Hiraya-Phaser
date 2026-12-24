@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T05:46:50.829Z",
+ "at": "2026-12-24T09:41:23.120Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -62,6 +62,11 @@
    "detail": ""
   },
   {
+   "name": "Formation buttons (To reserve, Remove, Save, Cancel) do not overlap each other, slots or Beast chips at 1280x720, 1024x600, 844x390, 932x430, 720x1280",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "a fixture Beast with HP above its maximum is labelled TEST DATA in Collection",
    "ok": true,
    "detail": ""
@@ -112,7 +117,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (8 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (9 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -184,7 +189,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/d277f500-83fa-46f3-a4c7-168f186a4dae/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/ea2a1165-92f6-403b-b08f-2c481262c13d/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -242,7 +247,7 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/d277f500-83fa-46f3-a4c7-168f186a4dae/demo-tame",
+  "200 POST /beasts/ea2a1165-92f6-403b-b08f-2c481262c13d/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",

@@ -179,6 +179,10 @@ describe("40-round wild stalemate (server rule D-DES-087/091, shown by the clien
         const allDown = Object.values(v.state.units).filter((u) => u.side === "player").every((u) => u.fainted);
         expect(v.result!.outcome, "STALEMATE DIAGNOSTIC (not draw, not a defeat) " + diag()).toBe("defeat"); expect(allDown, "defeat without a wipe " + diag()).toBe(true);
         expect(stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`)).toBe("defeat"); expect(p.diverged).toBe(0);
+        // Only the PROVEN stun-lock case may retry (ENG + DES analysis 2026-12-24): the approved Eel Pool fight is Sparkeel L7, whose Shock Coil stuns a defend-only Beast (it cannot defend) until the 84 max HP is gone one or two rounds before the cap.
+        // Anything else (another enemy, or a defeat well before round 36) is a real regression and fails here instead of being retried.
+        expect(enc.view?.setup?.enemy?.[0], "unexpected enemy in a non-draw " + diag()).toMatchObject({ speciesId: "beast_ph_05", level: 7 }); expect(v.state.round, "defeat far before the round cap " + diag()).toBeGreaterThanOrEqual(36);
+        console.warn(`[stalemate test] attempt ${attempt}: stun-lock defeat at round ${v.state.round} (known case, retrying on a fresh account): ${diag()}`);
         notes.push(`attempt ${attempt}: legitimate defeat at round ${v.state.round} vs ${JSON.stringify(enc.view?.setup?.enemy)}`); p.close(); continue;
       }
       expect(v.state.round).toBeGreaterThanOrEqual(40); expect(v.state.round).toBeLessThanOrEqual(41); expect(v.result!.rewards).toBeNull(); expect(v.result!.captured).toBeNull();

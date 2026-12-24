@@ -75,6 +75,18 @@ try {
   const st = bs[0]; step("a starter Beast cannot be harvested: the button is disabled and the starter note is shown", (await uiTexts()).some((t) => t.includes("can't be harvested")));
   await click("close"); await until(async () => (await page.evaluate(() => window.__hirayaUI.screen())) === "hub");
   await click("hub-formation"); step("Formation screen shows the starter in the server's position", await until(async () => (await uiTexts()).some((t) => t.includes("Front") || t.includes("Mid") || t.includes("Back")) && (await uiTexts()).some((t) => t.includes(`L${st.level}`)))); await shot("06_formation");
+  // Formation buttons never overlap each other, the slots or the Beast chips, at the main size and at narrow/short/portrait sizes (regression: Cancel used to cover To reserve / Remove at 1280x720).
+  { const bad = []; const sizes = [[1280, 720], [1024, 600], [844, 390], [932, 430], [720, 1280]]; const vp0 = page.viewportSize();
+    for (const [W, H] of sizes) { await page.setViewportSize({ width: W, height: H }); await sleep(900);
+      const r = await page.evaluate(() => { const g = window.__game; const out = { btn: {}, obs: [], screen: [innerWidth, innerHeight] };
+        const walk = (list) => { for (const o of list) { const n = o.name || ""; if (o.active && o.visible && o.getBounds && /^(to-reserve|remove|save|cancel|slot-|chip-)/.test(n)) { const b = o.getBounds(); const row = [b.x, b.y, b.x + b.width, b.y + b.height, n]; if (/^(slot-|chip-)/.test(n)) out.obs.push(row); else out.btn[n] = row; } if (o.list) walk(o.list); } };
+        for (const sc of g.scene.getScenes(true)) walk(sc.children.list); return out; });
+      const hit = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1; const names = Object.keys(r.btn);
+      for (const n of ["to-reserve", "remove", "save", "cancel"]) if (!r.btn[n]) bad.push(`${W}x${H}: button ${n} not on screen`);
+      for (let i = 0; i < names.length; i++) { const a = r.btn[names[i]]; if (a[0] < 0 || a[1] < 0 || a[2] > W || a[3] > H) bad.push(`${W}x${H}: ${names[i]} leaves the screen`); for (let j = i + 1; j < names.length; j++) if (hit(a, r.btn[names[j]])) bad.push(`${W}x${H}: ${names[i]} overlaps ${names[j]}`); for (const o of r.obs) if (hit(a, o)) bad.push(`${W}x${H}: ${names[i]} overlaps ${o[4]}`); }
+      if (W === 1280) await shot("06_formation_1280"); if (W === 844) await shot("06_formation_844x390"); }
+    await page.setViewportSize(vp0); await sleep(700);
+    step("Formation buttons (To reserve, Remove, Save, Cancel) do not overlap each other, slots or Beast chips at 1280x720, 1024x600, 844x390, 932x430, 720x1280", bad.length === 0, bad.slice(0, 4).join("; ")); }
   await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
 
   // FIXTURES (database writes the game cannot cause): extra Beasts, levels set by hand, capsules, positions. HP is always set to the Beast's REAL maximum (as the server reports it), never to an impossible number.
