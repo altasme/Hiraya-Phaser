@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { checkDist } from "./release_gate.ts";
+const gate = checkDist("dist"); if (gate.length) { console.error("RELEASE GATE FAILED, not packaging:\n  - " + gate.join("\n  - ")); process.exit(1); }
 const out = process.argv[2] ?? "release"; mkdirSync(out, { recursive: true });
 const git = (...a: string[]) => { try { return execFileSync("git", a, { encoding: "utf8" }).trim(); } catch { return "unknown"; } };
 const commit = git("rev-parse", "HEAD"), dirty = git("status", "--porcelain") !== "";
