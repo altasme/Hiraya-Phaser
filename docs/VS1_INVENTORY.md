@@ -1,4 +1,4 @@
-# VS-1 content and feature inventory (DES, 2026-12-24, updated after the browser journey grew to 89 steps)
+# VS-1 content and feature inventory (DES, 2026-12-24, updated after the browser journey is now 94 steps)
 Repository https://github.com/altasme/hiraya-phaser, branch `des/integration-on-main` (candidate, NOT accepted, NOT merged). Rules and data come from the pinned server `98c8b8d` (Wildlands `main`), read from `.backend/data`. VS-1 scope = GDD v2 §2.2.
 Status words: **DONE-VERIFIED** (DES ran an automated check that covers it, level named) / **BUILT-UNVERIFIED** (code and server rule exist, no DES check through the Phaser client) / **INCOMPLETE** (missing or placeholder). Nothing here is VS-1 acceptance: human playtest and Redmi 14C are still required.
 Proof levels: S = real-server integration test (DES-run), B = browser journey in headless Chromium (DES-run), L = layout/placement e2e (DES-run), D = document only.
@@ -7,6 +7,9 @@ Proof levels: S = real-server integration test (DES-run), B = browser journey in
 `node e2e/journey.mjs`: **89/89 steps**. New in this cycle: new-player onboarding (sign up, Tamer name, starter choice), gate refusal and gate opening, Warden fight, walking through the gate into the cave, river and cave habitat encounters, Eel Pool, Glimmer Hollow, Tamer Center potion / buy-potion refusal / fainted list / Recover all, defeat, taming purchase (payments off, then on), sandbox payment confirmation, harvest by hold gesture.
 
 **GitHub Actions on tip `9d099fd`: run 51567228042, SUCCESS, every step green, journey 89/89** (https://github.com/altasme/Hiraya-Phaser/actions/runs/51567228042). Earlier runs on `cf35931` and `ee32f6f` failed only because the journey's new-visitor and phone steps timed out on the slower CI machine (fixed by longer waits; no product defect).
+
+## ART world fixes merged (art/vs1-world-fixes @288f9ad, merged into this branch, base not reset)
+Reviewed by DES: Tamer Center entry from the world (entrance (45,50), reach 2; matches `tamer_center_demo_spec.md` TC-F4 / D-DES-078; the older draft tilemap marks (46,50), both inside reach), habitat label above the world, camera bounds = map, reachability unit tests. Priority in the world menu and on the interact key: NPC, then Investigate, then Tamer Center (no NPC or discovery point stands near the door). Browser-verified (journey 94/94): no Tamer Center prompt at the spawn tile, prompt at (45,51) with no competing button, the button opens the Tamer Center screen, the forest label shows in the forest and none in town. Label wording is "PH_Dense Forest", "PH_River and Lake", "PH_Cave": the PH_ prefix is the placeholder-name rule; final habitat names are a design/text decision. DES UI, battle placement (7b18c81) and CI fix (63fcb0a) are unchanged; layout, placement, CSP checks pass. Merge fix by DES: duplicate `habitatAt` import.
 
 ## Content counts against GDD §2.2
 | Item | VS-1 target | In data | Status |

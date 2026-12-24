@@ -229,6 +229,12 @@ try {
   const lastWorld = () => [...frames].reverse().find((m) => m.type === "world_state");
   const hab = { hab_dense_forest: ["beast_ph_01", "beast_ph_02", "beast_ph_03", "beast_ph_08"], hab_river_lake: ["beast_ph_04", "beast_ph_05"], hab_cave: ["beast_ph_02", "beast_ph_06", "beast_ph_07"] };
 
+  // ---- ART world fixes: Tamer Center entry from the world, habitat label (merged art/vs1-world-fixes) ----
+  await teleport(48, 51); step("at the spawn tile (3 tiles from the door) the world does not offer the Tamer Center", !(await has("tamer-center")));
+  await teleport(45, 51); step("next to the Tamer Center door the world offers Enter: Tamer Center and no NPC or Investigate button competes with it", (await until(() => has("tamer-center"))) && !(await has("npc-npc_ph_01")) && !(await has("poi-poi_ph_01"))); await shot("19_tc_prompt");
+  await click("tamer-center"); step("Enter: Tamer Center opens the Tamer Center screen", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "tamercenter")); await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
+  { const f = pairIn("hab_dense_forest"); await teleport(f.x, f.y); await sleep(500); const wt = await worldTexts(); step("standing in the forest the world names the habitat for the player", wt.some((x) => x.includes("Dense Forest")), JSON.stringify(wt.filter((x) => x.includes("Forest")))); await teleport(45, 51); await sleep(400); step("in town no habitat label is shown", !(await worldTexts()).some((x) => /Forest|River|Cave/.test(x))); }
+
   // ---- river and cave habitats through the screens: real steps, real server roll, the enemy belongs to the habitat ----
   for (const h of ["hab_river_lake", "hab_cave"]) {
     const t = pairIn(h); step(`${h}: the real region has an open habitat tile to stand on`, !!t); if (!t) continue;

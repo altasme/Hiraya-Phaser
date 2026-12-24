@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T10:08:10.849Z",
+ "at": "2026-12-24T10:59:46.283Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -117,7 +117,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (8 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -239,7 +239,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/7126c1e3-1428-43ef-b4ce-b2f2c3acaebb/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/08379422-ef47-4402-9139-9747a2368d86/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -267,14 +267,39 @@
    "detail": ""
   },
   {
+   "name": "at the spawn tile (3 tiles from the door) the world does not offer the Tamer Center",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "next to the Tamer Center door the world offers Enter: Tamer Center and no NPC or Investigate button competes with it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Enter: Tamer Center opens the Tamer Center screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "standing in the forest the world names the habitat for the player",
+   "ok": true,
+   "detail": "[\"PH_Dense Forest\"]"
+  },
+  {
+   "name": "in town no habitat label is shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "hab_river_lake: the real region has an open habitat tile to stand on",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "hab_river_lake: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_05 L3)",
+   "name": "hab_river_lake: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_04 L3)",
    "ok": true,
-   "detail": "[\"hab_river_lake\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_05\",\"level\":3}]"
+   "detail": "[\"hab_river_lake\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_04\",\"level\":3}]"
   },
   {
    "name": "hab_river_lake: the fight ends with a server result on screen (victory)",
@@ -379,7 +404,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / 6ba47ebf-b0c7-47c2-8cba-fbadfe26190b|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / 126bc5c1-cdd7-400b-ad66-a495e54b8615|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -404,7 +429,7 @@
   {
    "name": "a new visitor (no guest switch) lands on the sign-in screen",
    "ok": true,
-   "detail": ""
+   "detail": "[\"login\",[]]"
   },
   {
    "name": "registering with a matching password opens the Tamer creation screen",
@@ -482,21 +507,25 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
+  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/7126c1e3-1428-43ef-b4ce-b2f2c3acaebb/demo-tame",
+  "200 POST /beasts/08379422-ef47-4402-9139-9747a2368d86/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",
   "200 GET /beasts",
   "200 GET /beasts",
+  "200 GET /recovery",
+  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
+  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -515,7 +544,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /recovery",
-  "200 POST /beasts/8fc0c52f-6a87-4b88-abe7-4319bd0b6dd9/use-item",
+  "200 POST /beasts/48e809ef-4b78-4dab-a720-58f40c8a5e9c/use-item",
   "200 GET /recovery",
   "402 POST /items/healing-potion/buy",
   "200 GET /recovery",
@@ -523,11 +552,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /recovery",
-  "200 POST /recovery/start",
-  "200 GET /recovery"
+  "200 GET /beasts"
  ],
  "framesSeen": [
   "auth_ok",

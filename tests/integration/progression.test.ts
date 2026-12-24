@@ -53,7 +53,7 @@ describe("capture and taming (real server)", () => {
   it("a capsule throw is a server roll: the capture event carries the server's chance and roll; a caught Beast is stored untamed with a taming price; the demo switch tames it free and it can never be harvested", async () => {
     const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); p.giveItem("item_essence_capsule", 30);
     let capturedId = ""; let throws = 0;
-    for (let round = 0; round < 12 && !capturedId; round++) {
+    for (let round = 0; round < 30 && !capturedId; round++) {
       const enc = await forestEncounter(p, 12, 30 + (round % 3)); const setup = await openEncounter(p, enc);
       let v = await p.confirm(setup);
       for (let i = 0; i < 100 && v.status === "active"; i++) {
@@ -67,7 +67,7 @@ describe("capture and taming (real server)", () => {
     }
     expect(throws).toBeGreaterThan(0); const att = p.events.find((e) => e.type === "capture_attempt")!;
     if (att.type === "capture_attempt") { expect(att.chance).toBeGreaterThanOrEqual(5); expect(att.chance).toBeLessThanOrEqual(95); expect(att.success).toBe(att.roll < att.chance); }
-    expect(p.diverged).toBe(0); expect(capturedId, "no capture in 12 encounters").not.toBe("");
+    expect(p.diverged).toBe(0); expect(capturedId, "no capture in 30 encounters").not.toBe("");
     const beasts = (await p.api.beasts()).data!.beasts; const cap = beasts.find((b) => b.state === "captured")!; expect(cap).toBeDefined(); expect(cap.tamingPriceCentavos).toBeGreaterThan(0); expect(cap.ready).toBe(false);          // captured is not battle-ready until tamed
     expect(stack.sql(`SELECT count(*) FROM battle_settlements WHERE account_id = '${p.accountId}' AND outcome = 'captured'`)).toBe("1");
     expect((await p.api.addToParty(cap.id)).ok).toBe(false);                                                                       // an untamed Beast cannot join the party

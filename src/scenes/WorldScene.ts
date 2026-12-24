@@ -8,7 +8,6 @@ import { nearTamerCenter } from '../world/tamercenter';
 import { nameOf } from '../data/names';
 import { str } from '../data/gamedata';
 import { inferProgress, objectiveKey } from '../world/objective';
-import { habitatAt } from '../world/region';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
 
 const T = 64;
