@@ -1,0 +1,58 @@
+# ENG reconciliation report: `integration/phaser-unified` vs the official base (DES `21a3b26`)
+
+Status: ENG proposal for DES/Director review. Nothing here is merged into `main`. VS-1 is NOT accepted: human playtesting, Redmi 14C validation and production-readiness review are all still required.
+
+## 0. Decision and state of the branches
+- Official base: **DES `main` 21a3b26**. ENG's stand-alone client is not being developed further.
+- `integration/phaser-unified` @ `98bb823` (already on origin) is **not** suitable as the canonical branch: it also contains ART `1a05fd0`, whose commit `d387382` makes the **rejected M1 Beast set the default** (`src/art/beasts.ts`). That contradicts the Director's decision. ENG asks that `98bb823` is not used as a base or merged. It will not be deleted without Director approval (irreversible action).
+- Replacement for review: **`eng/carryover-on-des-main`** = exactly `21a3b26` + the ENG carry-over listed in section 1 (commit hash in the ENG hand-off message). It changes ONE `src/` file (`src/net/api.ts`) and keeps `src/art/*` (including the `beasts_v2` default) byte-identical to 21a3b26. DES must review it before anything reaches `main`.
+- ART's later commits (`18b4aba`, `cc26b81`, `d387382`, `1a05fd0`) are NOT in this branch; ART should rebase on whatever DES/Director agree, minus the M1 default.
+
+## 1. Carry over (architecture and networking)
+| # | Change | Files | Shared with DES? | Evidence |
+|---|---|---|---|---|
+| 1 | **Single-flight token refresh** in `ApiClient`; a 401 retries with a token another request already refreshed. Without it, concurrent 401s each rotate the refresh token and the server revokes the session on replay. | `src/net/api.ts` (+9/-2 lines, public API unchanged) | YES: DES owns `services.ts` callers (`restore()`, `onTokens`); no caller changes needed | new unit test (`tests/unit/net.test.ts`), real-server test "refresh tokens rotate" |
+| 2 | Real-server tests: backend contract, security scope (forged tokens, rotation/revocation, WS auth-first, teleport/burst/foreign battle/stale seq, tenant isolation, 4001 replace), world content (every NPC/POI) | `tests/integration/{backend,security_scope,world_content}.test.ts`, `tools/stack.ts` | additive | 41 integration tests pass on the DES client |
+| 3 | Production build: Phaser chunk, hashed assets, brotli/gzip, no source maps | `vite.config.ts`, `tools/compress.ts` | `vite.config.ts` is shared: proxy block kept, build block added | build ok |
+| 4 | Reference production server (CSP, caching, `/api` + `/ws` proxy), nginx sample, deterministic release package | `tools/serve.ts`, `deploy/`, `tools/package_release.ts` | additive | `tests/unit/serve.test.ts` |
+| 5 | Pinned backend + fetch tool; CI workflow (typecheck, unit, data-drift vs pinned backend, build, audit, integration, browser journey, release artifact) | `backend.lock`, `tools/fetch_backend.ts`, `.github/workflows/ci.yml` | additive | **CI has never run on GitHub** (needs `BACKEND_TOKEN`) |
+| 6 | Docs (architecture, testing, deployment, security, coverage, multiplayer audit) | `docs/*.md` | additive; ART/DES docs untouched | |
+Not carried: all ENG scenes/UI, ENG world renderer, ENG e2e suite and perf tools (duplicates of DES/ART production screens).
+
+## 2. Server-integration / security gaps in the selected base
+1. **Refresh race (fixed by #1).** Severity: medium (random logouts on any screen issuing parallel requests).
+2. **Guest entry is ON by default** (`services.ts`: `guest !== "0"`): the default build creates throwaway guest accounts. Needs a Director/server decision for production (server flag or build flag). Not changed.
+3. **Refresh token in `localStorage`**: readable by any script in the origin. `index.html` carries no CSP; the CSP exists only in `tools/serve.ts`/nginx. Production must be served through one of those. A cookie-based session needs a server change.
+4. **"Demo tame" button is in the production UI** (`UIScene.ts`). The server refuses it when `NODE_ENV=production`; the client should still hide it unless the server says it is available. Not changed (DES-owned).
+5. **S-1 (server repo, open):** the battle `view` leaks RNG stream state to clients. Server fix, not client.
+6. **Dev-dependency advisories:** `vitest@3`/`tinypool` (critical, test runner only, not shipped). ENG recommends bumping to `vitest@5.1.2` (worked on ENG's branch, all tests pass); it is a shared-file change (`package.json`) and is therefore NOT in the carry-over branch. CI audits production dependencies only until DES agrees.
+7. Payments, monetisation and blockchain remain off; no BE/PHP rate or BC-taming assumption exists in the client.
+
+8. **Flaky DES test:** `progression.test.ts` "a wild fight nobody wins ends in a draw after round 40" failed once in 4 runs (`expected 'defeat' to be 'draw'`, wild beast_ph_05 L7, round 40) and passed 3 reruns. Random encounter/foe, so the outcome may depend on the roll. DES to investigate (test or rule), ENG has not changed it.
+
+## 3. Shared systems that could conflict with DES's live gameplay adapter
+| System | Risk | Rule proposed |
+|---|---|---|
+| `src/net/api.ts` | ENG edits while DES adds endpoints | DES adds endpoints; ENG owns `call/refresh/send`; both review the other's PR |
+| `src/net/realtime.ts`, `protocol.ts` | wire-type change breaks `BattleFlow`/`live.ts` | change only with the real-server integration tests green |
+| `services.ts` | single `api`/`rt` instance; `onTokens` persistence | DES owns; ENG only reviews |
+| `vite.config.ts`, `package.json`, `tsconfig.json`, `index.html` | build/proxy/toolchain edits collide | ENG owns build; DES/ART ask via PR |
+| `public/` (tracked art + data copy) | ART art vs DES data copy | ART owns `assets/`, DES `data/` (CI drift check) |
+| Stack launchers `scripts/stack.mjs` (DES) and `tools/stack.ts` (ENG) | duplicate | merge later; both start the real server |
+
+## 4. Release, persistence, reconnect, performance
+- **Persistence:** DES journey step "after refresh" and ENG real-server test confirm position/state survive reload and re-login.
+- **Reconnect:** DES `RealtimeClient` already has backoff 1/2/4/8/15 s, 4001/4003 final, battle/world resume and same-seq resend; the real-server test "dropped connection mid-battle resumes, identical command never applied twice" passes.
+- **Release:** `public/assets` is not hashed (24+ MB of tracked art), so cache invalidation relies on `serve.ts` revalidation (`stale-while-revalidate` for PNG). First load is ~39 MB of dist; no load-time budget has been measured on the integrated build.
+- **Performance:** nothing measured on real GPUs or on the Redmi 14C. Scale mode is RESIZE (100% x 100%), so large/high-DPR screens render more pixels than the old fixed FIT design. SwiftShader-only evidence. Needs the device gate.
+- **Browsers:** only Chromium (headless, software GL). No Firefox/Safari/Windows evidence. No Android approval is claimed.
+- **CI:** never run on GitHub.
+
+Verified on `eng/carryover-on-des-main`: typecheck clean, 69 unit, build ok, integration 40/41 on the first run (the flaky test above; 41/41 earlier on the same code in the other branch), browser journey 36/36, `npm audit --omit=dev` clean.
+
+## 5. Merge plan, file ownership, test requirements
+1. DES reviews `eng/carryover-on-des-main` (section 1). If accepted, DES (not ENG) merges it to `main` after the Director's go-ahead. ENG never pushes to `main`.
+2. ART rebases its visual work on the agreed `main`, without the M1 default; the approved Beast set is decided by the Director.
+3. One UI implementation: `main` currently has canvas screens (`UIScene`); the DOM-panel directive reported by ART is unresolved here and must be settled by DES/Director before ART restyles (no second UI path).
+4. Required before merge: `npm run typecheck`, `npm test`, `npm run build`, `npm run test:integration`, `npm run e2e` (36 steps), `npm audit --omit=dev`; screenshots of battle wide-V and Town v2 unchanged.
+5. Required before VS-1 acceptance (not done): human playtest, Redmi 14C validation, production-readiness review, CI run on GitHub.

@@ -4,3 +4,7 @@ dist
 *.log
 shots
 e2e/.tmp
+.backend
+release
+.env
+test-results

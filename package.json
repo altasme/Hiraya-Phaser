@@ -6,14 +6,32 @@
   "description": "Hiraya Wildlands Phaser client (presentation + client-side prediction only; every rule outcome comes from the server).",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node tools/compress.ts dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "sync-data": "node scripts/sync_data.mjs",
     "stack": "node scripts/stack.mjs",
-    "e2e": "node e2e/journey.mjs"
+    "e2e": "node e2e/journey.mjs",
+    "serve": "node tools/serve.ts",
+    "backend:fetch": "node tools/fetch_backend.ts",
+    "check": "npm run typecheck && npm test && npm run build"
   },
-  "dependencies": { "phaser": "^3.90.0" },
-  "devDependencies": { "typescript": "^5.9.0", "vite": "^7.0.0", "vitest": "^3.2.0", "@types/node": "^24.0.0", "playwright": "^1.55.0" }
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0",
+    "@types/node": "^24.0.0",
+    "playwright": "^1.55.0",
+    "ws": "^8.18.0",
+    "pg": "^8.13.0",
+    "@types/ws": "^8.5.0",
+    "@types/pg": "^8.11.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
 }
