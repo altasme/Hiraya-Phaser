@@ -1,0 +1,10 @@
+{
+  "id": "status_burn",
+  "name": "PH_Burn",
+  "kind": "dot",
+  "percent": 6,
+  "duration_turns": 3,
+  "tick_order": 1,
+  "description": "Lose 6% of max HP (minimum 1) at turn start, 3 turns. Not applied by any VS-1 card (no Pyro Beast in VS-1).",
+  "comment": "PROPOSED (D-09, GDD \u00a78.9). Values from GDD \u00a78.9; tunable."
+}

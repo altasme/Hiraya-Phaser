@@ -1,0 +1,47 @@
+{
+  "id": "npc_ph_03",
+  "name": "PH_Cave Prospector",
+  "comment": "Transcribed by ENG (ENG-014) from documentation/design/world/vs1_region.md; DES owns the content. Position is an ENG PLACEHOLDER on the placeholder map (KI-ENG-021). BC reward amounts are TBD and not part of this file yet. Cave road outside the gate; interact only (5.3).",
+  "region": "region_ph_01",
+  "pos": [
+    52,
+    30
+  ],
+  "facing": "up",
+  "challenges_on_sight": false,
+  "roster": [
+    {
+      "beast": "beast_ph_04",
+      "level": 8,
+      "slot": "front",
+      "cards": [
+        "card_tail_lash",
+        "card_splash_dash"
+      ]
+    },
+    {
+      "beast": "beast_ph_02",
+      "level": 8,
+      "slot": "mid",
+      "cards": [
+        "card_horn_ram",
+        "card_mud_guard"
+      ]
+    },
+    {
+      "beast": "beast_ph_06",
+      "level": 8,
+      "slot": "back",
+      "cards": [
+        "card_plate_bash",
+        "card_iron_guard"
+      ]
+    }
+  ],
+  "player_party_cap": 3,
+  "ai_profile": "defensive",
+  "rematch": {
+    "mode": "cooldown",
+    "cooldown_seconds": 86400
+  }
+}

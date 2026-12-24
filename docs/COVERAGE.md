@@ -1,4 +1,5 @@
 # Coverage matrix: director's required Phaser client scope → implementation → evidence
+> Status: written for ENG's earlier stand-alone client; the integrated app has the same wire contract. Re-confirm per release.
 
 Legend: ✔ implemented and tested here · ◐ implemented, limitation noted · ✘ not implemented (reason).
 

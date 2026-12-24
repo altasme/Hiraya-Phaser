@@ -1,0 +1,11 @@
+{
+  "id": "card_splash_dash",
+  "name": "PH_Splash Dash",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_aqua",
+  "target": "priority",
+  "power": 14,
+  "description": "Aqua dash and bite.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_04, unlock L5. Concept card; numbers tunable in DES-007."
+}

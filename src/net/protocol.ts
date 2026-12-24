@@ -105,7 +105,7 @@ export type ServerMessage =
   | EncounterStart
   | { type: "error"; ref?: string | null; code: string; message: string };
 
-export type { ApiResult } from "./http";
+export interface ApiResult<T = unknown> { ok: boolean; status: number; data: T | null; code: string; message: string; field: string }
 export interface Beast {
   id: string; speciesId: string; state: string; level: number; exp: number; hp: number; maxHp: number; nickname: string | null; obtainedVia: string;
   equippedCards: string[]; unlockedCards: string[]; expToNext: number; tamingPriceCentavos: number | null; name: string; element: string; rarity: string;

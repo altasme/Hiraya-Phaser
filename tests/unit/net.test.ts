@@ -36,7 +36,7 @@ describe("ApiClient token handling", () => {
 class FakeSocket implements SocketLike {
   sent: string[] = []; readyState = 0; onopen: SocketLike["onopen"] = null; onmessage: SocketLike["onmessage"] = null; onclose: SocketLike["onclose"] = null; onerror: SocketLike["onerror"] = null;
   send(d: string) { this.sent.push(d); } close() { this.readyState = 3; }
-  open() { this.readyState = 1; this.onopen?.(); } say(m: object) { this.onmessage?.({ data: JSON.stringify(m) }); } drop(code = 1006) { this.readyState = 3; this.onclose?.({ code, reason: "" }); }
+  open() { this.readyState = 1; this.onopen?.({}); } say(m: object) { this.onmessage?.({ data: JSON.stringify(m) }); } drop(code = 1006) { this.readyState = 3; this.onclose?.({ code, reason: "" }); }
 }
 function rig() {
   const sockets: FakeSocket[] = []; const timers: Array<{ fn: () => void; ms: number }> = [];
@@ -83,5 +83,19 @@ describe("makeCommand builds only what the legal action allows", () => {
     expect(makeCommand({ type: "reposition", toRows: ["mid"] }, "u", 4, "mid")).toEqual({ type: "reposition", seq: 4, uid: "u", toRow: "mid" });
     expect(makeCommand({ type: "capsule", targets: ["e1"] }, "u", 5, "e1")).toEqual({ type: "capsule", seq: 5, uid: "u", target: "e1" });
     expect(makeCommand({ type: "defend" }, "u", 6)).toEqual({ type: "defend", seq: 6, uid: "u" }); expect(makeCommand({ type: "flee" }, "u", 7)).toEqual({ type: "flee", seq: 7, uid: "u" });
+  });
+});
+
+describe("ApiClient refresh is single-flight (integration finding I-1)", () => {
+  it("three concurrent 401s cause exactly ONE /auth/refresh; every call retries with the new token", async () => {
+    const calls: string[] = []; let refreshed = 0;
+    const transport = async (_m: string, url: string, headers: Record<string, string>) => {
+      calls.push(url.replace(/^.*\/\/[^/]+/, "")); await new Promise((r) => setTimeout(r, 5));
+      if (url.endsWith("/auth/refresh")) { refreshed++; return { status: 200, text: JSON.stringify({ accessToken: "new", refreshToken: "r2" }) }; }
+      return headers["authorization"] === "Bearer new" ? { status: 200, text: "{}" } : { status: 401, text: "{}" };
+    };
+    const api = new ApiClient("/api", transport as never); api.setTokens({ accessToken: "old", refreshToken: "r1" });
+    const rs = await Promise.all([api.me(), api.beasts(), api.wallet()]);
+    expect(rs.every((r) => r.ok)).toBe(true); expect(refreshed).toBe(1); expect(api.refreshToken).toBe("r2");
   });
 });

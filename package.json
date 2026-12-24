@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Hiraya Wildlands browser client: Phaser 4 + TypeScript + Vite. Presentation only; every rule is decided by the existing server.",
+  "description": "Hiraya Wildlands browser client: Phaser 3.90 + TypeScript + Vite. Presentation only; every rule is decided by the existing server.",
   "engines": {
     "node": ">=24"
   },
@@ -15,11 +15,11 @@
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "backend:fetch": "node tools/fetch_backend.ts",
-    "assets:sync": "node tools/sync_assets.ts",
     "check": "npm run typecheck && npm test && npm run build",
     "stack": "node tools/stack.ts",
     "serve": "node tools/serve.ts",
-    "test:e2e": "vitest run --project e2e"
+    "sync-data": "node scripts/sync_data.mjs",
+    "e2e": "node e2e/journey.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

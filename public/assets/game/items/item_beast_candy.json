@@ -1,0 +1,8 @@
+{
+  "id": "item_beast_candy",
+  "name": "Beast Candy",
+  "kind": "heal",
+  "heal_percent": 100,
+  "description": "Fully restores a Beast's health (GDD §9).",
+  "comment": "Full restore is CLIENT-APPROVED (GDD §9). Bought with PHP through sku_beast_candy, not sold for BC, so there is no shop_price_bc."
+}

@@ -1,4 +1,5 @@
 # Multiplayer / MMO audit (director order: "audit the existing project's actual multiplayer scope; do not invent functionality or silently remove approved requirements")
+> Status: written for ENG's earlier stand-alone client; the integrated app has the same wire contract. Re-confirm per release.
 
 Sources audited: GDD v2 §0/§2.2/§13/§8.12/§15 milestones (Hiraya Wildlands repo, pinned commit in `backend.lock`), `server/apps/realtime/src/protocol.ts`, `server/apps/realtime/src/*`, `server/apps/api/src/app.ts`, the Godot client's networking code, and the live server (tests below).
 

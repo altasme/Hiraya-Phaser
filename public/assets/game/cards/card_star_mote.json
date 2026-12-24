@@ -1,0 +1,11 @@
+{
+  "id": "card_star_mote",
+  "name": "PH_Star Mote",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_arcane",
+  "target": "priority",
+  "power": 14,
+  "description": "Arcane motes.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_07, unlock L1. Concept card; numbers tunable in DES-007."
+}

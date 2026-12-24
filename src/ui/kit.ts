@@ -1,63 +1,96 @@
-// Small UI toolkit over Phaser game objects: buttons, panels, labels, toast. Design space is 1280x720 (the scale manager fits it to any screen); touch targets are >= 48 px.
-// Every button registers itself in `registry` so browser tests and accessibility tooling can find and press it by label (window.__hiraya.press("Label")).
-import Phaser from "phaser";
+import Phaser from 'phaser';
 
-export const W = 1280, H = 720;
-export const C = { bg: 0x14202a, panel: 0x1f2f3b, panel2: 0x2a3f4f, edge: 0x4c6a7e, accent: 0x7fd18b, accentDark: 0x3f8f55, warn: 0xe0a458, bad: 0xd66a6a, text: "#f2f6f8", dim: "#9fb4c2", hp: 0x6fcf7f, hpLow: 0xe0a458, hpCrit: 0xd66a6a, ap: 0x6fa8dc } as const;
-export const FONT = "system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif";
+// UI kit (ART). Warm dark panels with a gold rule, serif headings: the established Hiraya UI look. Everything scales with `u(scene)` so one layout works from a 1640x720 phone to 1920x1080 desktop.
+export const FONT = 'Georgia, "Times New Roman", serif';
+export const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+export const COL = { panel: 0x17110c, panel2: 0x241a12, gold: 0xc9a94a, goldHi: 0xf0c84a, cream: '#f4ead0', dim: '#b9ad90', danger: '#e07a5f', ok: '#8fd18a', ink: 0x0b0806 };
 
-export interface Pressable { caption: string; press(): void; enabled(): boolean; shown(): boolean }
-export const registry = new Set<Pressable>();
-
-export function text(s: Phaser.Scene, x: number, y: number, str: string, size = 22, color: string = C.text, o: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
-  return s.add.text(x, y, str, { fontFamily: FONT, fontSize: `${size}px`, color, ...o });
+/** UI scale factor: 1.0 at 720 px height (landscape phone), up to 1.7 on large screens, never below 0.75. */
+export function u(scene: Phaser.Scene): number {
+  const { width, height } = scene.scale;
+  return Phaser.Math.Clamp(Math.min(height / 720, width / 1100), 0.75, 1.7);
 }
 
-export function panel(s: Phaser.Scene, x: number, y: number, w: number, h: number, fill: number = C.panel, alpha = 0.96, radius = 14): Phaser.GameObjects.Graphics {
-  const g = s.add.graphics({ x, y }); g.fillStyle(fill, alpha).fillRoundedRect(0, 0, w, h, radius).lineStyle(2, C.edge, 1).strokeRoundedRect(0, 0, w, h, radius); return g;
+export function panel(scene: Phaser.Scene, w: number, h: number, accent: number = COL.gold): Phaser.GameObjects.Container {
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.4).fillRoundedRect(-w / 2 + 4, -h / 2 + 8, w, h, 16);
+  g.fillStyle(COL.panel, 0.96).fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+  g.lineStyle(2, accent, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+  g.lineStyle(1, accent, 0.28).strokeRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 12);
+  return scene.add.container(0, 0, [g]);
 }
 
-export class Button extends Phaser.GameObjects.Container implements Pressable {
-  private bg: Phaser.GameObjects.Graphics; private txt: Phaser.GameObjects.Text; private isOn = true; private cb: () => void;
-  caption: string; override w: number; h: number; primary: boolean;
-  constructor(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, cb: () => void, primary = false) {
-    super(scene, x, y); this.caption = label; this.w = w; this.h = h; this.cb = cb; this.primary = primary;
-    this.bg = scene.add.graphics(); this.txt = text(scene, w / 2, h / 2, label, Math.min(24, Math.floor(h * 0.42)), C.text, { align: "center", wordWrap: { width: w - 16 } }).setOrigin(0.5);
-    this.add([this.bg, this.txt]); this.setSize(w, h); this.draw(false);
-    this.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
-    this.on("pointerover", () => this.isOn && this.draw(true)); this.on("pointerout", () => this.draw(false));
-    this.on("pointerup", () => { if (this.isOn) this.press(); });
-    scene.add.existing(this); registry.add(this);
-    this.once(Phaser.GameObjects.Events.DESTROY, () => registry.delete(this));
+export function text(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color = COL.cream, opts: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
+  return scene.add.text(x, y, s, { fontFamily: SANS, fontSize: Math.round(size) + 'px', color, ...opts });
+}
+export function heading(scene: Phaser.Scene, x: number, y: number, s: string, size: number): Phaser.GameObjects.Text {
+  return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', color: '#f0dca0', fontStyle: 'bold', stroke: '#0b0806', strokeThickness: Math.max(2, Math.round(size / 9)) }).setOrigin(0.5);
+}
+
+export type BtnKind = 'primary' | 'secondary' | 'danger' | 'ghost';
+export function button(scene: Phaser.Scene, x: number, y: number, label: string, w: number, h: number, onClick: () => void, kind: BtnKind = 'primary', enabled = true): Phaser.GameObjects.Container {
+  const fill = { primary: 0x3d6b3a, secondary: 0x3a2d20, danger: 0x7a2f22, ghost: 0x00000000 }[kind];
+  const edge = { primary: 0x9fd08a, secondary: COL.gold, danger: 0xe0836a, ghost: COL.gold }[kind];
+  const bg = scene.add.graphics();
+  const draw = (hot: boolean) => {
+    bg.clear();
+    bg.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 12);
+    bg.fillStyle(fill, kind === 'ghost' ? (hot ? 0.25 : 0.0) : enabled ? (hot ? 1 : 0.92) : 0.35).fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+    bg.lineStyle(2, edge, enabled ? 1 : 0.35).strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+  };
+  draw(false);
+  const t = scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: Math.round(h * 0.4) + 'px', color: enabled ? COL.cream : '#7d7463', fontStyle: 'bold' }).setOrigin(0.5);
+  const c = scene.add.container(x, y, [bg, t]).setSize(w, h);
+  if (enabled) {
+    const hit = scene.add.rectangle(0, 0, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+    c.add(hit);
+    hit.on('pointerover', () => draw(true));
+    hit.on('pointerout', () => { draw(false); c.setScale(1); });
+    hit.on('pointerdown', () => c.setScale(0.97));
+    hit.on('pointerup', () => { c.setScale(1); onClick(); });
   }
-  private draw(hover: boolean): void {
-    const base = !this.isOn ? 0x2a3640 : this.primary ? (hover ? C.accent : C.accentDark) : (hover ? C.edge : C.panel2);
-    this.bg.clear().fillStyle(base, 1).fillRoundedRect(0, 0, this.w, this.h, 10).lineStyle(2, this.isOn ? C.edge : 0x3a4852, 1).strokeRoundedRect(0, 0, this.w, this.h, 10);
-    this.txt.setColor(this.isOn ? C.text : "#6f8190");
-  }
-  setLabel(l: string): this { this.caption = l; this.txt.setText(l); return this; }
-  setEnabled(e: boolean): this { this.isOn = e; this.draw(false); return this; }
-  enabled(): boolean { return this.isOn; }
-  shown(): boolean { return this.active && this.visible && this.scene.scene.isActive(); }
-  press(): void { if (this.isOn) this.cb(); }
+  return c;
 }
 
-export function button(s: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, cb: () => void, primary = false): Button { return new Button(s, x, y, w, h, label, cb, primary); }
-
-/** A transient message at the bottom centre (clear of the Tamer, the painted sign and the objective line). */
-export function toast(s: Phaser.Scene, msg: string, ms = 3200): void {
-  const t = text(s, W / 2, H - 88, msg, 22, C.text, { backgroundColor: "#0e1820", padding: { x: 18, y: 10 }, align: "center", wordWrap: { width: 720 } }).setOrigin(0.5, 1).setDepth(10000).setScrollFactor(0);
-  s.time.delayedCall(ms, () => t.destroy());
+/** Text field backed by a real DOM input (keyboard, paste, mobile keyboard and password managers all work). */
+export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: number, placeholder: string, password = false, value = ''): { dom: Phaser.GameObjects.DOMElement; value: () => string } {
+  const el = document.createElement('input');
+  el.type = password ? 'password' : 'text';
+  el.placeholder = placeholder; el.value = value;
+  el.autocomplete = password ? 'current-password' : 'username';
+  Object.assign(el.style, { width: w + 'px', height: h + 'px', boxSizing: 'border-box', padding: '0 14px', fontSize: Math.round(h * 0.4) + 'px', fontFamily: SANS, color: '#f4ead0', background: '#241a12', border: '2px solid #8a7433', borderRadius: '10px', outline: 'none' });
+  el.addEventListener('focus', () => { el.style.borderColor = '#f0c84a'; });
+  el.addEventListener('blur', () => { el.style.borderColor = '#8a7433'; });
+  return { dom: scene.add.dom(x, y, el), value: () => el.value };
 }
 
-/** Wraps a Phaser DOM form element: inputs are real HTML (mobile keyboards, password managers, accessibility). */
-export function domForm(s: Phaser.Scene, x: number, y: number, html: string, width = 420): Phaser.GameObjects.DOMElement {
-  const el = s.add.dom(x, y).createFromHTML(`<div class="hform" style="width:${width}px;font-family:${FONT};color:#f2f6f8">${html}</div>`);
-  return el;
+export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: number, ratio: number, color = 0x6fc25a): Phaser.GameObjects.Container {
+  const back = scene.add.rectangle(0, 0, w, h, 0x2b2420).setOrigin(0, 0.5).setStrokeStyle(1, 0x5a4d38);
+  const fill = scene.add.rectangle(0, 0, Math.max(1, w * Phaser.Math.Clamp(ratio, 0, 1)), h - 2, color).setOrigin(0, 0.5);
+  return scene.add.container(x, y, [back, fill]);
 }
 
-export function hpColor(hp: number, max: number): number { const p = max > 0 ? hp / max : 0; return p <= 0.25 ? C.hpCrit : p <= 0.5 ? C.hpLow : C.hp; }
-export function hpBar(s: Phaser.Scene, x: number, y: number, w: number, h: number, hp: number, max: number): Phaser.GameObjects.Graphics {
-  const g = s.add.graphics({ x, y }); g.fillStyle(0x0b1218, 1).fillRoundedRect(0, 0, w, h, 4); const f = max > 0 ? Math.max(0, Math.min(1, hp / max)) : 0;
-  if (f > 0) g.fillStyle(hpColor(hp, max), 1).fillRoundedRect(1, 1, Math.max(2, (w - 2) * f), h - 2, 3); return g;
+/** Transient notification (toast). Stacks at the bottom centre, above touch controls; never covers world art such as the Tamer Center sign. */
+export function toast(scene: Phaser.Scene, msg: string, ms = 2600, kind: 'info' | 'ok' | 'error' = 'info'): void {
+  const { width, height } = scene.scale; const k = u(scene);
+  const edge = kind === 'ok' ? 0x8fd18a : kind === 'error' ? 0xe07a5f : COL.gold;
+  const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: Math.round(16 * k) + 'px', color: COL.cream, align: 'center', wordWrap: { width: Math.min(width * 0.4, 520 * k) } }).setOrigin(0.5);
+  const w = t.width + 36 * k, h = t.height + 20 * k;
+  const bg = scene.add.rectangle(0, 0, w, h, COL.panel, 0.95).setStrokeStyle(2, edge);
+  const z = scene.cameras.main.zoom;                                       // a zoomed camera also scales fixed (scroll-factor 0) objects around the screen centre: undo that so the toast is where it says
+  const sx = width / 2, sy = height - 72 * k - h / 2;
+  const c = scene.add.container(width / 2 + (sx - width / 2) / z, height / 2 + (sy - height / 2) / z, [bg, t]).setScrollFactor(0).setScale(1 / z).setDepth(300000).setAlpha(0);
+  scene.tweens.add({ targets: c, alpha: 1, y: c.y - 8 / z, duration: 200 });
+  scene.time.delayedCall(ms, () => scene.tweens.add({ targets: c, alpha: 0, duration: 260, onComplete: () => c.destroy() }));
+}
+
+/** Tooltip: shown on hover (desktop) or long-press (touch) by callers; positions itself inside the screen. */
+export function tooltip(scene: Phaser.Scene, x: number, y: number, title: string, body: string): Phaser.GameObjects.Container {
+  const k = u(scene);
+  const t1 = scene.add.text(0, 0, title, { fontFamily: FONT, fontSize: Math.round(16 * k) + 'px', color: '#f0dca0', fontStyle: 'bold' });
+  const t2 = scene.add.text(0, t1.height + 4, body, { fontFamily: SANS, fontSize: Math.round(13 * k) + 'px', color: COL.cream, wordWrap: { width: 240 * k } });
+  const w = Math.max(t1.width, t2.width) + 24 * k, h = t1.height + t2.height + 24 * k;
+  const bg = scene.add.rectangle(w / 2 - 12 * k, h / 2 - 12 * k, w, h, COL.panel, 0.97).setStrokeStyle(2, COL.gold);
+  const px = Phaser.Math.Clamp(x, 8, scene.scale.width - w - 8), py = Phaser.Math.Clamp(y, 8, scene.scale.height - h - 8);
+  return scene.add.container(px + 12 * k, py + 12 * k, [bg, t1, t2]).setDepth(310000).setScrollFactor(0);
 }

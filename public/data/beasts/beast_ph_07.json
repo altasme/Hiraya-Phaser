@@ -1,0 +1,48 @@
+{
+  "id": "beast_ph_07",
+  "name": "PH_Glimmerbat",
+  "element": "elem_arcane",
+  "rarity": "epic",
+  "habitats": [
+    "hab_cave"
+  ],
+  "base": {
+    "hp": 40,
+    "atk": 13,
+    "def": 9,
+    "spd": 12
+  },
+  "growth_tenths": {
+    "hp": 10,
+    "atk": 9,
+    "def": 5,
+    "spd": 8
+  },
+  "max_ap": 6,
+  "exp_yield": 300,
+  "starter": false,
+  "size_class": "L",
+  "cards": [
+    {
+      "id": "card_star_mote",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_veil_pierce",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_rune_boon",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 15
+  },
+  "art": {
+    "rig": "beast_ph_07__rig",
+    "portrait": "beast_ph_07__portrait",
+    "card": "beast_ph_07__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011). Stats from documentation/design/progression.md; tuned with the DES prototype sim (documentation/design/balance/), not yet with tools/balance_sim."
+}

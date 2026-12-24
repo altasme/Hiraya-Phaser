@@ -1,0 +1,5 @@
+{
+  "comment": "PROPOSED (D-28, GDD \u00a79: recovery time TBD by the client). Real seconds on the server clock, per Beast, in parallel. Not client-approved: change here, never in code.",
+  "damaged_seconds": 30,
+  "fainted_seconds": 120
+}

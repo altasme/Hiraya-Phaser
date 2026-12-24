@@ -3,15 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import pg from "pg";
 import { readFileSync } from "node:fs";
-import { Api } from "../../src/net/api.ts";
-import { HttpClient } from "../../src/net/http.ts";
+import { ApiClient } from "../../src/net/api.ts";
 import { startStack, type Stack } from "../../tools/stack.ts";
 
 let stack: Stack; const APPEARANCE = { body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_style: "hair_ph_01", hair_color: "color_ph_01", outfit: "outfit_ph_01" };
 beforeAll(async () => { stack = await startStack(); }, 120000); afterAll(async () => { await stack?.stop(); });
 let n = 0;
 async function player(x: number, y: number) {
-  const http = new HttpClient(stack.api), api = new Api(http), email = `c${Date.now()}${n++}@example.test`; const reg: any = await api.register(email, "correct horse battery"); http.setTokens(reg.data);
+  const http = new ApiClient(stack.api), api = http, email = `c${Date.now()}${n++}@example.test`; const reg: any = await api.register(email, "correct horse battery"); http.setTokens(reg.data);
   await api.createTamer(`Cx${Date.now().toString().slice(-8)}${n}`, APPEARANCE); await api.claimStarter("beast_ph_01");
   const c = new pg.Client({ connectionString: stack.dbUrl }); await c.connect(); await c.query("update tamers set pos_x=$1,pos_y=$2 where account_id=(select id from accounts where email=$3)", [x, y, email]); await c.end();
   const ws = new WebSocket(stack.ws), msgs: any[] = []; ws.on("message", (d) => msgs.push(JSON.parse(String(d)))); await new Promise((r) => ws.on("open", r)); ws.send(JSON.stringify({ type: "auth", token: http.accessToken }));

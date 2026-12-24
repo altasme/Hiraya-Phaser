@@ -1,32 +1,92 @@
-import Phaser from "phaser";
-import { C, text, W, H } from "../ui/kit.ts";
-import { route, sessionOf } from "./common.ts";
-import { WORLD_FILES, WORLD_JSON } from "../art/world/buildWorld.ts";
-import { browserFetcher, loadGameData } from "../rules/gamedata.ts";
+import Phaser from 'phaser';
+import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
+import { services } from '../services';
+import { toast } from '../ui/kit';
+import { nameOf } from '../data/names';
 
-/** Loads what every scene needs, then restores a saved session (or enters as a guest when the page enables it) and routes. */
+const A = 'assets/';
+const NPC = ['scout', 'angler', 'prospector', 'warden'];
+const TOWN = ['flank', 'sidefringe', 'shadow', 'glow', 'base_graded', 'fringe', 'over', 'sign'];
+const VFX = ['speck', 'leaf', 'spark', 'glow', 'dust'];
+
+/** Loading screen + asset load for the world. Shows real progress; no placeholder art is substituted for missing files (a failed file is reported on screen). */
 export class BootScene extends Phaser.Scene {
-  constructor() { super("Boot"); }
+  constructor() { super('Boot'); }
+
   preload(): void {
-    const bar = this.add.graphics(), msg = text(this, W / 2, H / 2 + 60, "Loading...", 22, C.dim).setOrigin(0.5);
-    this.load.on("progress", (p: number) => { bar.clear().fillStyle(C.accentDark, 1).fillRect(W / 2 - 200, H / 2 + 20, 400 * p, 14); msg.setText(`Loading ${Math.round(p * 100)}%`); });
-    this.load.image("logo", "assets/brand/hiraya__logo_cutout_v1.png");
-    this.load.json("art_layer", "data/world/world_ph__art_layer_v2.json");
-    this.load.json("town_map", "data/world/town_test_map.json");
-    this.load.json("card_fx", "data/client/card_fx.json");
-    for (const f of WORLD_FILES) this.load.image(f.key, f.url);
-    for (const f of WORLD_JSON) this.load.json(f.key, f.url);
-    this.load.spritesheet("tamer", "assets/world/placeholder/world_ph__tamer_sheet_v3.png", { frameWidth: 96, frameHeight: 144 });
+    const { width, height } = this.scale;
+    const cx = width / 2, cy = height / 2;
+    this.add.rectangle(cx, cy, width * 2, height * 2, 0x0b1410);
+    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: 'Georgia, serif', fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
+    title.setShadow(0, 3, '#000', 8, true, true);
+    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: 'Georgia, serif', fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
+    const bar = this.add.graphics();
+    const frame = this.add.graphics();
+    const w = Math.min(420, width * 0.7), x0 = cx - w / 2, y0 = cy + 20;
+    frame.lineStyle(2, 0x5f7f55, 1).strokeRoundedRect(x0 - 3, y0 - 3, w + 6, 20, 8);
+    const failed: string[] = [];
+    this.load.on('progress', (p: number) => {
+      bar.clear().fillStyle(0xc9a94a, 1).fillRoundedRect(x0, y0, Math.max(6, w * p), 14, 6);
+    });
+    this.load.on('loaderror', (f: Phaser.Loader.File) => {
+      failed.push(f.key);
+      sub.setText(`Missing asset: ${failed.join(', ')}`).setColor('#e07a5f');
+    });
+    this.load.on('complete', () => { if (failed.length === 0) sub.setText('Ready'); });
+
+    const L = this.load;
+    L.json('artlayer', A + 'data/world_ph__art_layer_v2.json');
+    L.json('townmap', A + 'data/town_test_map.json');
+    L.json('town_overrides', A + 'world/town/baked/town_overrides.json');
+    L.image('terrain', A + 'world/placeholder/world_ph__terrain_atlas.png');
+    L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
+    L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
+    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v3.png', { frameWidth: 96, frameHeight: 144 });
+    for (const n of NPC) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
+    for (const k of ['cave_gate_closed', 'cave_gate_open', 'footbridge', 'eel_pool', 'glimmer_hollow']) L.image('lm_' + k, A + `world/placeholder/world_ph__${k}.png`);
+    L.image('town_ground', A + 'world/town/baked/town_ground_region.webp');
+    for (const t of TOWN) L.image('town_' + t, A + `world/town/town_tamer_center__${t}.png`);
+    L.image('lamp', A + 'world/town/town_lamp__on.png');
+    L.image('lamp_shadow', A + 'world/town/town_lamp__shadow.png');
+    L.image('edge_west', A + 'world/town/town_ground__edge_scatter_west.png');
+    L.image('edge_east', A + 'world/town/town_ground__edge_scatter_east.png');
+    const decals: Record<string, number> = { leaf: 6, twig: 4, moss: 5, stone: 8, tuft: 8 };
+    for (const [kind, n] of Object.entries(decals)) {
+      for (let i = 0; i < n; i++) L.image(`decal_${kind}_${String(i).padStart(2, '0')}`, A + `world/town/decals/town_decal__${kind}_${String(i).padStart(2, '0')}.png`);
+    }
+    for (const v of VFX) L.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
   }
+
   async create(): Promise<void> {
-    const ses = sessionOf(this);
-    ses.data = await loadGameData(browserFetcher);   // approved game data (DES loader): names, strings, cards, species, region for display and prediction only
-    const logo = this.add.image(W / 2, H / 2 - 80, "logo"); logo.setScale(Math.min(1, 200 / logo.height));
-    const note = text(this, W / 2, H / 2 + 60, "Connecting...", 22, C.dim).setOrigin(0.5);
-    let next = await ses.restore();
-    if (next === "login" && ses.cfg.guest) { note.setText("Entering the demo..."); next = await ses.guestEntry(); }
-    const toAuth = (notice = "") => { const g = this.game; for (const sc of g.scene.getScenes(true)) g.scene.stop(sc.scene.key); g.scene.start("Auth", { notice }); };
-    ses.onSignedOut = () => toAuth(); ses.onFatalRealtime = () => toAuth("Signed in somewhere else, or your session ended.");
-    await route(this, next);
+    const q = new URLSearchParams(location.search);
+    if (q.get('scene') === 'battle') {
+      // Presentation demo route (SAMPLE data, no server): ?scene=battle&demo=1 plays the sample event script. Used for ART captures only.
+      this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
+      return;
+    }
+    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
+    try { await services.init(); } catch { note.setText("Can't load the game data. Reload to try again."); return; }
+    const ge = this.game.events;
+    const step = async (): Promise<void> => {
+      this.scene.stop('UI');
+      const me = await services.api.me();
+      if (!me.ok) { this.openUi('login'); return; }
+      if (!me.data!.tamer) { this.openUi('creation'); return; }
+      const beasts = await services.api.beasts();
+      if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }
+      try { await services.connectRealtime(); } catch { note.setText("Can't reach the game server. Reload to try again."); return; }
+      const kit = services.kit; services.kit = [];
+      this.scene.start('World');
+      if (kit.length) this.time.delayedCall(800, () => { const w = this.scene.get('World'); if (w) toast(w, `Starter kit: ${kit.map(i => `${i.qty} ${nameOf(i.itemId)}`).join(', ')}.`, 6000, 'ok'); });
+    };
+    ge.on('ui-done', (what: string) => { if (what === 'logout') { void this.entry(q); return; } void step(); });
+    if (await services.restore()) { void step(); return; }
+    await this.entry(q, step);
+  }
+  private openUi(screen: string): void { this.scene.launch('UI', { screen }); }
+  private async entry(q: URLSearchParams, then?: () => Promise<void>): Promise<void> {
+    // ?guest=1 enters with a throwaway guest account through the NORMAL public endpoints (test and demo builds); otherwise the login screen.
+    if (q.get('guest') === '1') { const r = await services.guestEntry('beast_ph_01'); if (r === 'ready') { await (then ?? (async () => this.openUi('login')))(); return; } }
+    this.openUi('login');
   }
 }

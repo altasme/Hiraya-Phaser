@@ -1,9 +1,9 @@
 // Integration tests against the REAL server. Every assertion is about what the server said or stored, never about the client's own assumptions.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Player, firstLegal, gameData, pickTarget, startRealStack, type Stack } from "./harness";
-import { checkStep, findPath, habitatAt } from "../../src/rules/region";
+import { checkStep, findPath, habitatAt } from "../../src/world/region";
 import type { BattleView, EncounterStart, LegalAction } from "../../src/net/protocol";
-import { actionGroups } from "../../src/rules/battle_model";
+import { actionGroups } from "../../src/battle/model";
 
 let stack: Stack;
 beforeAll(async () => { stack = await startRealStack(); }, 90000);

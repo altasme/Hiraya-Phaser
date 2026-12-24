@@ -1,24 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14202a">
-<link rel="icon" href="data:,">
+  <link rel="icon" href="data:,">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1a14" />
 <title>Hiraya Wildlands</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #14202a; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; background: #0b1410; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
   #game { position: fixed; inset: 0; }
-  #game canvas { display: block; }
-  #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #14202a; color: #f2f6f8; font: 22px system-ui, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-  @media (orientation: portrait) and (max-width: 700px) { #rotate { display: flex; } }
-  noscript { color: #fff; font: 20px system-ui; padding: 24px; display: block; }
+  canvas { display: block; }
+  #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0b1410; color: #e8dcb0; font: 600 22px Georgia, serif; text-align: center; align-items: center; justify-content: center; flex-direction: column; gap: 18px; }
+  #rotate span { font-size: 64px; }
+  @media (orientation: portrait) and (max-aspect-ratio: 4/5) { #rotate { display: flex; } }
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="rotate">Turn your device sideways to play Hiraya Wildlands.</div>
-<noscript>Hiraya Wildlands needs JavaScript.</noscript>
+<div id="rotate"><span>↻</span>Rotate your device to landscape<small style="font:400 15px system-ui;color:#9fb58f">Hiraya Wildlands is played in landscape.</small></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

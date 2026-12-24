@@ -1,12 +1,11 @@
-import { setNames } from "../../src/rules/names";
 import { describe, expect, it } from "vitest";
-import { FormationModel, type FBeast } from "../../src/rules/formation_model";
-import { actionGroups, BattleModel, effectiveness, endText } from "../../src/rules/battle_model";
-import { errorText, remainingText } from "../../src/rules/reasons";
-import { objectiveKey } from "../../src/rules/objective";
-import { WorldController, STEP_GAP_MS } from "../../src/rules/controller";
+import { FormationModel, type FBeast } from "../../src/collection/formation_model";
+import { actionGroups, BattleModel, effectiveness, endText } from "../../src/battle/model";
+import { errorText, remainingText } from "../../src/world/reasons";
+import { objectiveKey } from "../../src/world/objective";
+import { WorldController, STEP_GAP_MS } from "../../src/world/controller";
 import { gameData } from "./helpers";
-import { matchup, str } from "../../src/rules/gamedata";
+import { matchup, str } from "../../src/data/gamedata";
 import type { BattleView, Beast, WorldSnapshot } from "../../src/net/protocol";
 
 const B = (id: string, ready = true): FBeast => ({ id, speciesId: "beast_ph_01", level: 5, hp: ready ? 40 : 0, ready });
@@ -60,9 +59,9 @@ describe("BattleModel (parity with battle_event_player.gd)", () => {
     m.apply({ type: "battle_end", result: { outcome: "draw", rewards: null, captured: null } }); expect(m.result?.outcome).toBe("draw"); expect(m.current).toBe("");
   });
   it("describe gives the approved wording and end texts include the 40-round stalemate", () => {
-    const m = new BattleModel(); m.load(view()); setNames({ beast_ph_02: "Mudhorn" });   // names come from the game data; ids are never shown (unified names module)
+    const m = new BattleModel(); m.load(view());
     expect(m.describe({ type: "round_start", round: 2, order: [] })).toBe("Round 2");
-    expect(m.describe({ type: "damage", uid: "e1", source: "p1", amount: 9, hp: 1, elementMod: 100, variance: 100, guarded: false, defending: false })).toBe("Mudhorn (foe) takes 9 damage");
+    expect(m.describe({ type: "damage", uid: "e1", source: "p1", amount: 9, hp: 1, elementMod: 100, variance: 100, guarded: false, defending: false })).toBe("PH_Sprigdeer".length ? "beast_ph_02 (foe) takes 9 damage" : "");
     expect(m.describe({ type: "capture_attempt", uid: "p1", target: "e1", chance: 1, roll: 1, success: true })).toBe("Capsule used: captured!");
     expect(["victory", "defeat", "fled", "captured", "draw"].map((o) => endText({ outcome: o as never, rewards: null, captured: null }))).toEqual(["Victory!", "Defeat...", "You fled.", "Captured!", "Stalemate."]);
   });

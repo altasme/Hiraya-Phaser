@@ -1,0 +1,17 @@
+{
+  "id": "card_murk_spray",
+  "name": "PH_Murk Spray",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_aqua",
+  "target": "priority",
+  "power": 10,
+  "description": "Aqua spray that applies Slow.",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_slow"
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_04, unlock L12. Concept card; numbers tunable in DES-007."
+}

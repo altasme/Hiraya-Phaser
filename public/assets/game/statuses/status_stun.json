@@ -1,0 +1,8 @@
+{
+  "id": "status_stun",
+  "name": "PH_Stun",
+  "kind": "skip_turn",
+  "duration_turns": 1,
+  "description": "Skip the next turn, 1 turn.",
+  "comment": "PROPOSED (D-09, GDD \u00a78.9). Values from GDD \u00a78.9; tunable."
+}

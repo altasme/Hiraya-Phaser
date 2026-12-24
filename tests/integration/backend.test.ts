@@ -1,13 +1,12 @@
 // Real backend, no mocks: the pinned server (API + realtime + Postgres) driven through the Phaser client's own network layer.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { Api } from "../../src/net/api.ts";
-import { HttpClient } from "../../src/net/http.ts";
+import { ApiClient } from "../../src/net/api.ts";
 import { RealtimeClient, type SocketLike } from "../../src/net/realtime.ts";
 import { startStack, type Stack } from "../../tools/stack.ts";
 
 let stack: Stack;
-const mk = () => { const http = new HttpClient(stack.api); return { http, api: new Api(http) }; };
+const mk = () => { const http = new ApiClient(stack.api); return { http, api: http }; };
 const APPEARANCE = { body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_style: "hair_ph_01", hair_color: "color_ph_01", outfit: "outfit_ph_01" };
 beforeAll(async () => { stack = await startStack(); }, 120000);
 afterAll(async () => { await stack?.stop(); });

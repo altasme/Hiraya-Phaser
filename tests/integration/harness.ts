@@ -1,26 +1,22 @@
 // Integration harness: a REAL server stack (scripts/stack.mjs: Postgres + API + realtime from the Hiraya Wildlands server code) and the REAL client
 // network classes (ApiClient, RealtimeClient over a real WebSocket). Nothing about server behaviour is mocked. Database writes are used ONLY for test
 // fixtures that the client cannot cause (placing a Tamer, adding capsules, switching a feature flag), exactly as the server's own tests do.
-import { execFileSync } from "node:child_process";
-import { startStack } from "../../tools/stack.ts";
-import { Api, ApiClient } from "../../src/net/api";
+// @ts-expect-error plain ESM script without types
+import { startStack } from "../../scripts/stack.mjs";
+import { ApiClient } from "../../src/net/api";
 import { RealtimeClient } from "../../src/net/realtime";
-import { BattleModel } from "../../src/rules/battle_model";
+import { BattleModel } from "../../src/battle/model";
 import { makeCommand } from "../../src/net/realtime";
 import type { BattleEvent, BattleView, EncounterStart, LegalAction } from "../../src/net/protocol";
 import { gameData } from "../unit/helpers";
 
 export interface Stack { apiUrl: string; wsUrl: string; sql(q: string): string; stop(): Promise<void> }
-/** DES gameplay suite: the real stack in HIRAYA_ENV=test with the SANDBOX payment provider switched on (a throwaway database, never a real provider), as DES wrote the suite. */
-export async function startRealStack(opts: { demoTaming?: boolean } = {}): Promise<Stack> {
-  const s = await startStack({ ...opts, env: "test", sandboxPayments: true });
-  return { apiUrl: s.api, wsUrl: s.ws, sql: (q: string) => execFileSync("psql", [s.dbUrl, "-Atqc", q]).toString().trim(), stop: s.stop };
-}
+export const startRealStack = (opts: { demoTaming?: boolean } = {}): Promise<Stack> => startStack(opts) as Promise<Stack>;
 export const APPEARANCE = { body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_style: "hair_ph_01", hair_color: "color_ph_01", outfit: "outfit_ph_01" };
 let n = 0; const uniq = () => `${Date.now().toString(36)}${(n++).toString(36)}`;
 
 export class Player {
-  api: Api; rt!: RealtimeClient; accountId = ""; inbox: Array<{ type: string; [k: string]: unknown }> = []; events: BattleEvent[] = []; model = new BattleModel(); seq = 0; diverged = 0; batches = 0;
+  api: ApiClient; rt!: RealtimeClient; accountId = ""; inbox: Array<{ type: string; [k: string]: unknown }> = []; events: BattleEvent[] = []; model = new BattleModel(); seq = 0; diverged = 0; batches = 0;
   constructor(public stack: Stack) { this.api = new ApiClient(stack.apiUrl); }
   async signUp(starter: string | null = "beast_ph_01"): Promise<this> {
     const r = await this.api.register(`g-${uniq()}@guest.hiraya.test`, `pw-${uniq()}-correct-horse`, true); if (!r.ok) throw new Error("register " + r.code);

@@ -3,7 +3,7 @@
 // written to the database exactly as the server's own tests do and are marked FIXTURE.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Player, gameData, pickTarget, startRealStack, type Stack } from "./harness";
-import { actionGroups } from "../../src/rules/battle_model";
+import { actionGroups } from "../../src/battle/model";
 import { newIdemKey } from "../../src/net/api";
 import type { BattleView, EncounterStart, LegalAction } from "../../src/net/protocol";
 

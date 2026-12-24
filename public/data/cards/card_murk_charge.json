@@ -1,0 +1,17 @@
+{
+  "id": "card_murk_charge",
+  "name": "PH_Murk Charge",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_volt",
+  "target": "priority",
+  "power": 10,
+  "description": "Volt charge that applies Slow.",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_slow"
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_05, unlock L12. Concept card; numbers tunable in DES-007."
+}

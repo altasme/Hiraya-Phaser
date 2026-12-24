@@ -18,6 +18,7 @@ jobs:
       REQUIRE_DB: "1"
       BACKEND_URL: https://github.com/altasme/Hiraya-Wildlands.git
       BACKEND_TOKEN: ${{ secrets.BACKEND_TOKEN }}
+      WILDLANDS_DIR: ${{ github.workspace }}/.backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,18 +26,19 @@ jobs:
       - run: npm ci
       - run: node tools/fetch_backend.ts
       - run: npm --prefix .backend ci
-      - run: node tools/sync_assets.ts
+      - name: Game data must match the pinned backend (no drift in the tracked public/data copy)
+        run: node scripts/sync_data.mjs && git diff --exit-code -- public/data
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run test:integration
-      - run: npm run test:e2e
-        env: { PW_CHROMIUM: "" }
+      - name: Browser journey (production build, Chromium, real server stack)
+        run: node e2e/journey.mjs --out e2e/out
       - run: node tools/package_release.ts release
       - uses: actions/upload-artifact@v4
         with: { name: release, path: release/ }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: e2e-evidence, path: docs/evidence/ }
+        with: { name: e2e-evidence, path: e2e/out/ }

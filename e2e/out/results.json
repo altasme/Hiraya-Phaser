@@ -1,0 +1,220 @@
+{
+ "at": "2026-12-24T03:30:18.657Z",
+ "results": [
+  {
+   "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the world loads from the server's snapshot (world_state)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "snapshot matches the approved region (spawn 48,51; 4 NPCs; 2 discovery points)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Tamer is drawn on the server's tile (48,51) and the cave gate is shown closed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a key press sends one step and the server confirms it (move_ok 48,52); the Tamer then stands there",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the free starter and kit are on the server (1 Beast tamed; capsules and a potion)",
+   "ok": true,
+   "detail": "capsules 5"
+  },
+  {
+   "name": "Menu opens the hub screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Wallet screen shows the server's BC and BE",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Tamer Center shows the server's recovery times, Beasts and inventory",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Collection lists every Beast the server holds, with live level, HP and state",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a starter Beast cannot be harvested: the button is disabled and the starter note is shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Formation screen shows the starter in the server's position",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the party of three is saved by the server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "walking in the forest triggers a server-rolled encounter (encounter_start, source habitat)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the pre-battle screen shows the server's opponent (species and level) and my three Beasts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Fight confirms the formation and the server starts the battle (battle_events, active view)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "battle display == server snapshot (rows, names, levels, HP text of every Beast)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "wide V formation: the front Beast is the point of the V, mid and back open out above and below it",
+   "ok": true,
+   "detail": "{\"tip\":true,\"arms\":true}"
+  },
+  {
+   "name": "the card dock shows the cards of the Beast whose turn it is, as the server lists them",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the battle ended and the result screen opened",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "result screen states the server's outcome (captured) and its rewards",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "outcome captured is stored by the server as exactly one settlement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Continue returns to the world (world_state re-read from the server)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "next to the Trail Scout the world offers the Talk button",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the dialogue box shows the Tamer's name and Battle / Not now",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Battle sends the challenge and the server opens a Tamer encounter (source npc)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Tamer battle ends with the server's result on screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Scout is now marked defeated by the server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a capsule capture happened (server outcome captured) and the Beast is stored untamed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Collection offers taming for the captured Beast with the server's price",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "taming (demo switch) turns it into a tamed Beast on the server",
+   "ok": true,
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/cd86b569-a96c-40ee-8488-d1fcee782ce1/demo-tame\"]]"
+  },
+  {
+   "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "position survived the reconnect",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a browser refresh restores the same session and position from the saved refresh token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no uncaught page errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "on a phone-size touch screen the on-screen D-pad is shown and a tap sends a server-confirmed step",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "http": [
+  "201 POST /auth/register",
+  "201 POST /tamer",
+  "201 POST /starters/claim",
+  "200 GET /me",
+  "200 GET /beasts",
+  "200 GET /wallet",
+  "200 GET /recovery",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 POST /beasts/cd86b569-a96c-40ee-8488-d1fcee782ce1/demo-tame",
+  "200 GET /beasts",
+  "200 POST /auth/refresh",
+  "200 GET /me",
+  "200 GET /beasts"
+ ],
+ "framesSeen": [
+  "auth_ok",
+  "world_state",
+  "battle_none",
+  "move_ok",
+  "encounter_start",
+  "battle_opened",
+  "battle_events"
+ ]
+}

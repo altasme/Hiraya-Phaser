@@ -1,0 +1,11 @@
+{
+  "id": "card_plate_bash",
+  "name": "PH_Plate Bash",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_mecha",
+  "target": "priority",
+  "power": 14,
+  "description": "Mecha plated bash.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_06, unlock L1. Concept card; numbers tunable in DES-007."
+}

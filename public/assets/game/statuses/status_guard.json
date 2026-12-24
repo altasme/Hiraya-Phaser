@@ -1,0 +1,9 @@
+{
+  "id": "status_guard",
+  "name": "PH_Guard",
+  "kind": "damage_taken",
+  "percent": 70,
+  "duration_turns": 2,
+  "description": "Damage taken x70/100 for 2 turns.",
+  "comment": "PROPOSED (D-09, GDD \u00a78.9). Values from GDD \u00a78.9; tunable."
+}

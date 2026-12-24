@@ -1,0 +1,107 @@
+// Battle formation layout (ART). Pure function, no Phaser: unit-testable at any resolution.
+//
+// Director requirement: a wide V on both teams (player left, enemy right). The front Beast is the apex, slightly forward (nearest the centre line);
+// the mid and back Beasts are the two wings, spread behind it, one higher on screen (further away) and one lower (nearer the camera).
+// Guarantees, checked by tests/unit/battle_layout.test.ts for every Beast combination at many resolutions:
+//   * no overlap between any two visible sprites (real alpha bounds, not texture size),
+//   * no overlap between a nameplate and any sprite or other nameplate,
+//   * nothing leaves the stage rectangle, which ends where the card dock begins (the dock is never covered).
+// If the stage is too small for the preferred size the whole formation shrinks (all Beasts by the same factor, so relative species sizes stay true).
+
+export type RowName = 'front' | 'mid' | 'back';
+export type SideName = 'player' | 'enemy';
+export interface Rect { x: number; y: number; w: number; h: number }
+/** What the layout needs to know about a Beast that may stand in a row: the VISIBLE (alpha) size of its battler art, in native pixels. */
+export interface Bounds { w: number; h: number }
+export interface Slot { side: SideName; row: RowName; scale: number; footX: number; footY: number; sprite: Rect; plate: Rect }
+export interface LayoutInput {
+  /** Stage = the screen above the dock. */
+  width: number; stageHeight: number;
+  /** Per side and row: the largest visible bounds of any Beast that can occupy that row (so a replacement always fits). */
+  bounds: Record<SideName, Record<RowName, Bounds>>;
+  /** Nameplate size at UI scale 1 (px), and the UI scale. */
+  plate?: { w: number; h: number; scale: number };
+}
+export interface LayoutResult { slots: Record<string, Slot>; scale: number; ok: boolean; plateScale?: number }
+export const slotKey = (side: SideName, row: RowName): string => `${side}:${row}`;
+
+const PERSPECTIVE: Record<RowName, number> = { mid: 0.93, front: 1.0, back: 1.07 };   // wing above = further away (smaller), wing below = nearer (larger)
+
+const inter = (a: Rect, b: Rect, gap: number): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
+export function layoutBattle(inp: LayoutInput): LayoutResult {
+  // Very small screens: if the preferred nameplate size cannot fit, retry with smaller plates (never smaller than a legible 0.45).
+  const base = inp.plate?.scale ?? Math.max(0.6, Math.min(1.1, inp.stageHeight / 700));
+  for (const f of [1, 0.85, 0.72, 0.62]) { const r = layoutOnce(inp, Math.max(0.45, base * f)); if (r.ok) return { ...r, plateScale: Math.max(0.45, base * f) }; }
+  return { slots: {}, scale: 0, ok: false, plateScale: 0.45 };
+}
+function layoutOnce(inp: LayoutInput, ps: number): LayoutResult {
+  const W = inp.width, S = inp.stageHeight;
+  const PW = (inp.plate?.w ?? 190) * ps, PH = (inp.plate?.h ?? 62) * ps;
+  const m = Math.max(6, Math.round(W * 0.008)), top = Math.max(6, Math.round(S * 0.012)), bottom = Math.max(10, Math.round(S * 0.02));
+  const gap = Math.max(4, Math.round(S * 0.008)), centreGap = Math.max(10, W * 0.02);
+  let tallest = 1; for (const sd of ['player', 'enemy'] as const) for (const r of ['front', 'mid', 'back'] as const) tallest = Math.max(tallest, inp.bounds[sd][r].h);
+  const sMax = Math.min(1.2, (S * 0.5) / tallest);
+
+  const tryScale = (s: number): Record<string, Slot> | null => {
+    for (const apexFoot of [0.8, 0.77, 0.74, 0.71, 0.68]) for (const dy of [0.26, 0.23, 0.2, 0.17, 0.14, 0.11, 0.08]) {
+      const res: Record<string, Slot> = {};
+      const placed: Rect[] = [];   // all sprite and plate rects placed so far (both sides), to test against
+      let fail = false;
+      for (const side of ['player', 'enemy'] as const) {
+        const sideRects: Rect[] = [];
+        const mk = (row: RowName, footX: number, footY: number): Slot => {
+          const b = inp.bounds[side][row], k = s * PERSPECTIVE[row], w = b.w * k, h = b.h * k;
+          const sprite: Rect = { x: footX - w / 2, y: footY - h, w, h };
+          const plate: Rect = { x: footX - PW / 2, y: sprite.y - PH - gap, w: PW, h: PH };
+          return { side, row, scale: k, footX, footY, sprite, plate };
+        };
+        // Work in the PLAYER frame (x grows toward the centre line); mirror for the enemy at the end.
+        const zoneInner = W / 2 - centreGap;                // apex inner edge
+        const apexB = inp.bounds[side].front, apexW = apexB.w * s * PERSPECTIVE.front;
+        const apex = mk('front', zoneInner - apexW / 2, S * apexFoot);
+        const wingRows: RowName[] = ['mid', 'back'];
+        const wings = wingRows.map((row) => {
+          const y = row === 'mid' ? S * apexFoot - S * dy : S * apexFoot + S * dy * 0.55;     // upper wing climbs more than the lower one drops (the stage has less room below)
+          const wb = inp.bounds[side][row], ww = wb.w * s * PERSPECTIVE[row];
+          // widest spread first: outer edge at the screen margin; then pull inward only as far as needed.
+          return { row, y, ww, xOuter: m + ww / 2 };
+        });
+        const slots: Slot[] = [apex];
+        for (const wg of wings) {
+          let x = wg.xOuter; let slot = mk(wg.row, x, wg.y);
+          const xInnerMax = apex.sprite.x - gap - wg.ww / 2;                 // not past the apex
+          const others = (): Rect[] => [...slots.flatMap((q) => [q.sprite, q.plate])];
+          const bad = (q: Slot): boolean => others().some((o) => inter(q.sprite, o, gap) || inter(q.plate, o, gap));
+          while (bad(slot) && x < xInnerMax) { x += 4; slot = mk(wg.row, x, wg.y); }
+          slots.push(slot);
+        }
+        for (const q of slots) { sideRects.push(q.sprite, q.plate); }
+        // clipping against the stage
+        for (const q of slots) if (q.sprite.x < m - 0.5 || q.sprite.x + q.sprite.w > W / 2 + 0.5 || q.sprite.y + q.sprite.h > S - bottom + 0.5 || q.plate.y < top - 0.5 || q.plate.x < m - 0.5 || q.plate.x + q.plate.w > W / 2 + 0.5) fail = true;
+        // internal overlaps (final check, includes plate vs sprite of every other Beast)
+        for (let i = 0; i < slots.length && !fail; i++) for (let j = 0; j < slots.length; j++) {
+          if (i === j) continue; const a = slots[i]!, b = slots[j]!;
+          if (inter(a.sprite, b.sprite, gap) || inter(a.plate, b.sprite, gap) || (j > i && inter(a.plate, b.plate, gap))) { fail = true; break; }
+        }
+        if (fail) break;
+        for (const q of slots) {
+          const mirror = (r: Rect): Rect => (side === 'player' ? r : { x: W - (r.x + r.w), y: r.y, w: r.w, h: r.h });
+          const out: Slot = { ...q, footX: side === 'player' ? q.footX : W - q.footX, sprite: mirror(q.sprite), plate: mirror(q.plate) };
+          res[slotKey(side, q.row)] = out; placed.push(out.sprite, out.plate);
+        }
+      }
+      if (!fail) return res;
+    }
+    return null;
+  };
+
+  for (let s = sMax; s > 0.12; s *= 0.97) { const r = tryScale(s); if (r) return { slots: r, scale: s, ok: true }; }
+  return { slots: {}, scale: 0, ok: false };
+}
+
+/** Which slot (if any) is under a point, using the visible sprite rectangle. */
+export function slotAt(l: LayoutResult, x: number, y: number): string | null {
+  for (const [k, s] of Object.entries(l.slots)) if (x >= s.sprite.x && x <= s.sprite.x + s.sprite.w && y >= s.sprite.y && y <= s.sprite.y + s.sprite.h) return k;
+  return null;
+}

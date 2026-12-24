@@ -1,0 +1,11 @@
+{
+  "id": "card_veil_pierce",
+  "name": "PH_Veil Pierce",
+  "category": "bypass",
+  "cost": 2,
+  "element": "elem_arcane",
+  "target": "any",
+  "power": 12,
+  "description": "Arcane strike on any chosen enemy.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_07, unlock L5. Concept card; numbers tunable in DES-007."
+}

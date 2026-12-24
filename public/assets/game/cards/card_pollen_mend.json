@@ -1,0 +1,17 @@
+{
+  "id": "card_pollen_mend",
+  "name": "PH_Pollen Mend",
+  "category": "support",
+  "cost": 2,
+  "element": "elem_flora",
+  "target": "ally",
+  "power": 0,
+  "description": "Heal one ally.",
+  "effects": [
+    {
+      "type": "heal",
+      "heal_percent": 15
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_08, unlock L5. Concept card; numbers tunable in DES-007."
+}

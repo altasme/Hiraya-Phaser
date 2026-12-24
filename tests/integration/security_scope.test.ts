@@ -4,8 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import pg from "pg";
-import { Api } from "../../src/net/api.ts";
-import { HttpClient } from "../../src/net/http.ts";
+import { ApiClient } from "../../src/net/api.ts";
 import { startStack, type Stack } from "../../tools/stack.ts";
 
 let stack: Stack;
@@ -13,8 +12,8 @@ const APPEARANCE = { body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_styl
 beforeAll(async () => { stack = await startStack(); }, 120000);
 afterAll(async () => { await stack?.stop(); });
 let n = 0; const uniq = () => `${Date.now()}${n++}`;
-async function player(x = 12, y = 46): Promise<{ http: HttpClient; api: Api; email: string }> {
-  const http = new HttpClient(stack.api), api = new Api(http), email = `s${uniq()}@example.test`; const reg: any = await api.register(email, "correct horse battery"); http.setTokens(reg.data);
+async function player(x = 12, y = 46): Promise<{ http: ApiClient; api: ApiClient; email: string }> {
+  const http = new ApiClient(stack.api), api = http, email = `s${uniq()}@example.test`; const reg: any = await api.register(email, "correct horse battery"); http.setTokens(reg.data);
   await api.createTamer(`Sx${uniq().slice(-9)}`, APPEARANCE); await api.claimStarter("beast_ph_01");
   const c = new pg.Client({ connectionString: stack.dbUrl }); await c.connect(); await c.query("update tamers set pos_x=$1,pos_y=$2 where account_id=(select id from accounts where email=$3)", [x, y, email]); await c.end();
   return { http, api, email };
@@ -38,7 +37,7 @@ describe("authentication and session boundaries", () => {
     }
   });
   it("refresh tokens rotate: reusing an old one fails and revokes the session family", async () => {
-    const http = new HttpClient(stack.api), api = new Api(http); const reg: any = await api.register(`r${uniq()}@example.test`, "correct horse battery"); const first = reg.data.refreshToken;
+    const http = new ApiClient(stack.api), api = http; const reg: any = await api.register(`r${uniq()}@example.test`, "correct horse battery"); const first = reg.data.refreshToken;
     const r1 = await fetch(stack.api + "/auth/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refreshToken: first }) }); expect(r1.status).toBe(200); const second = (await r1.json()).refreshToken;
     const reuse = await fetch(stack.api + "/auth/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refreshToken: first }) }); expect(reuse.status).toBe(401);
     const after = await fetch(stack.api + "/auth/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refreshToken: second }) }); expect(after.status).toBe(401);

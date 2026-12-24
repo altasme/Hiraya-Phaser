@@ -1,27 +1,31 @@
-# ART / DES integration accounting
+# Integration: one application, three departments
 
-ENG is the technical integration lead; ART and DES own their content. Interfaces are defined here so they can work in parallel; **nothing below was edited in the Hiraya Wildlands (Godot) repository**.
+Branch `integration/phaser-unified` = `main` 21a3b26 (DES gameplay + ART visuals, already integrated by DES/ART) + `art/phaser-migration` 1a05fd0 + the ENG layer below. Every earlier line stays in history (merge commits, no force-push). ENG's earlier stand-alone client (`claude/vibrant-allen-93uzbr` b5e5593 and the merge 2942ed9) is **superseded as a production client**: its screens duplicated DES/ART screens, so they were not carried into the tree. They remain in history.
 
-## ART (art, animation, world look)
-| ART deliverable (Godot repo) | Phaser status | Interface for ART |
+## Ownership (one production screen = one implementation)
+| Area | Owner | Files |
 |---|---|---|
-| World art layer v2 (ground tiles, 3 overlay layers, 1,200 props, landmarks, NPC sprites) | **Integrated** (`world/art.ts`), same prop-visibility rules as `town_art.gd` | Replace files in the Godot repo → bump `backend.lock` → `node tools/sync_assets.ts`. |
-| Tamer sheet v3 (16×4, distance-locked walk cycle) | **Integrated** (idle 6 fps, walk 8 frames, start/stop poses, 64/40 px per cycle) | same |
-| Painted Town v2: Tamer Center building (7 layers), sign, lamps ×3 + shadows, glow, overhead band | **Integrated** with ART's offsets/sort keys | same |
-| Painted Town v2 **ground shader** (paver/grass blend, road auto-tiling, edge scatter) | **NOT ported** (Known limitation 5). Placeholder ground is drawn. | ART to supply a baked ground texture or approve a Phaser-side implementation; `buildWorld` takes one `ground` source. |
-| 8 Beast battlers, portraits, cards | battlers + portraits integrated (all 8 battlers loaded for battle, portraits for starter/collection) | card art (`__card.png`) synced, unused in VS-1 UI as in Godot |
-| Forest battle backdrop | integrated; reused for river/cave | ART: river and cave backdrops |
-| VFX textures + frozen sequence fixture | textures synced; **sequencer not ported** | ART/ENG follow-up |
-| `art_payload_opt` lossless PNG re-encode (ART's branch) | not reviewed here (Godot-side); the Phaser build benefits automatically once merged and pinned | review remains ART/ENG item |
-**ART visual acceptance of the Phaser world and battle screens is outstanding.** Evidence screenshots: `docs/evidence/`.
+| Rules-facing client code, controllers, gameplay tests | DES | `src/world/*`, `src/battle/{flow,model,live,adapter,presentation}.ts`, `src/collection/*`, `src/data/*`, `src/services.ts`, `src/ui/UIScene.ts` (screen logic), `tests/*` gameplay |
+| Presentation (renderers, theme, layouts, captures) | ART | `src/art/*`, `src/ui/kit.ts` look, `public/assets`, `docs/art/*` |
+| Network layer, auth/session, config, build, CI, deploy, release, security | ENG | `src/net/*`, `vite.config.ts`, `tools/*`, `deploy/`, `.github/`, `backend.lock`, `docs/{ARCHITECTURE,TESTING,DEPLOYMENT,SECURITY,...}` |
+Rule: ART code takes view-models and emits intents, it never calls `src/net`. DES controllers own commands. ENG owns the one REST/realtime client (`ApiClient`, `RealtimeClient`) and the wire types (`protocol.ts`); a wire-type change needs an ENG review and the real-server integration tests.
 
-## DES (design, copy, rules data)
-| DES deliverable | Phaser status |
-|---|---|
-| Reason-code texts R-ENG-014/016 (D-DES-045) | verbatim in `util/errors.ts` (+ unit test) |
-| Result strings incl. `ui.result.draw` (D-DES-091), round-30 hint, starter notice, objective ladder | ported, unit-tested |
-| Formation setup UX (U2/U3/U6 copy, locked positions, correction note) | ported (PreBattle + Formation) |
-| Tamer Center spec TC-F1..F5 | ported (recover all/one, potions, server timers, Candy "not available") |
-| Combat/economy/world data (`data/`) | **used only by the server**; the client never reads rules data except display names/card FX/region JSON for presentation |
-| Gameplay values (capsule counts, Warden balance, starter kits, 40-round cap) | **untouched** (served by the pinned backend; the starter notice in the E2E screenshot shows the server's own demo kit; the client renders the `draw` outcome but its 40-round behaviour is the server's and is covered by the backend's own tests) |
-**DES feature acceptance of the Phaser build is outstanding**; DES can use the E2E journeys as the reference walkthrough.
+## Shared interfaces
+- `services` singleton (`src/services.ts`): `api: ApiClient`, `rt: RealtimeClient`, session restore (refresh token in `localStorage`, see SECURITY).
+- `BattleModel` (DES) -> `BattleArt` (ART) through `src/battle/adapter.ts`; world: `WorldController` (DES) -> `WorldArt` (ART).
+- Scale: Phaser RESIZE (100% x 100%); the wide-V battle layout and screens adapt to any size (ART).
+
+## What ENG changed in the merged tree (and why)
+1. `ApiClient.refresh()` is now **single-flight** and a 401 retries with a token another request already refreshed (finding I-1: the server rotates refresh tokens and revokes the session on replay, so concurrent 401s logged players out). Unit test + real-server test.
+2. Tests added on the real stack: backend contract, security scope (cross-account access, reuse of refresh token), world content (all NPC/POI interactions).
+3. Build: hashed assets, Phaser chunk, brotli/gzip, no source maps (`vite.config.ts`, `tools/compress.ts`); `tools/serve.ts` (CSP, caching, proxy); `deploy/nginx.conf`; deterministic release package (`tools/package_release.ts`).
+4. CI (`.github/workflows/ci.yml`): typecheck, unit, game-data drift vs the pinned backend, build, audit, integration, browser journey, release artifact. **Not yet run on GitHub** (needs the `BACKEND_TOKEN` secret).
+5. Toolchain pinned exactly (TypeScript 7.1.2, Vite 8.4.5, Vitest 5.1.2, Phaser 3.90.0).
+
+## Retired duplicates (kept in git history only)
+ENG scenes Auth/Tamer/Starter/World/PreBattle/Battle/Collection/Formation/TamerCenter, ENG `src/world/art.ts` world renderer, ENG `src/ui/*`, ENG E2E suite and perf tools (they drove the retired scenes), ART `UIScene` sample screens (already retired by ART), ART stand-alone `WorldScene`/`BattleScene` demo, `tools/migrate_assets.py` (replaced by the tracked `public/assets`).
+
+## Open decisions for the Director (not decided by ENG)
+1. **UI technology.** ART reports a Director directive "DOM panels are the official UI, canvas = world/battle". `main` currently implements screens as ART canvas screens (`src/ui/UIScene.ts`). Both cannot be the production UI. ENG has not changed it. DES/ART need one ruling.
+2. **Beast set.** ART's latest default is the approved M1 set; the v2 set is behind `?beasts=v2` for comparison only.
+3. **`main`.** This branch is NOT merged into `main`. Fast-forwarding `main` to it is the Director's call.

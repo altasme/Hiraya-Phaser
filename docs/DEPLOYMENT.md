@@ -11,7 +11,7 @@
 ```bash
 npm ci
 BACKEND_URL=https://github.com/altasme/Hiraya-Wildlands.git BACKEND_TOKEN=<read-only token if private> node tools/fetch_backend.ts   # checks out the commit in backend.lock
-node tools/sync_assets.ts      # art + data → public/ (+ asset_manifest.json with SHA-256 per file)
+node scripts/sync_data.mjs         # only when the pinned backend changes: refreshes the tracked public/data (art in public/assets is tracked)
 npm run build                  # tsc --noEmit, vite build, brotli/gzip copies
 node tools/package_release.ts release   # deterministic tar.gz + SHA256SUMS + RELEASE.json
 ```

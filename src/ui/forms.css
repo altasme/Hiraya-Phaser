@@ -1,5 +1,0 @@
-.hform input, .hform select, .hform button { font: inherit; font-size: 20px; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 12px 14px; border-radius: 10px; border: 2px solid #4c6a7e; background: #0e1820; color: #f2f6f8; }
-.hform button { background: #3f8f55; cursor: pointer; min-height: 48px; }
-.hform button.link { background: transparent; border: none; text-decoration: underline; color: #9fb4c2; }
-.hform label { display: block; margin-top: 8px; color: #9fb4c2; font-size: 16px; }
-.hform .err { color: #ff9b9b; min-height: 24px; font-size: 18px; }

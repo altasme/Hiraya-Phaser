@@ -1,0 +1,34 @@
+{
+  "comment": "Parameters of documentation/design/combat_rules.md \u00a722. PROPOSED (D-09) except harvest_levels [10, 30] and active_slots <= 3 (three rows), which are CLIENT-APPROVED. exp_to_next(L) = base + per_level_squared x L^2 (GDD \u00a76.2). defend_percent: damage taken is multiplied by this percent / 100.",
+  "party_size": 6,
+  "active_slots": 3,
+  "starting_ap": 2,
+  "ap_regen": 2,
+  "max_ap": 6,
+  "switch_ap_cost": 1,
+  "reposition_ap_cost": 1,
+  "variance_min": 90,
+  "variance_max": 110,
+  "defend_percent": 50,
+  "flee_percent": 75,
+  "wild_two_chance_percent": 15,
+  "wild_round_cap": 40,
+  "capture_min": 5,
+  "capture_max": 95,
+  "collection_cap": 100,
+  "exp_divisor": 5,
+  "exp_to_next": {
+    "base": 20,
+    "per_level_squared": 6
+  },
+  "level_cap": 30,
+  "card_slots": 4,
+  "harvest_levels": [
+    10,
+    30
+  ],
+  "pvp_turn_seconds": 30,
+  "pvp_timeout_forfeit": 3,
+  "pvp_reconnect_seconds": 60,
+  "wild_disconnect_minutes": 10
+}

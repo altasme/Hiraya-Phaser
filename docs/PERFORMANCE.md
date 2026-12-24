@@ -1,4 +1,5 @@
 # Performance measurements
+> Status: measured on ENG's earlier stand-alone client (retired, see INTEGRATION_ART_DES.md). Numbers are NOT valid for the integrated build; re-measure with `tools/perf.mjs` (ART) on real hardware.
 
 Measured with `node tools/perf.ts` (raw data: `docs/measurements/perf.json`) and `tools/perf_ab.ts`, production build served by `tools/serve.ts` (brotli), real backend, headless Chromium in a container (**software WebGL via SwiftShader, no GPU**). Load/transfer numbers are real; **frame rates are a lower bound and say nothing reliable about a phone or a desktop GPU**.
 

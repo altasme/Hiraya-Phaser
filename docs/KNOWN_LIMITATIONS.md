@@ -1,26 +1,11 @@
-# Known limitations (honest list; nothing below is marked complete)
-
-## Scope gaps decided by the approved documents
-1. **No shared-world presence, PvP, chat, trading or raids.** The server has none and the GDD marks them CA/TBD for M3+. See MULTIPLAYER_AUDIT.md. Not removed, not invented.
-2. **Payments, Beast Candy purchase, harvest/BE, withdrawals, referral payouts, blockchain**: not implemented in the client; server flags are off. (Referral: no client or API surface exists. The Godot repo has an unwired `harvest_screen.gd` and `device_hub.gd`, not reachable from the VS-1 world; not ported, as harvest/BE is behind the server flags.)
-3. **Beast cards**: shown read-only (equipped/unlocked), as in the Godot client. The server has `PUT /beasts/:id/cards` and the client wraps it (`Api.equipCards`), but no approved UI exists to port.
-4. **Battle backgrounds**: only the forest backdrop exists (ART Tier 0); river/lake and cave encounters use it too. ART item.
-
-## Art / presentation
-5. **ART's painted Town v2 ground shader is not ported.** The Godot client composes the town ground with a custom shader (paver/grass blend, road auto-tiling, edge-scatter overlays). The Phaser world draws ART's placeholder ground tiles + overlays + props, and ART's painted building, sign, lamps, glow, overhead band and decals' sort order. Visually the town ground differs (dark placeholder "stone" patches are tiles from the placeholder atlas). **Needs ART visual acceptance and, if wanted, a baked ground texture exported by ART** (a `TownArtLayer` replacement is a drop-in: `buildWorld` already separates ground, props and painted pieces).
-6. Battle visuals are functional (sprites, HP bars, damage/heal flash, log); the Godot client's VFX sequencer (frozen fixture `vfx_sequence.json`, particle textures) is **not ported**. The textures are synced (`assets/vfx/`) for ART/ENG follow-up.
-7. No audio (the Godot client had none in VS-1).
-
-## Verification gaps
-8. **Only Chromium was tested** (desktop + mobile emulation). Firefox, Safari, iOS, real Android (Redmi 14C gate), real GPUs untested; no claim made.
-9. Frame rate unknown on real hardware (software-GL numbers only).
-10. `.github/workflows/ci.yml` is written but **has never run on GitHub**; needs `BACKEND_TOKEN`.
-11. Human playtest, independent DES/ART review: not done (gates owned by the director).
-
-## Server findings (owner: Hiraya Wildlands repo)
-12. **S-1**: battle view leaks RNG state to clients (SECURITY.md). Open.
-
-## Technical debt
-13. Backend pinning means a backend change needs a deliberate `backend.lock` bump + integration run.
-14. Formation edit in pre-battle is tap-to-place (no drag and drop).
-15. Collection paginates 6 Beasts per page; no sorting/filtering.
+# Known limitations (integrated app)
+1. **Open Director decision: UI technology.** Screens are ART canvas screens (`UIScene`); ART reports a directive for DOM panels. Not changed by ENG. See INTEGRATION_ART_DES.
+2. **CI never ran on GitHub.** Local evidence only (TESTING.md). Needs `BACKEND_TOKEN`.
+3. Redmi 14C physical test gate OPEN. No Android approval claimed. Windows not tested. Only Chromium (SwiftShader, no GPU) was exercised.
+4. Security finding S-1 (server repo, open): the battle `view` sent to clients includes RNG stream state. Fix belongs to the server; the client does not use it.
+5. Refresh token is kept in `localStorage` (survives reload; readable by any script in the origin). Mitigated by the strict CSP in `tools/serve.ts`/nginx; a cookie-based session would need a server change.
+6. Two stack launchers exist (`scripts/stack.mjs` DES, `tools/stack.ts` ENG). Both start the real server; to be merged.
+7. Only one battle background (forest) has art. Portrait phones show a rotate prompt.
+8. Beast art default is the approved M1 set; v2 is comparison-only (`?beasts=v2`).
+9. `main` does not contain this integration until the Director approves it.
+10. Payments, monetisation and blockchain are NOT activated; BE conversion/BC taming assumptions are not invented.

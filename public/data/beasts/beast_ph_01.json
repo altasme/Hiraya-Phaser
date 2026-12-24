@@ -1,0 +1,48 @@
+{
+  "id": "beast_ph_01",
+  "name": "PH_Sprigdeer",
+  "element": "elem_flora",
+  "rarity": "common",
+  "habitats": [
+    "hab_dense_forest"
+  ],
+  "base": {
+    "hp": 44,
+    "atk": 10,
+    "def": 9,
+    "spd": 10
+  },
+  "growth_tenths": {
+    "hp": 14,
+    "atk": 5,
+    "def": 7,
+    "spd": 9
+  },
+  "max_ap": 6,
+  "exp_yield": 100,
+  "starter": true,
+  "size_class": "S",
+  "cards": [
+    {
+      "id": "card_leaf_dart",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_sprout_guard",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_soft_bloom",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 45
+  },
+  "art": {
+    "rig": "beast_ph_01__rig",
+    "portrait": "beast_ph_01__portrait",
+    "card": "beast_ph_01__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011); retuned D-DES-041 from 44/8/9/12 (starter parity pass, documentation/design/starter_parity.md; budget hp/4+atk+def+spd=40 kept). DIRECTOR-APPROVED for the VS-1 playtest build (DD-2a, 2026-12-21); balance is simulation-only until human playtest; NOT client-approved."
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkStep, distances, findPath, habitatAt, REACH_TILES, tileOpen, withinReach } from "../../src/rules/region";
+import { checkStep, distances, findPath, habitatAt, REACH_TILES, tileOpen, withinReach } from "../../src/world/region";
 import { gameData } from "./helpers";
 
 const npcTiles = (d: Awaited<ReturnType<typeof gameData>>) => Object.values(d.npcs).map((n) => ({ x: n.pos[0], y: n.pos[1] }));

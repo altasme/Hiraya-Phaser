@@ -1,0 +1,11 @@
+{
+  "id": "card_leaf_dart",
+  "name": "PH_Leaf Dart",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_flora",
+  "target": "priority",
+  "power": 14,
+  "description": "Flora attack with thrown leaves.",
+  "comment": "PROPOSED (D-DES-009); retuned D-DES-041 from cost 1 / power 9 (matches Horn Ram on the pricing curve, cards.md section 1). Card of beast_ph_01, unlock L1. DIRECTOR-APPROVED for the VS-1 playtest build (DD-2a, 2026-12-21); balance is simulation-only until human playtest; NOT client-approved."
+}

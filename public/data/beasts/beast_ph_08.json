@@ -1,0 +1,48 @@
+{
+  "id": "beast_ph_08",
+  "name": "PH_Stinkbloom",
+  "element": "elem_flora",
+  "rarity": "rare",
+  "habitats": [
+    "hab_dense_forest"
+  ],
+  "base": {
+    "hp": 64,
+    "atk": 8,
+    "def": 11,
+    "spd": 7
+  },
+  "growth_tenths": {
+    "hp": 22,
+    "atk": 5,
+    "def": 8,
+    "spd": 6
+  },
+  "max_ap": 6,
+  "exp_yield": 180,
+  "starter": false,
+  "size_class": "L",
+  "cards": [
+    {
+      "id": "card_petal_slap",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_pollen_mend",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_bloom_haze",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 30
+  },
+  "art": {
+    "rig": "beast_ph_08__rig",
+    "portrait": "beast_ph_08__portrait",
+    "card": "beast_ph_08__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011). Stats from documentation/design/progression.md; tuned with the DES prototype sim (documentation/design/balance/), not yet with tools/balance_sim."
+}
