@@ -6,6 +6,8 @@ Proof levels: S = real-server integration test (DES-run), B = browser journey in
 ## Result of the validation cycle (all run by DES in this container; headless Chromium against the real pinned server; NOT human, NOT Redmi 14C)
 `node e2e/journey.mjs`: **89/89 steps**. New in this cycle: new-player onboarding (sign up, Tamer name, starter choice), gate refusal and gate opening, Warden fight, walking through the gate into the cave, river and cave habitat encounters, Eel Pool, Glimmer Hollow, Tamer Center potion / buy-potion refusal / fainted list / Recover all, defeat, taming purchase (payments off, then on), sandbox payment confirmation, harvest by hold gesture.
 
+**GitHub Actions on tip `9d099fd`: run 51567228042, SUCCESS, every step green, journey 89/89** (https://github.com/altasme/Hiraya-Phaser/actions/runs/51567228042). Earlier runs on `cf35931` and `ee32f6f` failed only because the journey's new-visitor and phone steps timed out on the slower CI machine (fixed by longer waits; no product defect).
+
 ## Content counts against GDD §2.2
 | Item | VS-1 target | In data | Status |
 |---|---|---|---|
