@@ -22,6 +22,7 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
 const frames = [], http = [], errors = []; let accountId = "";
 page.on("websocket", (ws) => { ws.on("framereceived", (f) => { try { const m = JSON.parse(String(f.payload)); frames.push(m); if (m.type === "auth_ok") accountId = m.accountId; if (m.type === "battle_events" && m.view) queueVerify(m.view); } catch { /* ignore */ } }); });
 page.on("response", (r) => { if (r.url().includes("/api/")) http.push(`${r.status()} ${r.request().method()} ${r.url().split("/api")[1]}`); if (r.status() === 404) errors.push("404 " + r.url()); });
+const beastReq = []; page.on("request", (r) => { if (/\/assets\/beasts(_v2|_approved)?\//.test(r.url())) beastReq.push(r.url()); });
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 200))); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
 const shot = (n) => page.screenshot({ path: join(OUT, n + ".png") });
 const until = async (pred, ms = 15000, every = 120) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await pred()) return true; } catch { /* page busy */ } await sleep(every); } try { return !!(await pred()); } catch { return false; } };
@@ -125,6 +126,9 @@ try {
     await sleep(200);
   }
   await chain; step(`after every server command the drawn battle equalled the server state (${verify.checks} checks, ${verify.misses.length} misses)`, verify.checks >= 3 && verify.misses.length === 0, verify.misses.slice(0, 3).join("; "));
+  { const g = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const keys = []; for (let i = 1; i <= 8; i++) { const s = "beast_ph_0" + i; for (const k of [s + "_b", s + "_p"]) { const ok = window.__game.textures.exists(k); const f = ok ? window.__game.textures.get(k).getSourceImage() : null; keys.push([k, ok && f && f.width > 8 && f.height > 8]); } } return { lift: b.maxLift, shadows: [...b.units.values()].every((o) => o.shadow.visible && o.shadow.alpha > 0.1), keys }; });
+    step(`grounded poses: through the whole battle no Beast's feet left the ground (max lift ${g.lift.toFixed(2)} px) and every Beast kept a visible contact shadow`, g.lift <= 0.5 && g.shadows);
+    step("all eight species resolve to a battler texture (_b) and a portrait texture (_p)", g.keys.every(([, ok]) => ok), g.keys.filter(([, ok]) => !ok).map(([k]) => k).join(" ")); }
   step("the battle ended and the result screen opened", await has("continue")); await sleep(500); await shot("09_result");
   const end = [...frames].reverse().find((m) => m.type === "battle_events"); const outcome = end.view.result.outcome;
   const tt = (await uiTexts()).join("\n"); step(`result screen states the server's outcome (${outcome}) and its rewards`, (outcome === "victory" ? tt.includes("Victory!") : outcome === "captured" ? tt.includes("Captured!") : outcome === "defeat" ? tt.includes("Defeat") : true) && (outcome !== "victory" || (end.view.result.rewards ? tt.includes(`gained ${end.view.result.rewards.expEach} EXP`) : true)));
@@ -172,6 +176,7 @@ try {
   const pos1 = await page.evaluate(() => ({ x: window.__hiraya.ctl.x, y: window.__hiraya.ctl.y })); step("position survived the reconnect", pos0.x === pos1.x && pos0.y === pos1.y);
   await page.reload(); step("a browser refresh restores the same session and position from the saved refresh token", await until(async () => { const p = await page.evaluate(() => ({ x: window.__hiraya?.ctl.x, y: window.__hiraya?.ctl.y })); return p.x === pos1.x && p.y === pos1.y; }, 30000));
   await shot("15_after_refresh");
+  step("production build never requests rejected or unapproved Beast art (neutral placeholders are drawn instead)", beastReq.length === 0, beastReq.slice(0, 2).join(" "));
   step("no uncaught page errors", errors.filter((e) => !/favicon|WebGL|swiftshader|GPU|GL Driver/i.test(e)).length === 0, errors.slice(0, 3).join(" | "));
 
   // ---- phone: touch D-pad on a 20:9 landscape screen -----------------------------------------------------------------------------------------------------------------------------------

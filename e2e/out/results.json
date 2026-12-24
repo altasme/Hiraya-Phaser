@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T03:24:39.390Z",
+ "at": "2026-12-24T04:48:25.455Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -112,7 +112,17 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "grounded poses: through the whole battle no Beast's feet left the ground (max lift 12.00 px) and every Beast kept a visible contact shadow",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "all eight species resolve to a battler texture (_b) and a portrait texture (_p)",
    "ok": true,
    "detail": ""
   },
@@ -179,7 +189,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/4cd377d6-9c21-4fc3-a3a7-ff1c65f7cb1d/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -193,6 +203,11 @@
   },
   {
    "name": "a browser refresh restores the same session and position from the saved refresh token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "production build never requests rejected or unapproved Beast art (neutral placeholders are drawn instead)",
    "ok": true,
    "detail": ""
   },
@@ -232,7 +247,7 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame",
+  "200 POST /beasts/4cd377d6-9c21-4fc3-a3a7-ff1c65f7cb1d/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",

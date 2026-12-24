@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
-import { BEAST_SET, beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
+import { beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
 import { layoutBattle, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
@@ -41,11 +41,11 @@ export class BattleScene extends Phaser.Scene {
   private demo: { events: BattleEvent[]; delay: number } | null = null;
   private liveData: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } | null = null;
   live: LiveBattle | null = null;
-  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null; live?: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; this.liveData = data.live ?? null; this.live = null; this.cardObjs = []; this.units = new Map(); this.queue = []; this.busy = false; }
+  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null; live?: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; this.liveData = data.live ?? null; this.live = null; this.maxLift = 0; this.cardObjs = []; this.units = new Map(); this.queue = []; this.busy = false; }
 
   preload(): void {
     const A = 'assets/';
-    if (!this.textures.exists(SPECIES[0] + '_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', A + `${BEAST_SET}/bbox.json`);
+    loadBeasts(this);        // approved artwork only; a species without it gets a neutral placeholder drawn in readBeastBoxes
     for (const v of VFX) if (!this.textures.exists('vfx_' + v)) this.load.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
     if (!this.cache.json.exists('display_names')) this.load.json('display_names', A + 'game/display_names.json');
@@ -310,14 +310,15 @@ export class BattleScene extends Phaser.Scene {
     const melee = ['physical', 'standard', 'bypass'].includes(e.category) || e.category === 'elemental';
     if (melee && tgt[0] && tgt[0].view.side !== a.view.side) {
       const dx = (tgt[0].feet.x - a.feet.x) * 0.55;
-      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y - 12, duration: 170, ease: 'Cubic.easeIn' });                         // lunge
+      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y, duration: 170, ease: 'Cubic.easeIn' });                         // lunge along the ground (feet never leave it)
       this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 90 });
       for (const t of tgt) this.cardFx(e.element, e.category, t);
       await this.wait(120);
       this.tweens.add({ targets: a.root, x: a.feet.x, y: a.feet.y, duration: 260, ease: 'Cubic.easeOut' });
     } else {
       this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 120 });
-      await this.tween({ targets: a.root, y: a.feet.y - 18 * dir * dir, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
+      // grounded: rise-and-settle is a stretch from the feet (origin = feet), never a hop
+      await this.tween({ targets: a.img, scaleX: a.baseScale * 0.97, scaleY: a.baseScale * 1.08, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
       for (const t of tgt) this.cardFx(e.element, e.category, t);
     }
     await this.wait(160);
@@ -401,7 +402,7 @@ export class BattleScene extends Phaser.Scene {
     u.idle?.stop();
     this.cameras.main.shake(260, 10 / this.scale.height * 2);
     u.view.down = true;
-    await this.tween({ targets: u.img, angle: u.view.side === 'player' ? -78 : 78, y: 8, alpha: 0, duration: 650, ease: 'Cubic.easeIn' });
+    await this.tween({ targets: u.img, scaleY: u.baseScale * 0.45, scaleX: u.baseScale * 1.12, alpha: 0, duration: 650, ease: 'Cubic.easeIn' });        // collapses onto the ground (feet stay put)
     this.pop('vfx_dust', u.feet.x, u.feet.y - 20, 0xd8cdb0, 1.6, 600);
     u.shadow.setAlpha(0);
     this.refreshUnit(u);
@@ -436,7 +437,7 @@ export class BattleScene extends Phaser.Scene {
       this.onEnd?.(result);
       return;
     }
-    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.root, y: u.feet.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
+    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.img, scaleY: u.baseScale * 1.07, scaleX: u.baseScale * 0.97, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
     this.pop('vfx_burst', this.scale.width / 2, this.stage.height * 0.4, 0xf6dc8a, 3, 900);
     await this.showBanner(result === 'captured' ? 'Captured!' : 'Victory!');
     this.onEnd?.(result);
@@ -502,6 +503,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** What the screen is really showing, read from the drawn objects (not from the data the scene was given). Test and evidence hook. */
+  /** Grounded poses (director rule 2026-12-24): no Beast may leave the ground. Each frame the highest lift of any Beast's feet above its ground point is recorded; tests require it to stay 0. */
+  maxLift = 0;
+  override update(): void { for (const o of this.units.values()) { const lift = o.feet.y - (o.root.y + o.img.y); if (lift > this.maxLift) this.maxLift = lift; if (o.view.down === false && o.shadow.alpha <= 0) o.shadow.setAlpha(0.35); } }
   /** Geometry of the drawn dock for tests: each card's rectangle and the bounds of every text on it, plus the action buttons and the stage/dock boundary (screen pixels). */
   dockAudit(): { screen: [number, number]; stageBottom: number; cards: Array<{ id: string; rect: number[]; texts: Array<{ t: string; b: number[] }> }>; actions: number[][] } {
     const bb = (b: Phaser.Geom.Rectangle): number[] => [Math.round(b.x), Math.round(b.y), Math.round(b.right), Math.round(b.bottom)];

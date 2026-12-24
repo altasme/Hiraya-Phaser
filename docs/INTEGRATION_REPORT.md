@@ -15,7 +15,7 @@ The directive contained two instructions about the UI. The first said to integra
 | 5 | Beast set | Default is M1 (`beasts`). Batch 1 (`beasts_v2`) only with `?beasts=v2` for ART comparison. No ART credit added | `battle_layout.test.ts` covers both sets (no overlap/clipping) |
 
 ## Test results (this commit)
-Unit 65, real-server integration 28, `e2e/layout.mjs` 8 sizes, browser e2e `e2e/journey.mjs` 41 steps. All pass. Evidence: `e2e/out/*.png`, `e2e/out/layout/*.png`, `e2e/out/results.json`.
+Unit 89, real-server integration 42, `e2e/layout.mjs` 8 sizes, browser e2e `e2e/journey.mjs` 41 steps. All pass. Evidence: `e2e/out/*.png`, `e2e/out/layout/*.png`, `e2e/out/results.json`.
 
 ## Remaining blockers
 **Functional**
@@ -35,3 +35,18 @@ Unit 65, real-server integration 28, `e2e/layout.mjs` 8 sizes, browser e2e `e2e/
 **Gameplay**
 * Balance is unvalidated by humans. Simulations and the 40-round cap are rule checks, not fun or balance proof.
 * Fixture levels (the Scout and Warden fights use hand-raised levels in e2e) mean e2e cannot say anything about real difficulty curves.
+
+## Carry-over on the canonical base (2026-12-24, branch `des/carryover-on-unified`)
+Base `98bb823` (ENG `integration/phaser-unified`; its `src/net/api.ts` is byte-identical to ENG's `5d0bae7`, so the single-flight token refresh is already there). Brought over: DES `7cd24bc` (merge, no conflicts except generated e2e screenshots and `beasts.ts`), ART's placeholder policy files taken verbatim from `81730ee` (`src/art/beast_placeholder.ts`, `src/art/beasts.ts`, its `battle_layout.test.ts`) plus ART's `keep-rejected-art-out` build plugin merged into ENG's `vite.config.ts`.
+* Production and default builds draw neutral grey "?" silhouettes (battle, Collection, Formation, starter choice). M1 and Batch 1 load only in `vite dev` with `?beasts=m1|v2`; `dist/` contains neither folder (unit test + journey step).
+* The sample-data battle route (`?scene=battle`) is now development-only; the layout check runs on the dev server. The sample strings are absent from the production bundle (unit test).
+* Placeholder portraits are canvas textures (an SVG data URL rendered as a black square in Phaser).
+
+### Stalemate / full-suite failures: findings
+My first diagnostic version was itself broken (eager `created_at` query), which made the test fail 6 of 6 runs: not a real signal. After fixing it, over 8 full-suite runs three DIFFERENT failures appeared, each captured:
+1. **Stalemate "defeat" (real, explained).** `{"round":40,"result":{"outcome":"defeat"},"enemy":[beast_ph_05 L7],"player":beast_ph_01 L30 hp 0/84 fainted,"settlement":"defeat","storedBeastHp":"0","diverged":0}`. A stored 9999 HP is clamped to the real maximum (84), the enemy is random, and a defend-only Beast can be worn down by round 40. That is a legitimate server DEFEAT (settlement and stored HP agree, no client/server divergence), so the test premise was wrong, not the server. Test now retries on fresh accounts (up to 8), requires every non-draw to be a real wipe with a matching settlement, and asserts the full draw rules on the first draw.
+2. **"no encounter in 120 steps"** (capture test, 1 of 8 before the fix). Under load refused steps counted as steps. The helper now counts only accepted steps (up to 150) and, if it still fails, prints the last steps, habitat, stored position and pity counters. In 16 later full runs it did not recur, so a second cause is NOT ruled out.
+3. **ENG's `security_scope` stack "not healthy: /health"** (1 of 8): a 30 s health wait under load. ENG's file; not changed by DES.
+
+### Rebased on the canonical DES baseline (branch `des/placeholder-on-main`, base `7cd24bc`)
+The director withdrew `integration/phaser-unified` (98bb823) and named DES `main` 7cd24bc as the baseline, so the carry-over above was redone on 7cd24bc: ART's placeholder files from `81730ee` (verbatim), `keep-rejected-art-out` build plugin (in this base's `vite.config.ts`), dev-only sample route, canvas "?" portraits, production-build test, stalemate/encounter test fixes. Added: **grounded poses** (director rule 2026-12-24): lunge, support, defeat and victory animations no longer move a Beast off the ground (the old lunge lifted 12 px, the support hop 18 px, victory 26 px, defeat tipped over); the scene records the highest lift of any Beast's feet each frame; the journey requires 0 px lift and a visible contact shadow (a deliberate 12 px lunge made the check fail, so it can fail). The journey also checks that all eight species resolve to `<species>_b` and `<species>_p` textures. ART art assets (the Glimmerbat sprite is an airborne pose) are NOT changed by DES; no art credits spent.
