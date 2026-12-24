@@ -1,0 +1,32 @@
+# DES review of ART world proposals against the real region data
+Repository https://github.com/altasme/Hiraya-Phaser · reviewer DES · client candidate `des/integration-on-main` · region data = pinned backend `6ad1fc1` (`region_ph_01`, 153 blocked rectangles) · reviewed ART branches: `art/cave-corrections` @0aa8428, `art/first-world-polish-plan` @1399fbd (its layer file `docs/art/world_composition/art_layer_proposed.json`).
+**Method:** DES script (kept in this review, section 5) reads the proposed art layer and the region collision and checks every prop. **What this is NOT:** no in-game visual check of the integrated result (nothing is integrated), no Redmi 14C, no pixel comparison. Numbers are from the committed layer file only.
+**Verdict:** NOT approved for integration yet: 1 blocking placement problem (signpost in a chokepoint) and 3 collision decisions (below). Everything else checked is acceptable.
+
+## 1. Results (current candidate layer vs proposed layer)
+| Check | Current (1,199 props) | Proposed (1,328 props: 879 sort, 449 flat decals) |
+|---|---|---|
+| Terrain class vs collision (every rock cell blocked, every walkable cell floor/road/bridge/hub/cave floor) | consistent | **identical grid**, so the cave rock texture on every rock cell (incl. outer rim and forest rock pockets) changes looks only, never collision |
+| Solid-looking props (tree, rock, boulder, crystal, stalagmite, pillar, bench, sign, ring stone ...) anchored on a WALKABLE tile | 0 | **4**: `x_bench` (42,54), `x_bench` (51,54), `x_sign_double` (46,57), `x_sign_single` (83,41) |
+| Sprites drawn from in front over an NPC, discovery point, Tamer Center door or spawn tile | 1 (tree at the Scout, (29,51)) | **0** |
+| Non-gate sprites overlapping the Warden gate opening (x45-50, y24) from in front | 1 (rock at (51,24)) | 1 (`x_rock_tall` at (51,24), same tile; its sprite leans over the corridor edge x50) |
+| Cave props (boulders, crystals, ring stones, mushrooms) on walkable tiles | n/a | 0 |
+| Pillar proposal (39,13), (56,13), (44,24), (51,24) | n/a | all four tiles already blocked; corridors x40-55 (y12-20) and gate x45-50 stay clear |
+
+## 2. Findings that need action
+1. **BLOCKING: `x_sign_double` at (46,57) sits in a 2-tile-wide corridor (x45-46, y57).** If it is solid (a sign should be), it cuts the whole south part of the map off: **183 walkable tiles become unreachable** (SW forest strip, south road, SE beach). If it is not solid the player walks through a signpost. Resolution: ART moves it onto a blocked neighbour tile ((44,57) or (47,57) are blocked) or to the side of the corridor. DES will not add a collision rectangle there.
+2. **Benches (42,54), (51,54) and `x_sign_single` (83,41)** are on walkable tiles with no connectivity effect (blocking each tile loses only that tile). DES options: (a) DES adds a 1x1 collision rectangle for each (a collision change: needs the Director per "no unapproved collision changes"), or (b) ART moves them to blocked tiles, or (c) they stay walk-through decor. **DES recommends (b); if ART keeps them, DES recommends (a) as a documented 3-rectangle change.** No change made.
+3. **Gate corner rock:** `x_rock_tall` (51,24) overlaps the gate opening by its top. It is on a blocked tile and the same tile as today's rock, so this is not a regression, but it must be checked in game so it does not hide the gate doors.
+4. **Counts do not match the plan:** the plan text says 2,110 prop entries incl. 911 shadow/cover decals; the committed layer file has 1,328 props with 449 flat decals. DES reviewed what is committed. If a different file holds the 2,110, it needs to be pushed before it can be reviewed.
+
+## 3. Decorative vs solid (DES rule for integration)
+- `layer: decal` (flat, under characters) is never solid; DES confirms none of the 449 decals is listed in the region collision and none needs a rectangle.
+- Every `layer: sort` prop that looks solid must stand on an already blocked tile, or DES adds a rectangle first. After finding 1 and 2 are resolved, that holds for all 608 solid-looking sort props in the proposed layer.
+- Soft props (tufts, moss, pebbles, flowers, bushes, mushrooms, reeds, lilies) may stand on walkable tiles and are walk-through by design.
+
+## 4. Not verified (open)
+Visual check in the running game at gameplay scale (nothing integrated); that no tall prop hides an NPC prompt or marker once ART's markers draw on top (markers are drawn above props by ART's world pass, DES saw that in the journey for the current layer only); the 16 extra crystal clusters on rim tiles (not in the committed layer); forest-to-cave transition look; ENG texture review and Redmi 14C.
+
+## 5. Reproduce
+`git fetch origin art/first-world-polish-plan`, extract `docs/art/world_composition/art_layer_proposed.json`, then run DES's checker (committed as `docs/reviews/art_layer_check.py`) from the repository root:
+`python3 docs/reviews/art_layer_check.py public/assets/data/world_ph__art_layer_v2.json /path/to/art_layer_proposed.json`
