@@ -1,7 +1,7 @@
 // Input abstraction: keyboard, on-screen d-pad (touch) and gamepad-free pointer all produce ONE "held direction" the world scene polls. Nothing here talks to the server.
 import Phaser from "phaser";
 import { C, H } from "../ui/kit.ts";
-import type { Facing } from "../world/art.ts";
+import type { Facing } from "../art/world/buildWorld.ts";
 
 export class Controls {
   private keys: Record<string, Phaser.Input.Keyboard.Key> = {}; private pad: Facing | "" = ""; private objs: Phaser.GameObjects.GameObject[] = [];

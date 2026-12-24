@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { button, C, text, toast, W, H, type Button } from "../ui/kit.ts";
-import { buildWorld, T, type Facing, type WorldView } from "../world/art.ts";
+import { buildWorld, T, type Facing, type WorldView } from "../art/world/buildWorld.ts";
 import { Controls, isTouch } from "../input/controls.ts";
 import { sessionOf } from "./common.ts";
 import { nameOf } from "../util/names.ts";
@@ -23,8 +23,9 @@ export class WorldScene extends Phaser.Scene {
     const ses = sessionOf(this), rt = ses.rt; this.cameras.main.setBackgroundColor(0x1a2a1f); this.opened.clear(); this.overlay = ""; this.stepping = false;
     this.world = buildWorld(this); this.cameras.main.setBounds(0, 0, this.world.mapW, this.world.mapH); this.cameras.main.startFollow(this.world.tamer.sprite, true, 1, 1, 0, -40).setRoundPixels(true);
     this.controls = new Controls(this, isTouch() || ses.cfg.debug);
-    this.objective = text(this, 12, 8, "", 20, C.text, { backgroundColor: "#0e1820cc", padding: { x: 10, y: 5 }, wordWrap: { width: 900 } }).setScrollFactor(0).setDepth(10000);
-    this.status = text(this, 12, 46, "", 16, C.dim, { backgroundColor: "#0e182099", padding: { x: 8, y: 3 } }).setScrollFactor(0).setDepth(10000);
+    // HUD placement (ART: nothing may cover the painted Tamer Center sign): objective top-right under the Collection button, status bottom-right
+    this.objective = text(this, W - 12, 72, "", 19, C.text, { backgroundColor: "#0e1820cc", padding: { x: 10, y: 5 }, wordWrap: { width: 470 }, align: "right" }).setOrigin(1, 0).setScrollFactor(0).setDepth(10000);
+    this.status = text(this, W - 12, H - 8, "", 16, C.dim, { backgroundColor: "#0e182099", padding: { x: 8, y: 3 } }).setOrigin(1, 1).setScrollFactor(0).setDepth(10000);
     this.banner = text(this, W / 2, 80, "", 22, "#ffd75e", { backgroundColor: "#000000bb", padding: { x: 14, y: 8 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(11000).setVisible(false);
     button(this, W - 190, 10, 170, 52, "Collection", () => this.open("Collection")).setScrollFactor(0).setDepth(10000);
     this.resumeBtn = button(this, W - 410, 10, 210, 52, "Resume encounter", () => { if (!this.overlay) rt.resume("resume"); }, true).setScrollFactor(0).setDepth(10000).setVisible(false);
@@ -38,16 +39,19 @@ export class WorldScene extends Phaser.Scene {
     on("state", (s) => { this.banner.setVisible(s !== "ready").setText(s === "ready" ? "" : "Connection lost. Reconnecting..."); });
     on("reconnected", () => { if (!this.overlay) { rt.worldResume(); rt.resume("resume"); } });
     const ge = this.game.events;
-    const closed = (name: string, data: any) => this.onClosed(name, data), openReq = (n: string) => this.open(n), start = (id: string, events: any[], view: any, npcId: string) => { this.overlay = "Battle"; this.scene.launch("Battle", { battleId: id, events, view, npcId }); };
+    const closed = (name: string, data: any) => this.onClosed(name, data), openReq = (n: string) => this.open(n), start = (id: string, events: any[], view: any, npcId: string) => { this.startBattle({ battleId: id, events, view, npcId }); };
     ge.on("overlay:closed", closed); ge.on("overlay:open", openReq); ge.on("battle:start", start);
     this.events.once("shutdown", () => { this.offs.splice(0).forEach((o) => o()); ge.off("overlay:closed", closed); ge.off("overlay:open", openReq); ge.off("battle:start", start); this.controls.destroy(); this.world.destroy(); });
     void ses.connectRealtime().then(() => { rt.worldResume("world"); rt.resume("resume"); });
     const note = starterNotice(ses.pendingKit); if (note) { toast(this, note, 9000); ses.pendingKit = []; }
     (window as any).__hiraya = ses.cfg.debug ? { game: this.game, scene: this, session: ses, press: (label: string) => pressByLabel(label), pos: () => this.pos, snap: () => this.snap, overlay: () => this.overlay, setSpeed: (n: number) => { (this.scene.get("Battle") as any).speedScale = n; } } : undefined;
   }
+  /** The battle is full screen: the world underneath sleeps (no rendering, no updates) until the battle closes, which saves a whole scene's draw cost on phones. */
+  private startBattle(data: object): void { this.overlay = "Battle"; this.scene.launch("Battle", data); this.scene.sleep(); }
   private setStatus(t: string): void { this.status.setText(t); }
   private open(name: string): void { if (this.overlay) return; this.overlay = name; this.controls.setHidden(true); this.scene.launch(name); }
   private onClosed(name: string, data: any): void {
+    if (name === "Battle") this.scene.wake();
     this.overlay = ""; this.controls.setHidden(false); const rt = sessionOf(this).rt; this.opened.clear();
     if (name === "PreBattle") { if (data?.failed) { this.waitingId = ""; this.setStatus(data.failed); } else if (data?.persisted) { this.waitingId = data.id; this.setStatus("The encounter is waiting. You can resume it."); } else this.setStatus("Cancelled."); }
     if (name === "Battle") { this.waitingId = ""; rt.worldResume("world"); }
@@ -58,7 +62,7 @@ export class WorldScene extends Phaser.Scene {
     if (view.status === "setup" && view.setup) {
       if (view.phase === "pending") { if (!this.opened.has(view.id)) { this.opened.add(view.id); rt.openBattle(view.id, "open"); } return; }
       if (this.overlay === "PreBattle") return; this.overlay = "PreBattle"; this.controls.setHidden(true); this.scene.launch("PreBattle", { view });
-    } else if (view.status === "active" && !view.result) { this.overlay = "Battle"; this.controls.setHidden(true); this.scene.launch("Battle", { battleId: view.id, events: [], view, npcId: view.setup?.npcId ?? "" }); }
+    } else if (view.status === "active" && !view.result) { this.controls.setHidden(true); this.startBattle({ battleId: view.id, events: [], view, npcId: view.setup?.npcId ?? "" }); }
   }
   private afterWorld(): void { if (!this.snap) return; this.world.setNpcs(this.snap.npcs); this.world.setGateOpen(this.snap.npcs.some((n) => n.id === "npc_ph_04" && !n.available && n.reason === "done")); this.drawList(); this.refreshObjective(); }
   private refreshObjective(): void {

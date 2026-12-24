@@ -4,7 +4,7 @@ import type { BattleEvent, BattleResult, BattleView, LegalAction, RowName, Side 
 import { ROWS } from "../net/protocol.ts";
 import { nameOf, prettyId } from "./names";
 
-export interface DUnit { side: Side; species: string; element: string; level: number; hp: number; maxHp: number; ap: number; maxAp: number; statuses: string[]; statusTurns: Record<string, number>; fainted: boolean; defending: boolean }
+export interface DUnit { side: Side; species: string; element: string; level: number; hp: number; maxHp: number; ap: number; maxAp: number; statuses: string[]; statusTurns: Record<string, number>; fainted: boolean; defending: boolean; cards: string[] }
 export type DRows = Record<Side, Record<RowName, string>>;
 
 export class BattleModel {
@@ -17,7 +17,7 @@ export class BattleModel {
     const st = view.state; this.units = {}; this.battleId = view.id; this.kind = st.kind; this.status = view.status; this.legal = view.legal;
     for (const [uid, u] of Object.entries(st.units)) {
       this.units[uid] = { side: u.side, species: u.speciesId, element: u.element, level: u.level, hp: u.hp, maxHp: u.maxHp, ap: u.ap, maxAp: u.maxAp,
-        statuses: Object.keys(u.statuses), statusTurns: Object.fromEntries(Object.entries(u.statuses).map(([k, v]) => [k, v.remaining])), fainted: u.fainted, defending: u.defending };
+        statuses: Object.keys(u.statuses), statusTurns: Object.fromEntries(Object.entries(u.statuses).map(([k, v]) => [k, v.remaining])), fainted: u.fainted, defending: u.defending, cards: [...u.cards] };
     }
     for (const side of ["player", "enemy"] as const) for (const r of ROWS) this.rows[side][r] = st.rows[side][r] ?? "";
     this.current = st.current ?? ""; this.round = st.round; this.order = [...st.order]; this.result = st.result ?? view.result; this.seq = st.seq; this.capsules = st.capsules ?? 0;

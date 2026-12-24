@@ -10,6 +10,7 @@ import { StarterScene } from "./scenes/StarterScene.ts";
 import { WorldScene } from "./scenes/WorldScene.ts";
 import { PreBattleScene } from "./scenes/PreBattleScene.ts";
 import { BattleScene } from "./scenes/BattleScene.ts";
+import { BattleStage } from "./art/battle/BattleStage.ts";
 import { CollectionScene } from "./scenes/CollectionScene.ts";
 import { FormationScene } from "./scenes/FormationScene.ts";
 import { TamerCenterScene } from "./scenes/TamerCenterScene.ts";
@@ -23,7 +24,7 @@ const session = new Session(cfg);
 const game = new Phaser.Game({
   type: Phaser.AUTO, parent: "game", width: 1280, height: 720, backgroundColor: "#14202a", dom: { createContainer: true }, input: { activePointers: 3 },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, render: { antialias: true, roundPixels: true }, fps: { target: 60 },
-  scene: [BootScene, AuthScene, TamerScene, StarterScene, WorldScene, PreBattleScene, BattleScene, CollectionScene, FormationScene, TamerCenterScene],
+  scene: [BootScene, AuthScene, TamerScene, StarterScene, WorldScene, PreBattleScene, BattleStage, BattleScene, CollectionScene, FormationScene, TamerCenterScene],
   callbacks: { preBoot: (g) => g.registry.set("session", session) },
 });
 log.info("started", { api: cfg.api, ws: cfg.ws, guest: cfg.guest });

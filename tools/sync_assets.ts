@@ -12,8 +12,7 @@ const COPY: [string, string][] = [
   ["client/assets/world/placeholder", "assets/world/placeholder"], ["client/assets/world/town", "assets/world/town"],
   ["client/assets/beasts", "assets/beasts"], ["client/assets/brand", "assets/brand"], ["client/assets/vfx/textures", "assets/vfx"], ["client/assets/fonts", "assets/fonts"],
   ["client/assets/environments", "assets/environments"],
-  ["client/data", "data/world"], ["client/src/data", "data/client"], ["documentation/design/text/prototype_strings_v1.json", "data/strings.json"],
-  ["data/regions/region_ph_01.json", "data/region_ph_01.json"],
+  ["client/data", "data/world"], ["client/src/data/card_fx.json", "data/client/card_fx.json"],
   // approved game data in the layout the rules code (DES, src/rules/gamedata.ts) loads: /data/<dir>/<id>.json plus index.json (presentation and prediction only)
   ...GAME_DATA_DIRS.map((d): [string, string] => [`data/${d}`, `data/${d}`]),
   ["documentation/design/text/prototype_strings_v1.json", "data/text/prototype_strings_v1.json"], ["client/src/data/display_names.json", "data/text/display_names.json"],
@@ -23,6 +22,8 @@ for (const [from, to] of COPY) {
   mkdirSync(dirname(join(out, to)), { recursive: true });
   cpSync(join(src, from), join(out, to), { recursive: true, filter: (p) => !p.endsWith(".import") && !p.endsWith(".uid") && !/__mask_|__parts|_pipeline|_candidates/.test(p) });
 }
+// ART-owned deliverables that are NOT in the Godot repo (the baked Town v2 ground, decal/hidden-prop overrides) are tracked in this repo under art/
+mkdirSync(join(out, "assets/world/town/baked"), { recursive: true }); cpSync(join(root, "art/baked"), join(out, "assets/world/town/baked"), { recursive: true });
 { // index.json lists the files of every game-data directory (the loader reads it) and records the pinned backend commit
   const idx: Record<string, string[]> = {};
   for (const d of [...GAME_DATA_DIRS, "text"]) idx[d] = readdirSync(join(out, "data", d)).filter((f) => f.endsWith(".json")).sort();

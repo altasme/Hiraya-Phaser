@@ -1,6 +1,7 @@
 // Who is signed in, and the one HttpClient/RealtimeClient pair every scene shares. The refresh token is kept in localStorage so a reload resumes the session
 // (PROPOSED, same as the Godot client's file; the access token lives in memory only). Server decides everything: this holds the account/Tamer summary it sent.
 import type { Config } from "../config.ts";
+import type { GameData } from "../rules/gamedata.ts";
 import { Api, type Account, type Tamer } from "../net/api.ts";
 import { HttpClient } from "../net/http.ts";
 import { RealtimeClient } from "../net/realtime.ts";
@@ -10,6 +11,7 @@ export const KEY = "hiraya.refresh";
 export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export class Session {
+  data!: GameData;
   http: HttpClient; api: Api; rt: RealtimeClient;
   account: Account | null = null; tamer: Tamer | null = null;
   pendingKit: { itemId: string; qty: number }[] = [];
