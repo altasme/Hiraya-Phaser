@@ -21,8 +21,8 @@ function headersFor(path: string, ext: string): Record<string, string> {
 }
 
 function serveStatic(o: ServeOptions, req: IncomingMessage, res: ServerResponse): void {
-  const url = new URL(req.url ?? "/", "http://x"); let rel: string; try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400, { "Content-Type": "text/plain" }).end("Bad request"); return; }   // a malformed %-escape must not throw out of the request handler (it would crash the process)
-  if (rel.endsWith("/")) rel += "index.html";
+  let rel: string; try { rel = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname); } catch { res.writeHead(400, { "Content-Type": "text/plain" }).end("Bad request"); return; }   // a malformed %-escape used to throw and crash the process
+  if (rel.includes("\0")) { res.writeHead(400).end(); return; } if (rel.endsWith("/")) rel += "index.html";
   const root = resolve(o.dist); const file = resolve(join(root, normalize(rel)));
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   let target = file; if (!existsSync(target) || statSync(target).isDirectory()) { res.writeHead(404, { "Content-Type": "text/plain" }).end("Not found"); return; }
@@ -52,7 +52,7 @@ export function startServer(o: ServeOptions): Promise<Server> {
   server.on("upgrade", (req, socket, head) => {   // WebSocket: pipe the raw upgrade to the realtime service (it validates the token itself, first message)
     if (!(req.url ?? "").startsWith("/ws")) { socket.destroy(); return; }
     const u = new URL(o.wsOrigin); const up = connect(Number(u.port), u.hostname, () => {
-      up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries({ ...req.headers, host: u.host }).map(([k, v]) => `${k}: ${v}`).join("\r\n") + "\r\n\r\n"); if (head.length) up.write(head); socket.pipe(up).pipe(socket);
+      up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries({ ...req.headers, host: u.host, "x-forwarded-for": req.socket.remoteAddress ?? "" }).map(([k, v]) => `${k}: ${v}`).join("\r\n") + "\r\n\r\n"); if (head.length) up.write(head); socket.pipe(up).pipe(socket);
     });
     up.on("error", () => socket.destroy()); socket.on("error", () => up.destroy());
   });

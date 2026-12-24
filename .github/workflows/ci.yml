@@ -32,6 +32,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+      - name: Release gate (no rejected Beast art, no sample route, no demo-tame in dist)
+        run: npm run gate
       - run: npx playwright install --with-deps chromium
       - run: npm run test:integration
       - name: Browser journey (production build, Chromium, real server stack)

@@ -4,10 +4,8 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-// Release gate (director directive 2026-12-24): rejected/unapproved Beast art and test tools must never ship.
-import { existsSync } from "node:fs";
-for (const d of ["dist/assets/beasts", "dist/assets/beasts_v2"]) if (existsSync(d)) { console.error(`release refused: ${d} is in the production build (rejected/unapproved Beast art)`); process.exit(1); }
-for (const f of existsSync("dist/app") ? readdirSync("dist/app").filter((x) => x.endsWith(".js")) : []) { const s = readFileSync(`dist/app/${f}`, "utf8"); if (s.includes("Demo tame (test build)") || s.includes("Venom bite that applies Poison")) { console.error(`release refused: test tools / sample data found in dist/app/${f}`); process.exit(1); } }
+import { checkDist } from "./release_gate.ts";
+const gate = checkDist("dist"); if (gate.length) { console.error("RELEASE GATE FAILED, not packaging:\n  - " + gate.join("\n  - ")); process.exit(1); }
 const out = process.argv[2] ?? "release"; mkdirSync(out, { recursive: true });
 const git = (...a: string[]) => { try { return execFileSync("git", a, { encoding: "utf8" }).trim(); } catch { return "unknown"; } };
 const commit = git("rev-parse", "HEAD"), dirty = git("status", "--porcelain") !== "";

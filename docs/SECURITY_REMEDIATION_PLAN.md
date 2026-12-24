@@ -1,6 +1,17 @@
-# Security remediation plan (ENG, for Director approval)
+# Security and release issues: severity, owner, required fix (ENG, for Director approval)
 
-**Status of all five items: OPEN. Nothing below is implemented or resolved.** Passing tests do not prove these fixed. Items 1, 3 and 5 need changes in the server repo (Godot repo, currently untouched by order); items 2 and 4 are client/deploy changes. Facts below were read from the code at `21a3b26`/`7cd24bc` and the pinned backend `98c8b8d`.
+| # | Issue | Severity | Responsible | Required fix (summary) | Release gate / acceptance |
+|---|---|---|---|---|---|
+| 1 | Refresh token (30-day) in `localStorage` | High | Server (accounts/api) + DES (`services.ts`) + ENG (`api.ts`) | HttpOnly Secure SameSite=Strict cookie, access token in memory, CSRF check on refresh/logout | browser test: no token in web storage; cross-site refresh rejected |
+| 2 | No CSP in the app itself; `connect-src ws: wss:` too broad | Medium (High with 1) | ENG (+ deploy owner) | CSP on every production response + meta fallback; narrow `connect-src` to `'self'` once Safari behaviour is verified | `e2e/csp_check.mjs` (exists, covers entry+world only); header check on deploy |
+| 3 | Guest entry on by default, server accepts guest registration unconditionally | Medium | Server (accounts) + DES (client default) | server switch default OFF in production; client default off in production build | server test in production mode |
+| 4 | Demo-tame button and call in the production UI | Low (server refuses in production) but a trust/misconfiguration risk | DES (UI), server already fail-closed | remove from production build; show only if server reports the capability | **release gate** (`tools/release_gate.ts`): fails on `/demo-tame` or "Demo tame" in dist |
+| 5 | S-1 RNG streams in battle views | High (economy integrity; exploit not demonstrated) | Server (battle service), Director approval needed for server repo | blank `rng` in `view()`, `battle_state` and ended payloads | integration test: no `rng` key anywhere in REST/WS battle payloads |
+| 6 | Sample-battle route (`?scene=battle`) and sample data in production bundle; rejected/unapproved Beast art in `dist` | Low (no server impact) / Director-level for art | DES (route), ART (art stripping: `keep-rejected-art-out`, cbdfcd6), ENG (gate) | gate the route behind `import.meta.env.DEV`; merge ART placeholder branch | **release gate** fails on route, sample data, `assets/beasts*` |
+
+The release gate is wired into `npm run gate`, `tools/package_release.ts` (refuses to package) and CI. It FAILS on the current carry-over branch (6 violations: both Beast folders, sample route, sample data, demo-tame call and label). With ART's `cbdfcd6` merged it still fails on the 4 DES-owned violations (verified on a scratch merge). It turns green only when DES removes the sample route and demo-tame from production.
+
+**Status of all six items: OPEN. Nothing below is implemented or resolved.** Passing tests do not prove these fixed. Items 1, 3 and 5 need changes in the server repo (Godot repo, currently untouched by order); items 2 and 4 are client/deploy changes. Facts below were read from the code at `21a3b26`/`7cd24bc` and the pinned backend `98c8b8d`.
 
 | # | Issue | Real exposure (verified in code) | Severity (ENG assessment) |
 |---|---|---|---|

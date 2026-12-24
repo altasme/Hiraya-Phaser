@@ -16,6 +16,10 @@ beforeAll(async () => {
 afterAll(() => { srv.close(); backend.close(); });
 
 describe("reference production server (tools/serve.ts)", () => {
+  it("a malformed percent-escape or NUL byte gets 400 and does NOT crash the server (regression: it used to throw and kill the process)", async () => {
+    for (const p of ["/%E0%A4%A", "/%", "/a%00b"]) expect((await fetch(base + p)).status, p).toBe(400);
+    expect((await fetch(base + "/healthz")).status).toBe(200);
+  });
   it("sends the security headers and the strict CSP on every page", async () => {
     const r = await fetch(base + "/"); expect(r.status).toBe(200); expect(r.headers.get("content-security-policy")).toBe(CSP); expect(CSP).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
     expect(r.headers.get("x-content-type-options")).toBe("nosniff"); expect(r.headers.get("x-frame-options")).toBe("DENY"); expect(r.headers.get("referrer-policy")).toBe("no-referrer"); expect(r.headers.get("cache-control")).toBe("no-cache");
