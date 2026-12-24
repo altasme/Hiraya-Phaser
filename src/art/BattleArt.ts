@@ -93,11 +93,13 @@ export class BattleArt {
   private addUnit(uid: string, u: DUnit): void {
     const sc = this.scene, key = beastKey(u.species);
     const root = sc.add.container(0, 0);
-    const shadow = sc.add.ellipse(0, -2, 200, 36, 0x000000, 0.33);
+    // GROUNDED RULE (director 2026-12-24): every Beast stands on the battlefield, never flies/hovers/floats. Two shadows prove the contact: a soft wide one and a darker core right under the feet.
+    const shadow = sc.add.ellipse(0, -2, 200, 36, 0x000000, 0.34);
+    const contact = sc.add.ellipse(0, -2, 110, 18, 0x000000, 0.55); shadow.setData('contact', contact);
     const ring = sc.add.ellipse(0, -2, 220, 40).setStrokeStyle(4, 0xff6a6a, 0.95).setVisible(false);
     const img = sc.add.image(0, 0, key);
     const marker = sc.add.triangle(0, 0, 0, 0, 22, 0, 11, 18, 0xffe27a).setStrokeStyle(2, 0x3a2a08).setVisible(false);
-    root.add([shadow, ring, img, marker]);
+    root.add([shadow, contact, ring, img, marker]);
     const accent = ACCENT[u.element] ?? 0x8a8a8a;
     const plate = sc.add.container(0, 0).setDepth(6000);
     const bgp = sc.add.rectangle(PLATE.w / 2, PLATE.h / 2, PLATE.w, PLATE.h, 0x120d0a, 0.86).setStrokeStyle(2, accent, 0.95);
@@ -151,7 +153,7 @@ export class BattleArt {
     o.k = k; o.slot = slotKey(o.u.side, row);
     // The Beast is centred on its slot, standing on the slot's foot line (a smaller Beast than the slot bounds stays inside its slot).
     const fx = slot.footX, fy = slot.footY;
-    const apply = (): void => { o.img.setScale(k); o.shadow.setSize(Math.max(40, b.w * k * 0.8), Math.max(10, b.w * k * 0.14)); o.ring.setSize(Math.max(50, b.w * k * 0.9), Math.max(14, b.w * k * 0.16)); o.marker.setPosition(0, -b.h * k - 40 * ps); };
+    const apply = (): void => { o.img.setScale(k); const gw = Math.min(b.w, b.h * 1.15) * k; /* ground footprint: a wide wingspan or tail does not widen the shadow */ o.shadow.setSize(Math.max(40, gw * 0.9), Math.max(10, gw * 0.15)); (o.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setSize(Math.max(24, gw * 0.5), Math.max(7, gw * 0.09)); o.ring.setSize(Math.max(50, b.w * k * 0.9), Math.max(14, b.w * k * 0.16)); o.marker.setPosition(0, -b.h * k - 40 * ps); };
     apply();
     if (snap || !o.root.visible || o.foot.lengthSq() === 0) o.root.setPosition(fx, fy); else this.scene.tweens.add({ targets: o.root, x: fx, y: fy, duration: 380, ease: 'Cubic.easeInOut' });
     o.foot.set(fx, fy);
@@ -274,9 +276,10 @@ export class BattleArt {
     const o = this.U(uid); if (!o) return; o.idle?.stop(); o.down = true;
     this.scene.cameras.main.shake(260, 10 / this.scene.scale.height * 2);
     o.plate.setVisible(false);
+    this.scene.tweens.add({ targets: [o.shadow, o.shadow.getData('contact')], alpha: 0, duration: 650, delay: 250 });   // the shadow stays under the fallen Beast, then fades with it
     await this.tween({ targets: o.img, angle: o.u.side === 'player' ? -78 : 78, y: 8, alpha: 0, duration: 650, ease: 'Cubic.easeIn' });
     const c = this.centre(o); this.pop('vfx_dust', c.x, o.foot.y - 20, 0xd8cdb0, 1.6, 600);
-    o.shadow.setAlpha(0); o.root.setVisible(false); o.img.setAngle(0).setAlpha(1).setY(0);
+    o.shadow.setAlpha(0); (o.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setAlpha(0); o.root.setVisible(false); o.img.setAngle(0).setAlpha(1).setY(0);
   }
 
   private async capture(by: string, target: string, success: boolean, shakes: number): Promise<void> {
@@ -296,7 +299,7 @@ export class BattleArt {
 
   private async finish(outcome: string): Promise<void> {
     if (outcome === 'victory' || outcome === 'captured') {
-      for (const o of this.units.values()) if (o.u.side === 'player' && this.visible(o)) { o.idle?.stop(); this.scene.tweens.add({ targets: o.root, y: o.foot.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); const c = this.centre(o); this.sparkles(c.x, c.y, 0xf6dc8a, 'vfx_speck'); }
+      for (const o of this.units.values()) if (o.u.side === 'player' && this.visible(o)) { o.idle?.stop(); this.scene.tweens.add({ targets: o.img, scaleY: o.k * 1.07, scaleX: o.k * 0.97, duration: 260, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' }); /* grounded triumph: stretch tall on the spot, feet never leave the ground */ const c = this.centre(o); this.sparkles(c.x, c.y, 0xf6dc8a, 'vfx_speck'); }
       this.pop('vfx_burst', this.scene.scale.width / 2, this.stageH * 0.4, 0xf6dc8a, 3, 900);
       await this.showBanner(outcome === 'captured' ? 'Captured!' : 'Victory!', 700);
     } else if (outcome === 'defeat') await this.showBanner('Defeat', 700);

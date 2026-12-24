@@ -104,7 +104,8 @@ export class BattleScene extends Phaser.Scene {
 
   private addUnit(v: UnitView): void {
     const root = this.add.container(0, 0).setDepth(100);
-    const shadow = this.add.ellipse(0, 0, 220, 44, 0x000000, 0.35);
+    // GROUNDED RULE (director 2026-12-24): no Beast flies, hovers or floats. A soft wide shadow plus a darker contact core sit under the feet at all times.
+    const shadow = this.add.ellipse(0, 0, 220, 44, 0x000000, 0.36); const contact = this.add.ellipse(0, 0, 120, 20, 0x000000, 0.55); shadow.setData('contact', contact);
     // ART layout: the VISIBLE part (alpha box) of the art is centred on the slot's foot point and its lowest visible pixel stands on it.
     const img = this.add.image(0, 0, v.species + '_b'); const bx = beastBounds(v.species).box; const tw = img.width, th = img.height;
     const ox = ((bx[0] + bx[2]) / 2) / tw; img.setOrigin(v.side === 'enemy' ? 1 - ox : ox, bx[3] / th);
@@ -119,7 +120,7 @@ export class BattleScene extends Phaser.Scene {
     const hpText = this.add.text(-74, 14, '', { fontFamily: 'sans-serif', fontSize: '11px', color: '#d8d0b8' });
     const badges = this.add.container(0, 34);
     plate.add([bgp, chip, name, hpBack, hpFill, hpText, badges]);
-    root.add([shadow, img, plate]);
+    root.add([shadow, contact, img, plate]);
     const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, nameT: name, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
     this.units.set(v.id, o);
     this.refreshUnit(o);
@@ -138,7 +139,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (v.defend) { const b = this.statusBadge('brace', 0xc9d6e0, 'Defend'); b.setPosition(x, 0); o.badges.add(b); }
     o.img.setAlpha(v.down ? 0.0 : 1);
-    o.shadow.setAlpha(v.down ? 0 : 0.35);
+    o.shadow.setAlpha(v.down ? 0 : 0.36); (o.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setAlpha(v.down ? 0 : 0.55);
   }
 
   /** Status badge = icon shape + name + turns (colour is never the only cue). */
@@ -176,7 +177,7 @@ export class BattleScene extends Phaser.Scene {
       o.baseScale = slot.scale;
       o.root.setPosition(x, y).setDepth(100 + y / 100);
       o.img.setScale(o.baseScale);
-      o.shadow.setSize(slot.sprite.w * 0.8, slot.sprite.w * 0.16).setPosition(0, -2);
+      const gw = Math.min(slot.sprite.w, slot.sprite.h * 1.15); o.shadow.setSize(gw * 0.9, gw * 0.15).setPosition(0, -2); (o.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setSize(gw * 0.5, gw * 0.09).setPosition(0, -2);
       o.plate.setScale(ps).setPosition(slot.plate.x + slot.plate.w / 2 - x, slot.plate.y + slot.plate.h / 2 - y);
       o.feet.set(x, y);
       o.idle?.stop();
@@ -310,14 +311,14 @@ export class BattleScene extends Phaser.Scene {
     const melee = ['physical', 'standard', 'bypass'].includes(e.category) || e.category === 'elemental';
     if (melee && tgt[0] && tgt[0].view.side !== a.view.side) {
       const dx = (tgt[0].feet.x - a.feet.x) * 0.55;
-      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y - 12, duration: 170, ease: 'Cubic.easeIn' });                         // lunge
+      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y + (tgt[0].feet.y - a.feet.y) * 0.3, duration: 170, ease: 'Cubic.easeIn' });                         // lunge
       this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 90 });
       for (const t of tgt) this.cardFx(e.element, e.category, t);
       await this.wait(120);
       this.tweens.add({ targets: a.root, x: a.feet.x, y: a.feet.y, duration: 260, ease: 'Cubic.easeOut' });
     } else {
       this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 120 });
-      await this.tween({ targets: a.root, y: a.feet.y - 18 * dir * dir, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
+      await this.tween({ targets: a.img, scaleY: a.baseScale * 1.1, scaleX: a.baseScale * 0.95, duration: 160, yoyo: true, ease: 'Sine.easeOut' });      // grounded cast: rear up on the spot, feet stay on the ground
       for (const t of tgt) this.cardFx(e.element, e.category, t);
     }
     await this.wait(160);
@@ -401,9 +402,10 @@ export class BattleScene extends Phaser.Scene {
     u.idle?.stop();
     this.cameras.main.shake(260, 10 / this.scale.height * 2);
     u.view.down = true;
+    this.tweens.add({ targets: [u.shadow, u.shadow.getData('contact')], alpha: 0, duration: 650, delay: 250 });   // shadow stays under the fallen Beast, then fades with it
     await this.tween({ targets: u.img, angle: u.view.side === 'player' ? -78 : 78, y: 8, alpha: 0, duration: 650, ease: 'Cubic.easeIn' });
     this.pop('vfx_dust', u.feet.x, u.feet.y - 20, 0xd8cdb0, 1.6, 600);
-    u.shadow.setAlpha(0);
+    u.shadow.setAlpha(0); (u.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setAlpha(0);
     this.refreshUnit(u);
   }
 
@@ -436,7 +438,7 @@ export class BattleScene extends Phaser.Scene {
       this.onEnd?.(result);
       return;
     }
-    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.root, y: u.feet.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
+    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.img, scaleY: u.baseScale * 1.07, scaleX: u.baseScale * 0.97, duration: 260, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' });   /* grounded triumph: no hop */ this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
     this.pop('vfx_burst', this.scale.width / 2, this.stage.height * 0.4, 0xf6dc8a, 3, 900);
     await this.showBanner(result === 'captured' ? 'Captured!' : 'Victory!');
     this.onEnd?.(result);
