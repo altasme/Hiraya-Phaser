@@ -83,3 +83,31 @@ Runs that are red are reported as red; nothing was re-run to turn them green.
 
 ### Clean-checkout run (2026-12-24, commit f910493, fresh `git clone` of the pushed branch)
 `npm ci`, backend fetch (pinned server via local source), backend `npm ci`, data drift check, typecheck, build (with compress), unit 70/70, `npm audit --omit=dev` 0, real-server integration 42/42, browser journey 41/41, CSP-through-serve check 5/5, release package: all exit 0. (The whole-tree `npm audit` still reports dev-only advisories in vitest 3/tinypool, see section 2.)
+
+## 7. Verification provenance (who ran what)
+Legend: **GH** = recorded by GitHub Actions (independent of both departments, read through the API); **DES** = reported to ENG in a cross-session message, ENG has not re-run it; **ENG** = run by ENG, logs in `docs/evidence/eng/`; **none** = nobody has verified.
+| Claim | Verified by |
+|---|---|
+| `src/net/api.ts` single-flight change is correct and minimal; callers unchanged; `package.json`, `tsconfig.json`, `vite.config.ts` acceptable (no objection) | DES (code review, message of 03:38) |
+| tsc clean, unit 70 (after build), DES integration 28, journey 41/41 on 8e64237 | DES (reported) and ENG (same numbers locally) |
+| ENG's three integration files (backend 4, security_scope 6, world_content 4) pass | **ENG + GH only.** DES states it did NOT run them. Logs: `docs/evidence/eng/integration_*.log` |
+| serve (4 tests) and compress tooling | **ENG + GH only.** DES did not run them. `unit_serve.log`, `compress_result.json` |
+| `docs/RECONCILIATION_REPORT.md` content | DES reviewed an earlier version (written review not yet received by ENG); the version here is newer and **not yet reviewed by DES** |
+| CI: run 5 and 6 green; runs 7 and 8 red (canopy-fade step) | GH |
+| Stalemate cause (84 max HP, 13 stuns, cap at round 40), canopy-fade cause (per-frame smoothing) | **ENG only** (reproduced 3/40; fade is an arithmetic match, no fix tried). DES has been asked to confirm; DES reported 8/8 passes in isolation and could not reproduce |
+| Clean checkout of the branch, all steps | ENG |
+| Merge with ART `cbdfcd6` works (one conflict, resolved) | ENG only, scratch merge, not pushed |
+| Security items 1-5 resolved | **none: all five are open** |
+| VS-1, Redmi 14C, human playtest, production readiness | **none** |
+
+## 8. Agreed-plan proposal (needs DES and ART sign-off, then Director approval; nothing here is merged)
+Canonical baseline: DES `main` **7cd24bc**. Not to be used: `integration/phaser-unified` 98bb823 (withdrawn). No new integration branch is created by ENG.
+| Branch | Commit | Role | Owner |
+|---|---|---|---|
+| `main` | 7cd24bc | baseline, untouched | DES merges, only after Director approval |
+| `eng/carryover-on-des-main` | see hand-off message (docs-only changes since 8e64237 except `e2e/csp_check.mjs`, CI step) | candidate: single-flight refresh, ENG tests, build/serve/CI, docs | ENG authors; DES reviews and merges |
+| `art/placeholder-on-des-main` | cbdfcd6 | neutral Beast placeholders default; M1 and v2 dev-only and stripped from `dist` (`keep-rejected-art-out` plugin) | ART authors; DES merges |
+| `art/grounded-battle` (3042dfc), `art/phaser-migration` (2585b6b) | | ART visual work, outside this decision | ART |
+Order: (1) DES sign-off on the carry-over (incl. my three test files, serve/compress, this report) -> Director approves -> DES merges to `main`. (2) DES merges `art/placeholder-on-des-main`; the only conflict is `vite.config.ts`, resolved in `docs/evidence/eng/vite.config.carryover+placeholder.resolved.ts` (both the plugin and ENG's build block). (3) After both: add a release gate (ENG) that fails `tools/package_release.ts` and CI if `dist/assets/beasts` or `dist/assets/beasts_v2` exists. (4) Fixes to the two DES flakes by DES. ART and DES agree the texture interface: keys `<species>_b` / `<species>_p`, `beastBounds`, `BEAST_SET` stay as in `src/art/beasts.ts`; ENG touches none of it.
+Ownership: `src/net/*` single-flight logic, build, CI, deploy, release tooling: ENG. Gameplay/controller/flow/adapter/services/UIScene/tests/e2e: DES. `src/art/*`, `public/assets`: ART. Shared files (`vite.config.ts`, `package.json`, `tsconfig.json`, `index.html`): ENG edits, DES/ART review. Phaser canvas screens remain the single UI. Server authority unchanged.
+Remaining checks before merge approval: DES written review of ENG files; full suite on the merged result (carry-over + placeholder) from a clean checkout; CI green on that commit (the canopy-fade step must be fixed or accepted as known-red by the Director); Director approval. Remaining after merge, still required: security remediation (docs/SECURITY_REMEDIATION_PLAN.md), human playtest, Redmi 14C validation, production-readiness review.
