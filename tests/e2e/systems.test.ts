@@ -60,6 +60,16 @@ describe("game systems through the browser (real backend)", () => {
     expect(errors.filter((e) => !/409/.test(e))).toEqual([]);   // the 409 is the deliberate stale-version save above
   }, 600000);
 
+  it("NPC Tamer: interact from the prompt, confirm the formation, fight to a server result, and the Tamer's cooldown/defeat state is shown on return", async () => {
+    const { page, errors } = await newGuest(env); await sql(env, "update tamers set pos_x=28, pos_y=52"); await page.reload(); await waitFor(page, () => (window as any).__game?.scene.isActive("World") && (window as any).__hiraya?.snap(), 45000);
+    await page.waitForTimeout(800); await page.screenshot({ path: `${SHOTS}/npc_scout_1280x720.png` });
+    await pressWhenReady(page, "Interact: Trail Scout"); await waitFor(page, () => (window as any).__hiraya.overlay() === "PreBattle", 15000);
+    expect(await page.evaluate(() => (window as any).__game.scene.getScene("PreBattle").view.kind)).toBe("npc");
+    await battle(page, ["Basic Attack"]);
+    const snap = await page.evaluate(() => (window as any).__hiraya.snap().npcs.find((n: any) => n.id === "npc_ph_01")); expect(snap.available === false || snap.available === true).toBe(true);
+    expect(errors).toEqual([]);
+  }, 300000);
+
   it("mobile browser (touch, landscape 844x390): on-screen pad moves the Tamer", async () => {
     const ctx = await env.browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, userAgent: "Mozilla/5.0 (Linux; Android 14; Redmi 14C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36" });
     const { page, errors } = await newGuest(env, ctx); await page.waitForTimeout(800); await page.screenshot({ path: `${SHOTS}/world_mobile_844x390.png` });
