@@ -7,13 +7,13 @@ The first Phaser build showed the **M1 approved masters** (`public/assets/beasts
 
 The director later selected eight newer designs (D-ART-052/053/054/058; Scalewall = "Candidate A + Face 2 / Siege Engine", conditionally approved D-ART-057). ART produced them as **Batch 1** (`battler_v2 / portrait_v2 / card_v2`, 8 Beasts x 3 files). They exist in the Godot repo only as `client/assets/_candidates/` ("produced, not imported, not reviewed, not device-verified"). No recorded decision promotes Batch 1 over M1. So the "turtle" the director saw was the older M1 master, and the newer design was never wired in.
 
-## Decision (reversible, needs confirmation)
-Default Beast set in Phaser is now **Batch 1 (v2)**, because it is the director-selected design direction. `?beasts=m1` loads the M1 masters instead. Same filenames, same species ids, one switch (`src/art/beasts.ts`). **Open question for the director/DES: is Batch 1 approved as the gameplay set?** If not, flip the default; nothing else changes.
+## Decision (director directive 2026-12-24)
+**Approved gameplay set = M1 masters. Batch 1 / v2 is NOT approved.** The default in `src/art/beasts.ts` is M1 (`public/assets/beasts`, identical to the Godot production files). The v2 files stay in `public/assets/beasts_v2` for comparison only (`?beasts=v2`); they are not shown by default. The tortoise-like Scalewall the director saw is the approved M1 master and remains in use.
 
-Visual comparison (top row M1, bottom row v2): `captures/integration/beast_m1_vs_v2.png`. v2 Scalewall is a steampunk siege-engine mech (not a tortoise); the other seven are refined versions of the M1 designs.
+Visual comparison (top row M1, bottom row v2): `captures/integration/beast_m1_vs_v2.png`.
 
 ## Identity mapping (verified against DES data `public/data/species`, `display_names.json`)
-| Species id | Name (placeholder) | Element | Size | Battler file used (v2) | Size px / alpha box | M1 size px |
+| Species id | Name (placeholder) | Element | Size | Battler file used (v2, comparison) | Size px / alpha box | M1 size px |
 |---|---|---|---|---|---|---|
 | beast_ph_01 | PH_Sprigdeer | flora | S | `beasts_v2/beast_ph_01/battler.png` | 317x376 / 8..309 x 8..368 | 369x376 |
 | beast_ph_02 | PH_Mudhorn | terra | M | `.../beast_ph_02/battler.png` | 539x436 | 582x436 |
@@ -27,6 +27,6 @@ Visual comparison (top row M1, bottom row v2): `captures/integration/beast_m1_vs
 The renderer keys every sprite by the server's `species` id (`beastKey(species)`), so the image can never disagree with the Beast identity the server sends. Portraits in the DOM panels use `portrait_v2`. Real alpha bounding boxes (`bbox.json`) drive the battle layout, so differing silhouettes cannot clip.
 
 ## Not done / caveats
-- Batch 1 is not formally promoted; v2 is a default pending confirmation.
+- Batch 1 is not approved; it is not shipped as default.
 - No Beast animation beyond procedural idle/lunge/knockback/faint (authored animation is not produced).
 - Card art (`card_v2`) is copied but not yet shown (DES's card dock is text tiles).

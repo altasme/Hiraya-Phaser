@@ -22,7 +22,7 @@ Evidence:
 - Browser capture used software WebGL (SwiftShader). **No performance claim is made from these captures.**
 
 ## 3. Beast artwork (correction 2)
-See `BEAST_ARTWORK_AUDIT.md`. Summary: the old Phaser build showed the M1 masters (identical to Godot production files); the director-selected newer designs (Batch 1) were never imported. Default is now Batch 1 (v2) with `?beasts=m1` fallback; species ids map 1:1 to the server's `species` field. **Needs director/DES confirmation that Batch 1 is the gameplay set.**
+See `BEAST_ARTWORK_AUDIT.md`. Summary: the old Phaser build showed the M1 masters (identical to Godot production files); the director-selected newer designs (Batch 1) were never imported. Per the director's directive (2026-12-24) the default is the approved **M1** set; Batch 1 (v2) is NOT approved and is reachable only via `?beasts=v2` for comparison. Species ids map 1:1 to the server's `species` field. Captures taken before 2026-12-24 in `captures/integration/` show v2; they are superseded by the `m1_` captures.
 
 ## 4. Missing assets (correction 3)
 See `ASSET_CREDIT_PROPOSAL.md`. Cave and river battle backdrops and the Essence Capsule art do not exist as approved assets. Every habitat currently uses the forest Tier 0 stand-in backdrop and the capture animation uses a code-drawn placeholder vial. **Nothing was generated; no credits spent.**
@@ -37,12 +37,11 @@ Canvas fills the window (Phaser RESIZE); world zoom, battle layout and DOM theme
 node tools/live.mjs out.png 1920x1080 click:menu-collection     # world / panel capture
 DB=postgres://... node tools/live_battle.mjs                      # fixture party (test-only DB rows) + real Tamer battle + captures
 ```
-URL flags: `?guest=1`, `?fast=1` (no animation delays), `?beasts=m1`, `?tile=N` (QA zoom).
+URL flags: `?guest=1`, `?fast=1` (no animation delays), `?beasts=v2` (comparison only), `?tile=N` (QA zoom).
 `tools/live_battle.mjs` inserts test Beasts directly into the throwaway stack database to build a 3-Beast party; this never touches gameplay code.
 
 ## 7. NOT done
 - Cave/river backdrops, capsule art, Tamer customisation, authored Beast animation (see proposal; no credits authorised).
-- Batch 1 vs M1 gameplay approval unconfirmed.
 - Screen recording of a live battle (earlier recordings in `docs/art/recordings/` are of the superseded sample-data build).
 - Performance measurement on real hardware (only software rendering available here).
 - Wild habitat encounter capture (the live captures used a Tamer battle; DES's e2e covers wild battles functionally).
