@@ -1,6 +1,6 @@
 # VS-1 external playtest on Cloudflare (ENG)
 
-Status: **edge deployed, game server NOT yet connected, deployed environment NOT yet tested.** No test result in this file may be read as "the deployed game works" until section 7 says so.
+Status: **edge deployed, game server connected through the relay, deployed environment tested with the results in section 7 (ENG-run, from the ENG container).** Not accepted: no human tester, no Redmi 14C, no Firefox/Safari yet.
 
 ## 1. Architecture (no VPS, no paid service, backend not rewritten)
 ```
@@ -46,5 +46,18 @@ Verified here (ENG): dump of a staging database and restore into an empty databa
 ## 6. Release configuration of the playtest
 Production client build only (release gate passes on `dist`; demo-tame, sample battle route and test label are absent), guest registration OFF (`GUEST_REGISTRATION=0`, 403), demo taming OFF, backend pin `backend.lock` (6ad1fc1 on the ENG branch `eng/pin-s1-s2-sand`: S-1, S-2, SE beach), payments/withdrawals/referral/blockchain off (no client UI, backend flags default off), HTTPS everywhere (workers.dev certificate), no admin endpoint exposed (the Worker forwards only `/api/*` and `/ws`; the agent refuses anything else).
 
-## 7. Deployed-environment test results
-Edge checks done (ENG): the Worker answered; every request to `/` before a build was published returned 503 "no build published" (expected); after `publish.sh` build `bed5c33d390` is live. **Not yet done:** certificate check, asset loading from the live URL, relay agent connection, registration/login, guest rejection, starter grant, battle and settlement, capture and persistence, reconnect, restart persistence, the browser journey against the live URL, concurrency and resource checks. See the latest ENG report for what has been run since.
+## 7. Deployed-environment test results (ENG-run through the public HTTPS URL, 2026-12-24)
+Client build `bed5c33d390` (production `dist` of ENG branch `eng/cloudflare-staging`, backend pin 6ad1fc1). Game server and database on the ENG container; the agent connected (`/__relay/status` = agent true).
+| Check | Result |
+|---|---|
+| HTTPS, HTTP/2, security headers (CSP, nosniff, DENY framing, no-referrer) | pass. **Certificate validity could not be verified independently:** this container reaches the internet through a TLS-intercepting proxy, so the certificate seen here is the proxy's, not Cloudflare's. Open the URL in a normal browser and confirm the padlock |
+| Page and client assets | 200; JS `content-encoding: br`; `/app/*-hash.js` immutable; `index.html` no-cache + ETag; 40 parallel asset requests (main bundle and 3.7 MB town ground): 40 x 200, avg 0.41 s, max 0.77 s |
+| API connectivity | `/api/auth/config` = guest registration false; 60 parallel requests (20 at a time): 60 x 200, avg 0.29 s, p95 0.50 s |
+| Guest registration | 403 over the public URL |
+| Demo tame | `/api/battles/demo-tame` 404; the browser journey found no demo-tame object |
+| Other paths | cross-origin API call 403; relay connect without key 403; `/api/../healthz` 404; `/admin` 404 |
+| Browser journey against the live URL (production client, `e2e/live_journey.mjs`, adapted from DES's `staging_journey.mjs`) | **15/15**: sign-in screen, no guest entry, no test label, normal sign-up, Tamer creation, starter choice, server holds exactly one free tamed starter, no PH_ or raw coordinates on screen, server-rolled wild encounter in the Dense Forest, fight played to a server result (this run ended in defeat) shown on screen, reload restores the session, Beast state unchanged by the reload, no console errors. The test browser used the container proxy and ignored certificate errors for that reason |
+| Server down | API answers 502 while the page (served from R2) still loads |
+| Server restart | stopped and restarted the game server: migrations "0 applied, 22 already applied"; the account created before the restart logs in through the public URL; row counts unchanged (1 account, 1 Tamer, 1 Beast); the agent reconnected requests without restart |
+| Resources (game server machine) | API 117 MB, realtime 97 MB, launcher 89 MB, agent 69 MB resident |
+**Not done:** capture/taming (needs the purchase path, which is off) and the NPC chain are covered only by the test build journey; WebSocket concurrency beyond one browser; load beyond the figures above; the R2 legs of backup/restore; real Android and other browsers; a human tester. Test accounts created by these runs live in the staging database: ENG recreates the database before real testers start.
