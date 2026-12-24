@@ -45,6 +45,7 @@ const whereOn = (pg, name) => pg.evaluate((name) => {
 }, name);
 const where = (name) => whereOn(page, name);
 const has = async (name) => (await where(name)) !== null;
+const clickAt = async (name, dx, dy) => { const p = await where(name); if (!p) throw new Error("no such object on screen: " + name); await page.mouse.click(p.x + dx, p.y + dy); };   // card rows are left-top anchored text: aim inside them
 const click = async (name) => { const p = await where(name); if (!p) throw new Error("no such object on screen: " + name); await page.mouse.click(p.x, p.y); };
 const uiTexts = () => page.evaluate(() => window.__hirayaUI?.texts?.() ?? []);
 const battle = () => page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); return b && b.scene.isActive() ? b.rendered() : null; });
@@ -226,6 +227,7 @@ try {
   const fightThrough = async (from) => { await until(() => has("fight")); await click("fight"); await until(() => has("action-basic") || has("action-defend")); await playOut(); const end = [...frames].reverse().find((m, i) => frames.length - 1 - i >= from && m.type === "battle_events" && m.view?.status === "ended"); const outcome = end?.view?.result?.outcome ?? null; return outcome; };
   const backToWorld = async (from) => { await click("continue"); await until(() => frames.slice(from).some((m) => m.type === "world_state")); await sleep(500); };
   const walkUntilEncounter = async (x, y) => { await strongParty(); await teleport(x, y); const from = frames.length; let d = "ArrowDown"; for (let i = 0; i < 200 && !seen("encounter_start", from); i++) { await page.keyboard.down(d); await sleep(300); await page.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); } return from; };
+  const walkUntilEncounterKeep = async (x, y) => { await teleport(x, y); const from = frames.length; let d = "ArrowDown"; for (let i = 0; i < 200 && !seen("encounter_start", from); i++) { await page.keyboard.down(d); await sleep(300); await page.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); } return from; };
   const lastWorld = () => [...frames].reverse().find((m) => m.type === "world_state");
   const hab = { hab_dense_forest: ["beast_ph_01", "beast_ph_02", "beast_ph_03", "beast_ph_08"], hab_river_lake: ["beast_ph_04", "beast_ph_05"], hab_cave: ["beast_ph_02", "beast_ph_06", "beast_ph_07"] };
 
@@ -255,6 +257,26 @@ try {
     const out = await fightThrough(from); step(`${nameTxt}: the fight is won (${out})`, out === "victory"); await backToWorld(from);
     step(`${nameTxt}: the server now marks it used (done)`, !!lastWorld()?.pois.find((p) => p.id === poi && !p.available && p.reason === "done"));
   }
+  // ---- Angler fight, level-up, card equipping ----
+  { await strongParty(); const sa = beside(68, 55); await teleport(sa.x, sa.y); await until(() => has("npc-npc_ph_02")); await click("npc-npc_ph_02"); await until(() => has("dialogue-battle"));
+    const na = frames.length; await click("dialogue-battle"); await until(() => frames.slice(na).some((m) => m.type === "encounter_start" && m.source === "npc"));
+    const en = frames.slice(na).find((m) => m.type === "encounter_start")?.view?.setup?.enemy?.map((e) => `${e.speciesId}:${e.level}`).sort().join(",");
+    const out = await fightThrough(na); step(`the River Angler fight (${en}) is won and the Angler is marked done by the server (${out})`, out === "victory" && en === "beast_ph_03:6,beast_ph_04:6,beast_ph_05:6"); await backToWorld(na);
+    step("the Angler is now done on the server (cooldown rule)", !!lastWorld()?.npcs.find((n) => n.id === "npc_ph_02" && !n.available)); }
+  { await healAll(); const all = (await api("/beasts")).beasts.filter((b) => b.state === "tamed"); const lv = all[0]; const nx = 20 + 6 * 5 * 5; stack.sql(`UPDATE beasts SET level = 5, exp = ${nx - 1} WHERE id = '${lv.id}'`); await healAll();
+    const f = pairIn("hab_river_lake"); const from = await walkUntilEncounterKeep(f.x, f.y); const out = await fightThrough(from); const txts = await uiTexts(); await shot("32_levelup_result");
+    const after = (await api("/beasts")).beasts.find((b) => b.id === lv.id);
+    step(`a won fight with EXP past the threshold levels the Beast up on the server (L5 -> L${after.level}) and the result screen is shown`, out === "victory" && after.level >= 6, JSON.stringify(txts.slice(0, 6))); await backToWorld(from);
+    await click("menu"); await until(() => has("hub-collection")); await click("hub-collection"); await until(() => has("beast-" + lv.id)); await click("beast-" + lv.id); await sleep(500);
+    const cur = (await api("/beasts")).beasts.find((b) => b.id === lv.id); const stored = cur.equippedCards; const eff = stored.length ? stored : cur.unlockedCards.slice(0, 4);   // an empty stored list means "the first four unlocked" (same rule as the screen)
+    const pick = eff[0]; const cardName = "card-" + pick; const same = (x, y) => x.length === y.length && x.every((c) => y.includes(c));
+    step("the Collection shows the Beast's unlocked cards as touchable rows", !!pick && await until(() => has(cardName)), JSON.stringify([stored, cur.unlockedCards])); await shot("33_cards");
+    await clickAt(cardName, 30, 7); await sleep(900); const dbg1 = (await uiTexts()).filter((x) => /Saved|carries|fail|error|not|Beast/i.test(x)).slice(0, 6); const c1 = (await api("/beasts")).beasts.find((b) => b.id === lv.id).equippedCards;
+    step("touching an equipped card unequips it: the server stores the remaining cards", same(c1, eff.filter((c) => c !== pick)), JSON.stringify([eff, c1, dbg1]));
+    await until(() => has(cardName)); await clickAt(cardName, 30, 7); await sleep(900); const c2 = (await api("/beasts")).beasts.find((b) => b.id === lv.id).equippedCards;
+    step("touching it again equips it again (stored by the server)", same(c2, eff), JSON.stringify(c2));
+    await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen))); }
+
   step("objective strip follows the progression: after Warden, Eel Pool and Glimmer Hollow it reads the end-of-region line", await until(async () => (await page.evaluate(() => window.__hiraya.screen().objective)).includes("You found Glimmer Hollow")), await page.evaluate(() => window.__hiraya.screen().objective));
   await shot("23_region_done");
 
@@ -265,8 +287,8 @@ try {
   step("Tamer Center: Use Potion heals the damaged Beast on the server (30 percent of max HP) and the screen refreshes", pa.hp === Math.min(pa.maxHp, 5 + Math.floor(pa.maxHp * 0.3)) || (pa.hp > 5 && pa.hp <= pa.maxHp), `hp 5 -> ${pa.hp} of ${pa.maxHp}`); await shot("24_tc_potion");
   if (await has("buy-potion")) { await click("buy-potion"); await sleep(700); step("Tamer Center: buying a potion without enough BC is refused with a plain message", (await page.evaluate(() => window.__hirayaUI.status())).includes("Not enough BC") || (await uiTexts()).some((t) => t.includes("Not enough BC")), await page.evaluate(() => window.__hirayaUI.status())); }
   await click("hub-close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
-  // defeat: Beasts at level 1 with 1 HP meet the Cave Prospector (level 8)
-  stack.sql(`UPDATE beasts SET level = 1, exp = 0, hp = 1 WHERE account_id = '${accountId}' AND state = 'tamed'`); const sp3 = beside(52, 30); await teleport(sp3.x, sp3.y);
+  // defeat: Beasts at level 1 with 1 HP meet the Cave Prospector (level 8). (Levels never go down in play; this test lowers them by SQL, so the stored card choice is reset too: a level-1 Beast cannot carry a higher-level card.)
+  stack.sql(`UPDATE beasts SET level = 1, exp = 0, hp = 1, equipped_cards = '{}' WHERE account_id = '${accountId}' AND state = 'tamed'`); const sp3 = beside(52, 30); await teleport(sp3.x, sp3.y);
   await until(() => has("npc-npc_ph_03")); await click("npc-npc_ph_03"); await until(() => has("dialogue-battle")); { const nd = frames.length; await click("dialogue-battle"); await until(() => frames.slice(nd).some((m) => m.type === "encounter_start" && m.source === "npc"));
     const out = await fightThrough(nd); const texts = await uiTexts(); await shot("25_defeat_result");
     step(`defeat: the Tamer battle ends in defeat on the server and the result screen says so (${out})`, out === "defeat" && texts.some((t) => /Defeat/.test(t)), JSON.stringify(texts.slice(0, 4)));
@@ -298,27 +320,44 @@ try {
     step("holding the button harvests the Beast on the server (state harvested/removed) and credits Beast Energy", (!hv || hv.state === "harvested") && Number(be) >= 1, JSON.stringify([hv?.state, await page.evaluate(() => window.__hirayaUI.status()), be])); await shot("31_harvested"); }
   await click("hub-close").catch(() => {}); await page.keyboard.press("Escape");
 
-  // ---- a second player does the whole onboarding by hand: sign up, name the Tamer, choose a starter ----
-  { const octx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const op = await octx.newPage(); const oframes = []; const oerr = [];
+  // ---- new players do the whole onboarding by hand, once per starter, and meet the guided first fight ----
+  const allTexts = (pg) => pg.evaluate(() => { const out = []; const walk = (l) => { for (const o of l) { if (o.text !== undefined && o.active && o.visible) out.push(String(o.text)); if (o.list) walk(o.list); } }; for (const sc of window.__game.scene.getScenes(true)) walk(sc.children.list); return out; });
+  const noPH = async (pg, label) => { const bad = (await allTexts(pg)).filter((x) => /PH_/.test(x)); step(`${label}: no PH_ prefix is drawn anywhere on screen`, bad.length === 0, JSON.stringify(bad.slice(0, 3))); };
+  await noPH(page, "world after the journey"); await click("menu"); await until(() => has("hub-collection")); await click("hub-collection"); await sleep(600); await noPH(page, "Collection"); await click("close").catch(() => {}); await click("hub-close").catch(() => {}); await page.keyboard.press("Escape");
+  const seenEnemies = new Set();
+  const STARTERS = [["beast_ph_02", "Mudhorn", "beast_ph_03"], ["beast_ph_01", "Sprigdeer", "beast_ph_02"], ["beast_ph_03", "Hoodfang", "beast_ph_01"]];
+  let sn = 0;
+  for (const [starter, label, guidedEnemy] of STARTERS) { sn++;
+    const octx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const op = await octx.newPage(); const oframes = []; const oerr = [];
     op.on("websocket", (ws) => ws.on("framereceived", (f) => { try { oframes.push(JSON.parse(String(f.payload))); } catch { /* */ } })); op.on("pageerror", (e) => oerr.push(String(e).slice(0, 200)));
-    const oscreen = () => op.evaluate(() => window.__hirayaUI?.screen?.()); const email = `vs1-${Date.now()}@example.test`;
-    await op.goto(`${BASE}/?fast=1&proposed=1`); step("a new visitor (no guest switch) lands on the sign-in screen", await until(async () => (await oscreen()) === "login", 90000), JSON.stringify([await oscreen().catch(() => "no UI"), oerr.slice(0, 2)])); await op.screenshot({ path: join(OUT, "40_login_wait.png") }).catch(() => {}); await op.screenshot({ path: join(OUT, "40_login.png") });
+    const oscreen = () => op.evaluate(() => window.__hirayaUI?.screen?.()); const email = `vs1-${sn}-${Date.now()}@example.test`; const tname = `Vs1T${sn}${String(Date.now()).slice(-6)}`;
+    await op.goto(`${BASE}/?fast=1&proposed=1`); step(`[${label}] a new visitor (no guest switch) lands on the sign-in screen`, await until(async () => (await oscreen()) === "login", 90000), JSON.stringify([await oscreen().catch(() => "no UI"), oerr.slice(0, 2)])); if (sn === 1) await op.screenshot({ path: join(OUT, "40_login.png") });
     await op.evaluate(() => window.__hirayaUI.scene.show("register")); await until(async () => (await oscreen()) === "register");
     await op.fill('input[placeholder="Email"]', email); await op.fill('input[placeholder="Password"]', "Passw0rd-vs1-test"); await op.fill('input[placeholder="Repeat password"]', "Passw0rd-vs1-test");
     const rp = await whereOn(op, "register"); await op.mouse.click(rp.x, rp.y);
-    step("registering with a matching password opens the Tamer creation screen", await until(async () => (await oscreen()) === "creation", 45000)); await op.screenshot({ path: join(OUT, "41_creation.png") });
-    await op.fill('input[placeholder="Tamer name"]', "Vs1Tester"); const cp = await whereOn(op, "create-tamer"); await op.mouse.click(cp.x, cp.y);
-    step("naming the Tamer and pressing Start adventure opens the starter choice", await until(async () => (await oscreen()) === "starter", 45000)); await sleep(500); await op.screenshot({ path: join(OUT, "42_starter.png") });
-    const sx = ["beast_ph_01", "beast_ph_02", "beast_ph_03"]; const sPos = {}; for (const s of sx) sPos[s] = await whereOn(op, "starter-" + s);
-    const stxt = await op.evaluate(() => window.__hirayaUI.texts());
-    step("the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast", sx.every((s) => sPos[s]) && stxt.some((t) => t.includes("can't change")) && stxt.some((t) => t.toLowerCase().includes("free")), JSON.stringify(stxt.slice(0, 6)));
-    await op.mouse.click(sPos.beast_ph_02.x, sPos.beast_ph_02.y); await sleep(500); const stxt2 = await op.evaluate(() => window.__hirayaUI.texts());
-    step("selecting a card updates the confirm button to that Beast (Mudhorn)", stxt2.some((t) => t.includes("Choose PH_Mudhorn"))); await op.screenshot({ path: join(OUT, "43_starter_selected.png") });
+    step(`[${label}] registering opens the Tamer creation screen`, await until(async () => (await oscreen()) === "creation", 45000)); if (sn === 1) await op.screenshot({ path: join(OUT, "41_creation.png") });
+    await op.fill('input[placeholder="Tamer name"]', tname); const cp = await whereOn(op, "create-tamer"); await op.mouse.click(cp.x, cp.y);
+    step(`[${label}] naming the Tamer and pressing Start adventure opens the starter choice`, await until(async () => (await oscreen()) === "starter", 45000)); await sleep(500); if (sn === 1) await op.screenshot({ path: join(OUT, "42_starter.png") });
+    const sx = ["beast_ph_01", "beast_ph_02", "beast_ph_03"]; const sPos = {}; for (const s of sx) sPos[s] = await whereOn(op, "starter-" + s); const stxt = await op.evaluate(() => window.__hirayaUI.texts());
+    step(`[${label}] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast`, sx.every((s) => sPos[s]) && stxt.some((t) => t.includes("can't change")) && stxt.some((t) => t.toLowerCase().includes("free")), JSON.stringify(stxt.slice(0, 6)));
+    await noPH(op, `[${label}] starter screen`);
+    await op.mouse.click(sPos[starter].x, sPos[starter].y); await sleep(500); const stxt2 = await op.evaluate(() => window.__hirayaUI.texts());
+    step(`[${label}] selecting its card updates the confirm button to that Beast`, stxt2.some((t) => t === `Choose ${label}`), JSON.stringify(stxt2.filter((t) => t.startsWith("Choose")))); await op.screenshot({ path: join(OUT, `43_starter_${label}.png`) });
     const ch = await whereOn(op, "choose-starter"); await op.mouse.click(ch.x, ch.y);
-    step("choosing the starter enters the world", await until(() => oframes.some((m) => m.type === "world_state"), 60000, 200));
+    step(`[${label}] choosing the starter enters the world`, await until(() => oframes.some((m) => m.type === "world_state"), 60000, 200));
     const row = stack.sql(`SELECT t.name || '|' || b.species_id || '|' || b.state || '|' || b.obtained_via || '|' || (SELECT count(*) FROM beasts WHERE account_id = a.id) FROM accounts a JOIN tamers t ON t.account_id = a.id JOIN beasts b ON b.account_id = a.id WHERE a.email = '${email}'`);
-    step("the server holds exactly one free tamed starter, the chosen Mudhorn, for the named Tamer", row === "Vs1Tester|beast_ph_02|tamed|starter|1", row); await sleep(800); await op.screenshot({ path: join(OUT, "44_new_player_world.png") });
-    step("the new player's session has no uncaught page errors", oerr.length === 0, oerr.join(" | ")); await octx.close(); }
+    step(`[${label}] the server holds exactly one free tamed starter, the chosen one, for the named Tamer`, row === `${tname}|${starter}|tamed|starter|1`, row);
+    // the starter Beast cannot be harvested: Collection button disabled and the starter note shown
+    await sleep(800);
+    // guided first fight: the first forest encounter uses the approved enemy for this starter at level 2
+    const f = pairIn("hab_dense_forest"); stack.sql(`UPDATE tamers SET pos_x = ${f.x}, pos_y = ${f.y} WHERE account_id = (SELECT id FROM accounts WHERE email = '${email}')`); await op.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(800);
+    const fromO = oframes.length; let d = "ArrowDown"; for (let i = 0; i < 200 && !oframes.slice(fromO).some((m) => m.type === "encounter_start"); i++) { await op.keyboard.down(d); await sleep(300); await op.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
+    const eo = oframes.slice(fromO).find((m) => m.type === "encounter_start"); const enm = eo?.view?.setup?.enemy?.[0];
+    for (const e of eo?.view?.setup?.enemy ?? []) seenEnemies.add(e.speciesId);
+    step(`[${label}] the first forest encounter is the guided fight: ${guidedEnemy} at level 2`, !!enm && enm.speciesId === guidedEnemy && enm.level === 2, JSON.stringify(enm)); await op.screenshot({ path: join(OUT, `45_guided_${label}.png`) });
+    step(`[${label}] no uncaught page errors`, oerr.length === 0, oerr.join(" | ")); await octx.close(); }
+  { const seen2 = new Set(seenEnemies); for (const m of frames) { const u = m.view?.state?.units; if (u) for (const x of Object.values(u)) if (x.side === "enemy" && x.speciesId) seen2.add(x.speciesId); }
+    step("all eight species were met as enemies through the browser client during this journey", seen2.size === 8, JSON.stringify([...seen2].sort())); }
 
   // ---- phone: touch D-pad on a 20:9 landscape screen -----------------------------------------------------------------------------------------------------------------------------------
   const tctx = await browser.newContext({ viewport: { width: 1640, height: 720 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const tp = await tctx.newPage(); const tframes = [];

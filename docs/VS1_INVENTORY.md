@@ -56,3 +56,11 @@ Starter screen (3 starters, final choice, free) browser-verified for Mudhorn; Sp
 4. Not browser-tested: level-up and card equipping screens, Scalewall and Stinkbloom fights, Sprigdeer/Hoodfang starter paths, the Angler fight, repeat-after-cooldown of Tamers, recovery completion (waits 2 min).
 5. Stale "ENG placeholder" comments in region/POI data (Wildlands repo; needs approval).
 6. ENG's security items; GitHub Actions result on the final tip (ENG/CI).
+
+## Finalization update (DES, 2026-12-24, after Director's "VS-1 FINALIZATION")
+Repository https://github.com/altasme/Hiraya-Phaser · branch `des/integration-on-main` · base `be56189` (CI run 51582646914 green). The commit that holds this section is stated in `documentation/handoff/design.md` of the Wildlands repo and in the end-of-session report.
+- **PH_ removed from everything the player sees** (Director item 2): names are cleaned where they are loaded (`src/data/names.ts`, `str()`), and `src/display.ts` is a safety net on every Phaser Text. Internal ids and data files are untouched. Proof: unit `tests/unit/display.test.ts`; journey checks that no drawn text contains `PH_` in the world, Collection and each starter screen. Not screen-scanned: battle, Formation, Tamer Center (covered by the guard, not by a scan).
+- **Journey is now 129 steps** (was 98), all passing in my local run on backend `7ddeb16`: River Angler fight and cooldown, level-up through a won fight with the result screen, Collection card equip/unequip (server stores it), all three starter paths by hand (Mudhorn, Sprigdeer, Hoodfang): register, create, starter screen, choose, server row, guided first fight enemy (Mudhorn gets Hoodfang L2; Sprigdeer gets Mudhorn L2; Hoodfang gets Sprigdeer L2), and all eight species met as enemies.
+- Test-script lessons (no product defect): card rows are top-left anchored, so the helper aims inside them; a SQL level drop must also reset stored cards (a level-1 Beast cannot carry a higher-level card).
+- Still NOT covered by the browser journey: Scalewall and Stinkbloom as named fights, tamer cooldown rematch timing, recovery completion (2-minute timer), Windows/Firefox/Safari, Redmi 14C. No human has played.
+- Human playtest form: `docs/HUMAN_PLAYTEST_CHECKLIST.md`; build steps: `docs/PLAYTEST_SETUP.md`.

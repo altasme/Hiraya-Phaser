@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T12:00:36.398Z",
+ "at": "2026-12-24T14:08:56.621Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -117,7 +117,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -239,7 +239,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/5d2734b7-6990-4c28-8a03-6ff66d8edf7e/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/583432a6-d492-4a2c-8bbb-6b0557ca3d54/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -327,9 +327,9 @@
    "detail": ""
   },
   {
-   "name": "Eel Pool: the discovery marker exists, is visible, and rings the landmark",
+   "name": "Eel Pool: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.725917770685775,\"x\":5536,\"y\":2592,\"w\":220.28033018112183}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.956566070232354,\"x\":5536,\"y\":2592,\"w\":229.3012499809265}"
   },
   {
    "name": "Eel Pool: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -357,9 +357,9 @@
    "detail": ""
   },
   {
-   "name": "Glimmer Hollow: the discovery marker exists, is visible, and rings the landmark",
+   "name": "Glimmer Hollow: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.7483591071310344,\"x\":3104,\"y\":231.68,\"w\":61.12003936767542}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.9666385601821843,\"x\":3104,\"y\":231.68,\"w\":63.47939834594763}"
   },
   {
    "name": "Glimmer Hollow: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -382,6 +382,36 @@
    "detail": ""
   },
   {
+   "name": "the River Angler fight (beast_ph_03:6,beast_ph_04:6,beast_ph_05:6) is won and the Angler is marked done by the server (victory)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Angler is now done on the server (cooldown rule)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a won fight with EXP past the threshold levels the Beast up on the server (L5 -> L6) and the result screen is shown",
+   "ok": true,
+   "detail": "[\"Victory!\",\"\",\"You won the battle.\",\"Sprigdeer reached Level 6.\",\"Continue\"]"
+  },
+  {
+   "name": "the Collection shows the Beast's unlocked cards as touchable rows",
+   "ok": true,
+   "detail": "[[],[\"card_leaf_dart\",\"card_sprout_guard\"]]"
+  },
+  {
+   "name": "touching an equipped card unequips it: the server stores the remaining cards",
+   "ok": true,
+   "detail": "[[\"card_leaf_dart\",\"card_sprout_guard\"],[\"card_sprout_guard\"],[\"Your Beasts\",\"Saved.\",\"5 Beasts\",\"Starter Beast: can't be harvested.\"]]"
+  },
+  {
+   "name": "touching it again equips it again (stored by the server)",
+   "ok": true,
+   "detail": "[\"card_sprout_guard\",\"card_leaf_dart\"]"
+  },
+  {
    "name": "objective strip follows the progression: after Warden, Eel Pool and Glimmer Hollow it reads the end-of-region line",
    "ok": true,
    "detail": "You found Glimmer Hollow. That is the end of this region for now."
@@ -389,7 +419,7 @@
   {
    "name": "Tamer Center: Use Potion heals the damaged Beast on the server (30 percent of max HP) and the screen refreshes",
    "ok": true,
-   "detail": "hp 5 -> 30 of 84"
+   "detail": "hp 5 -> 20 of 51"
   },
   {
    "name": "Tamer Center: buying a potion without enough BC is refused with a plain message",
@@ -399,7 +429,7 @@
   {
    "name": "defeat: the Tamer battle ends in defeat on the server and the result screen says so (defeat)",
    "ok": true,
-   "detail": "[\"Defeat\",\"\",\"PH_Cave Prospector wins this time. Train and try again.\",\"Fainted Beasts recover at the Tamer Center. It is free.\"]"
+   "detail": "[\"Defeat\",\"\",\"Cave Prospector wins this time. Train and try again.\",\"Fainted Beasts recover at the Tamer Center. It is free.\"]"
   },
   {
    "name": "defeat costs nothing but time: no Beast lost, the whole party of three is fainted (HP 0; the reserve Beast is not in the fight)",
@@ -424,7 +454,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / 20a98747-0de2-4677-9d0f-2ddd554a6876|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / 5768a7fa-0396-4c3f-9188-ad035a770cfb|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -439,7 +469,7 @@
   {
    "name": "Harvest opens the permanent-action confirmation with the warning and the hold button",
    "ok": true,
-   "detail": "[\"Harvest PH_Sailback?\",\"\",\"⚠ Harvesting is PERMANENT.\",\"⚠ PH_Sailback (Lv 10) cannot be recovered, traded back or re-tamed.\\nYou receive 1 BE (about ₱300.00, reference only).\"]"
+   "detail": "[\"Harvest Sailback?\",\"\",\"⚠ Harvesting is PERMANENT.\",\"⚠ Sailback (Lv 10) cannot be recovered, traded back or re-tamed.\\nYou receive 1 BE (about ₱300.00, reference only).\"]"
   },
   {
    "name": "holding the button harvests the Beast on the server (state harvested/removed) and credits Beast Energy",
@@ -447,44 +477,169 @@
    "detail": "[null,\"\",\"1\"]"
   },
   {
-   "name": "a new visitor (no guest switch) lands on the sign-in screen",
+   "name": "world after the journey: no PH_ prefix is drawn anywhere on screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "Collection: no PH_ prefix is drawn anywhere on screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "[Mudhorn] a new visitor (no guest switch) lands on the sign-in screen",
    "ok": true,
    "detail": "[\"login\",[]]"
   },
   {
-   "name": "registering with a matching password opens the Tamer creation screen",
+   "name": "[Mudhorn] registering opens the Tamer creation screen",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "naming the Tamer and pressing Start adventure opens the starter choice",
+   "name": "[Mudhorn] naming the Tamer and pressing Start adventure opens the starter choice",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
+   "name": "[Mudhorn] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
    "ok": true,
-   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"PH_Sprigdeer\",\"Flora\",\"Quick and light on its feet.\\nHP 44 · AP 6\"]"
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"Quick and light on its feet.\\nHP 44 · AP 6\"]"
   },
   {
-   "name": "selecting a card updates the confirm button to that Beast (Mudhorn)",
+   "name": "[Mudhorn] starter screen: no PH_ prefix is drawn anywhere on screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "[Mudhorn] selecting its card updates the confirm button to that Beast",
+   "ok": true,
+   "detail": "[\"Choose your first Beast\",\"Choose Mudhorn\"]"
+  },
+  {
+   "name": "[Mudhorn] choosing the starter enters the world",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "choosing the starter enters the world",
+   "name": "[Mudhorn] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
+   "ok": true,
+   "detail": "Vs1T1189939|beast_ph_02|tamed|starter|1"
+  },
+  {
+   "name": "[Mudhorn] the first forest encounter is the guided fight: beast_ph_03 at level 2",
+   "ok": true,
+   "detail": "{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_03\",\"level\":2}"
+  },
+  {
+   "name": "[Mudhorn] no uncaught page errors",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "the server holds exactly one free tamed starter, the chosen Mudhorn, for the named Tamer",
+   "name": "[Sprigdeer] a new visitor (no guest switch) lands on the sign-in screen",
    "ok": true,
-   "detail": "Vs1Tester|beast_ph_02|tamed|starter|1"
+   "detail": "[\"login\",[]]"
   },
   {
-   "name": "the new player's session has no uncaught page errors",
+   "name": "[Sprigdeer] registering opens the Tamer creation screen",
    "ok": true,
    "detail": ""
+  },
+  {
+   "name": "[Sprigdeer] naming the Tamer and pressing Start adventure opens the starter choice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[Sprigdeer] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
+   "ok": true,
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"Quick and light on its feet.\\nHP 44 · AP 6\"]"
+  },
+  {
+   "name": "[Sprigdeer] starter screen: no PH_ prefix is drawn anywhere on screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "[Sprigdeer] selecting its card updates the confirm button to that Beast",
+   "ok": true,
+   "detail": "[\"Choose your first Beast\",\"Choose Sprigdeer\"]"
+  },
+  {
+   "name": "[Sprigdeer] choosing the starter enters the world",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[Sprigdeer] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
+   "ok": true,
+   "detail": "Vs1T2230224|beast_ph_01|tamed|starter|1"
+  },
+  {
+   "name": "[Sprigdeer] the first forest encounter is the guided fight: beast_ph_02 at level 2",
+   "ok": true,
+   "detail": "{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":2}"
+  },
+  {
+   "name": "[Sprigdeer] no uncaught page errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[Hoodfang] a new visitor (no guest switch) lands on the sign-in screen",
+   "ok": true,
+   "detail": "[\"login\",[]]"
+  },
+  {
+   "name": "[Hoodfang] registering opens the Tamer creation screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[Hoodfang] naming the Tamer and pressing Start adventure opens the starter choice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[Hoodfang] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
+   "ok": true,
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"Quick and light on its feet.\\nHP 44 · AP 6\"]"
+  },
+  {
+   "name": "[Hoodfang] starter screen: no PH_ prefix is drawn anywhere on screen",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "[Hoodfang] selecting its card updates the confirm button to that Beast",
+   "ok": true,
+   "detail": "[\"Choose your first Beast\",\"Choose Hoodfang\"]"
+  },
+  {
+   "name": "[Hoodfang] choosing the starter enters the world",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[Hoodfang] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
+   "ok": true,
+   "detail": "Vs1T3269638|beast_ph_03|tamed|starter|1"
+  },
+  {
+   "name": "[Hoodfang] the first forest encounter is the guided fight: beast_ph_01 at level 2",
+   "ok": true,
+   "detail": "{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_01\",\"level\":2}"
+  },
+  {
+   "name": "[Hoodfang] no uncaught page errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "all eight species were met as enemies through the browser client during this journey",
+   "ok": true,
+   "detail": "[\"beast_ph_01\",\"beast_ph_02\",\"beast_ph_03\",\"beast_ph_04\",\"beast_ph_05\",\"beast_ph_06\",\"beast_ph_07\",\"beast_ph_08\"]"
   },
   {
    "name": "on a phone-size touch screen the on-screen D-pad is shown and a tap sends a server-confirmed step",
@@ -510,19 +665,13 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /formation",
-  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -532,7 +681,18 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/5d2734b7-6990-4c28-8a03-6ff66d8edf7e/demo-tame",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 POST /beasts/583432a6-d492-4a2c-8bbb-6b0557ca3d54/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
@@ -544,18 +704,9 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -563,11 +714,15 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /recovery",
-  "200 POST /beasts/f44b8ec4-08d0-44e5-8f0f-13af5d7d4272/use-item",
-  "200 GET /recovery",
-  "402 POST /items/healing-potion/buy",
-  "200 GET /recovery",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",

@@ -33,5 +33,5 @@ export function matchup(d: GameData, atk: string, def: string): number { if (atk
 /** A string by key. PROPOSED strings are returned only when `allowProposed`; approved ones always. Never shows a key. */
 export function str(d: GameData, key: string, allowProposed: boolean, vars: Record<string, string | number> = {}): string {
   const s = d.strings[key]; if (!s || (s.status !== "APPROVED" && !allowProposed)) return "";
-  return s.text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  return s.text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`)).replace(/\bPH_(?=[A-Z])/g, "");
 }

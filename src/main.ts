@@ -4,6 +4,9 @@ import { WorldScene } from './scenes/WorldScene';
 import { BattleScene } from './battle/BattleScene';
 import { UIScene } from './ui/UIScene';
 import { showTestBuildLabel } from './build_label';
+import { installDisplayNameGuard } from './display';
+
+installDisplayNameGuard();   // player-facing text never shows the internal PH_ prefix
 
 // One Phaser application: ART's scenes (Boot, World, Battle, UI) driven by DES's live gameplay layer (src/services.ts, src/world, src/battle/live.ts).
 const game = new Phaser.Game({
