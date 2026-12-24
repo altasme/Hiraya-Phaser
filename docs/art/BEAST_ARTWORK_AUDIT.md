@@ -1,5 +1,24 @@
 # Beast artwork audit (ART, Phaser repo)
 
+> **SUPERSEDED BY DIRECTOR DIRECTIVE 2026-12-24.** The M1 images are REJECTED (the earlier M1 approval is void). Batch 1 (v2) is NOT approved. **No Beast artwork is approved today.** Default and production builds show a neutral placeholder for all eight species. M1 and v2 load only in `vite dev` with `?beasts=m1` / `?beasts=v2`, and are removed from `dist/` by the build. Source files are untouched. Earlier sections below are history; where they say "approved" or "default", this banner wins.
+
+## Current status per species (2026-12-24)
+| Species | Name | Size | Approved artwork | In the game now | Needs |
+|---|---|---|---|---|---|
+| beast_ph_01 | PH_Sprigdeer | S | none | neutral placeholder | replacement art |
+| beast_ph_02 | PH_Mudhorn | M | none | placeholder | replacement art |
+| beast_ph_03 | PH_Hoodfang | M | none | placeholder | replacement art |
+| beast_ph_04 | PH_Sailback | S | none | placeholder | replacement art |
+| beast_ph_05 | PH_Sparkeel | M | none | placeholder | replacement art |
+| beast_ph_06 | PH_Scalewall | M | none | placeholder | replacement art |
+| beast_ph_07 | PH_Glimmerbat | L | none | placeholder | replacement art |
+| beast_ph_08 | PH_Stinkbloom | L | none | placeholder | replacement art |
+Usable approved: **0 of 8**. Needing replacement: **8 of 8**. Replacement art is not generated and no credits are spent; it needs the director's approval and a credit decision.
+How it is enforced: `src/art/beast_placeholder.ts` (`APPROVED_SPECIES` is empty; `chooseDevSet` refuses any rejected/unapproved set outside a dev build), `src/art/beasts.ts` (placeholder textures and portraits), `vite.config.ts` (`keep-rejected-art-out` drops `dist/assets/beasts` and `beasts_v2`), tests in `tests/unit/battle_layout.test.ts` (policy + V layout with placeholder bounds). To approve a species later: add its id to `APPROVED_SPECIES` and put its files in `public/assets/beasts_approved/<id>/`.
+Not changed: the `public/assets/beasts*` source folders, `INVENTORY.json` (still lists the files by name; it is a catalogue, not a mapping), the captures from earlier in `captures/integration/` (they show the rejected art and are kept only as history).
+Captures with the placeholders: `captures/placeholder/`.
+
+
 Director correction 2: "Audit the Beast models used in Phaser; verify the turtle-like armored Beast (Scalewall); use the latest approved production artwork."
 
 ## Finding
