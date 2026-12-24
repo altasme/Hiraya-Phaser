@@ -8,45 +8,43 @@ import { nameOf } from "../data/names";
 import { errorText } from "../world/reasons";
 import { matchup, str } from "../data/gamedata";
 import type { BattleFlow } from "../battle/flow";
+import { BattleArt } from "../art/BattleArt";
+import { decorateActionBar } from "../art/theme";
 
 interface Init { view: BattleView; flow: BattleFlow; beastsBefore: Map<string, number>; done: () => void }
-const W = 1280, H = 720;
 const fast = new URLSearchParams(location.search).get("fast") === "1";
 
 export class BattleScene extends Phaser.Scene {
-  private m!: BattleModel; private init0!: Init; private g!: Phaser.GameObjects.Graphics; private texts: Phaser.GameObjects.Text[] = []; private log: string[] = []; private bar!: HTMLElement; private logEl!: HTMLElement;
+  private m!: BattleModel; private init0!: Init; private art!: BattleArt; private hud!: HTMLElement; private logBtn!: HTMLElement; private targetIds: string[] | null = null; private log: string[] = []; private bar!: HTMLElement; private logEl!: HTMLElement;
   private playing = false; private pending: Array<{ ev: BattleEvent[]; view: BattleView }> = []; private offs: Array<() => void> = []; private target: ((uid: string) => void) | null = null; private hintShown = false; private lastView!: BattleView;
   constructor() { super("battle"); }
   init(d: Init): void { this.init0 = d; }
 
   create(): void {
-    const { view, flow } = this.init0; this.m = flow.model; this.m.load(view); this.lastView = view; this.g = this.add.graphics();
-    this.add.rectangle(W / 2, H / 2, W, H, 0x182028).setDepth(-1);
-    this.bar = h("div", { style: "position:absolute;left:0;right:0;bottom:0;padding:8px;background:#141a20;display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto;justify-content:center", "data-testid": "action-bar" });
-    this.logEl = h("div", { style: "position:absolute;left:8px;top:8px;width:300px;max-height:34%;overflow:hidden;font-size:13px;color:#cfd8de;pointer-events:none;background:#00000066;padding:6px", "data-testid": "battle-log" });
-    document.getElementById("ui")!.append(this.bar, this.logEl);
+    const { view, flow } = this.init0; this.m = flow.model; this.m.load(view); this.lastView = view;
+    this.art = new BattleArt(this, () => this.dockHeight());
+    this.bar = h("div", { class: "action-bar", "data-testid": "action-bar" });
+    this.logEl = h("div", { class: "battle-log", "data-testid": "battle-log" });                   // ART: the log is hidden until the player opens it, so it never covers the stage
+    this.hud = h("div", { class: "battle-hud", "data-testid": "battle-hud" });
+    this.logBtn = h("button", { class: "log-toggle", type: "button", "data-testid": "log-toggle" }, "Log"); this.logBtn.addEventListener("click", () => this.logEl.classList.toggle("show"));
+    document.getElementById("ui")!.append(this.bar, this.logEl, this.hud, this.logBtn); this.sizeBar(); decorateActionBar(this.bar);
     this.offs.push(services.rt.on("battleEvents", (id, ev, v) => { if (id === view.id) { this.pending.push({ ev, view: v }); void this.drain(); } }), services.rt.on("battleState", (v) => { if (v.id === view.id && v.status === "active") { this.m.sync(v); this.lastView = v; this.draw(); this.renderBar(); } }),
       services.rt.on("reconnected", () => services.rt.resume("resume")), services.rt.on("serverError", (c) => { this.say(errorText(c)); this.renderBar(); }));
-    this.events.once("shutdown", () => { this.offs.forEach((o) => o()); this.bar.remove(); this.logEl.remove(); });
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { if (!this.target) return; const uid = this.unitAt(p.x, p.y); if (uid && this.m.units[uid]?.side === "enemy") this.target(uid); });
-    this.draw(); this.renderBar(); this.say(`Round ${this.m.round}`);
+    this.scale.on("resize", this.onResize); document.getElementById("ui")!.classList.add("in-battle");
+    this.events.once("shutdown", () => { this.offs.forEach((o) => o()); this.scale.off("resize", this.onResize); this.art.destroy(); document.getElementById("ui")!.classList.remove("in-battle"); this.bar.remove(); this.logEl.remove(); this.hud.remove(); this.logBtn.remove(); });
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { if (!this.target) return; const uid = this.art.unitAt(p.x, p.y); if (uid && this.m.units[uid]?.side === "enemy") this.target(uid); });
+    this.art.load(this.m); this.draw(); this.renderBar(); this.say(`Round ${this.m.round}`);
     (window as unknown as { __hirayaBattle?: unknown }).__hirayaBattle = { scene: this, model: this.m };
   }
   private say(t: string): void { if (!t) return; this.log.push(t); this.log = this.log.slice(-9); this.logEl.replaceChildren(...this.log.map((l) => h("div", {}, l))); }
-  private slotPos(side: "player" | "enemy", row: number): { x: number; y: number } { const col = side === "player" ? 330 - row * 70 : 950 + row * 70; return { x: col, y: 250 + row * 110 }; }
-  private unitAt(px: number, py: number): string | null { for (const side of ["player", "enemy"] as const) for (const [i, r] of ROWS.entries()) { const uid = this.m.rows[side][r]; if (!uid) continue; const p = this.slotPos(side, i); if (Math.abs(px - p.x) < 90 && Math.abs(py - p.y) < 50) return uid; } return null; }
-
+  /** Height reserved for the action dock (a share of the screen), so the stage above it can be laid out without ever being covered. */
+  private dockHeight(): number { return Math.round(Phaser.Math.Clamp(this.scale.height * 0.21, 112, 230)); }
+  private sizeBar(): void { this.bar.style.height = `${this.dockHeight()}px`; }
+  private onResize = (): void => { this.sizeBar(); this.draw(); };
   private draw(): void {
-    this.g.clear(); this.texts.forEach((t) => t.destroy()); this.texts = [];
-    const t = (x: number, y: number, s: string, size = 16, color = "#e8edf0") => this.texts.push(this.add.text(x, y, s, { fontSize: `${size}px`, color, align: "center" }).setOrigin(0.5));
-    t(W / 2, 22, `Round ${this.m.round}  ·  Capsules ${this.m.capsules}${this.m.kind === "wild" ? "  ·  Wild" : this.m.kind === "npc" ? "  ·  Tamer battle" : ""}`, 20);
-    for (const side of ["player", "enemy"] as const) for (const [i, r] of ROWS.entries()) {
-      const uid = this.m.rows[side][r]; const p = this.slotPos(side, i); this.g.lineStyle(1, 0x3a4852, 1).strokeRect(p.x - 90, p.y - 50, 180, 100); if (!uid) continue; const u = this.m.units[uid]!;
-      const active = this.m.current === uid; this.g.fillStyle(side === "player" ? 0x2b4a38 : 0x4a2f2f, 1).fillRect(p.x - 88, p.y - 48, 176, 96); if (active) this.g.lineStyle(3, 0xffe27a, 1).strokeRect(p.x - 90, p.y - 50, 180, 100);
-      t(p.x, p.y - 34, `${nameOf(u.species)} Lv ${u.level}`, 15); const pc = u.maxHp ? u.hp / u.maxHp : 0; this.g.fillStyle(0x0c1014, 1).fillRect(p.x - 80, p.y - 20, 160, 10); this.g.fillStyle(pc > 0.5 ? 0x5aa56f : pc > 0.25 ? 0xd7b13a : 0xd75a3a, 1).fillRect(p.x - 80, p.y - 20, 160 * pc, 10);
-      t(p.x, p.y - 2, `HP ${u.hp}/${u.maxHp}`, 13); if (side === "player") t(p.x, p.y + 14, `AP ${u.ap}/${u.maxAp}`, 13, "#9fd0ff"); t(p.x, p.y + 32, [...u.statuses.map((s) => `${s.replace("status_", "")}${u.statusTurns[s] ? ":" + u.statusTurns[s] : ""}`), u.defending ? "guard" : ""].filter(Boolean).join(" "), 12, "#ffcf8a");
-      if (this.target && side === "enemy") this.g.lineStyle(2, 0xff6a6a, 1).strokeRect(p.x - 92, p.y - 52, 184, 104);
-    }
+    this.art.sync(this.m);
+    this.art.setTargetable(this.target && this.targetIds ? this.targetIds : null);
+    this.hud.textContent = `Round ${this.m.round}  ·  Capsules ${this.m.capsules}${this.m.kind === "wild" ? "  ·  Wild Beast" : this.m.kind === "npc" ? "  ·  Tamer battle" : ""}`;
   }
 
   // ---- event playback: moves the display forward one event at a time, then snaps to the server snapshot ---------------------------------------------------------
@@ -54,7 +52,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.playing) return; this.playing = true; this.bar.replaceChildren();
     while (this.pending.length) {
       const { ev, view } = this.pending.shift()!;
-      for (const e of ev) { this.m.apply(e); const line = this.m.describe(e); if (line) this.say(this.annotate(e, line)); this.draw(); if (!fast) await new Promise((r) => setTimeout(r, e.type === "damage" || e.type === "faint" ? 450 : 200)); }
+      for (const e of ev) { this.m.apply(e); const line = this.m.describe(e); if (line) this.say(this.annotate(e, line)); if (fast) this.draw(); else await this.art.animate(e); }
       this.m.sync(view); this.lastView = view; this.draw();
     }
     this.playing = false;
@@ -69,11 +67,11 @@ export class BattleScene extends Phaser.Scene {
 
   // ---- action bar: only what the server listed as legal -----------------------------------------------------------------------------------------------------------------------------
   private renderBar(): void {
-    this.bar.replaceChildren(); this.target = null; if (this.m.status === "ended" || !isPlayerTurn(this.m)) { this.bar.append(h("span", { class: "muted" }, this.m.result ? "" : "Waiting for the other side...")); return; }
+    this.bar.replaceChildren(); this.target = null; this.targetIds = null; if (this.m.status === "ended" || !isPlayerTurn(this.m)) { this.bar.append(h("span", { class: "muted" }, this.m.result ? "" : "Waiting for the other side...")); return; }
     const uid = this.m.current; const u = this.m.units[uid]!; const g = actionGroups(this.m.legal); const d = services.data; const seq = this.lastView.state.seq;
     this.bar.append(h("span", { class: "muted", style: "align-self:center" }, `${nameOf(u.species)} · AP ${u.ap}`));
     const send = (a: LegalAction, choice = "") => { const c = makeCommand(a, uid, seq, choice); if (!c) return; this.bar.replaceChildren(h("span", { class: "muted" }, "...")); services.rt.sendCommand(this.lastView.id, c, "cmd"); };
-    const pickTarget = (a: LegalAction & { targets: string[] | "auto" }) => { if (a.targets === "auto") { send(a); return; } if (a.targets.length === 1) { send(a, a.targets[0]!); return; } this.say("Choose a target."); this.bar.replaceChildren(...a.targets.map((tid) => button(`${nameOf(this.m.units[tid]!.species)} (${this.m.units[tid]!.hp} HP)`, () => send(a, tid), "", `target-${tid}`)), button("Back", () => this.renderBar())); this.target = (tid) => { if (a.targets !== "auto" && a.targets.includes(tid)) send(a, tid); }; this.draw(); };
+    const pickTarget = (a: LegalAction & { targets: string[] | "auto" }) => { if (a.targets === "auto") { send(a); return; } if (a.targets.length === 1) { send(a, a.targets[0]!); return; } this.say("Choose a target."); this.bar.replaceChildren(...a.targets.map((tid) => button(`${nameOf(this.m.units[tid]!.species)} (${this.m.units[tid]!.hp} HP)`, () => send(a, tid), "", `target-${tid}`)), button("Back", () => this.renderBar())); this.target = (tid) => { if (a.targets !== "auto" && a.targets.includes(tid)) send(a, tid); }; this.targetIds = a.targets; this.draw(); };
     for (const c of g.cards) { const cd = d.cards[c.cardId]; const foe = Object.values(this.m.units).find((x) => x.side === "enemy" && !x.fainted); const mu = cd && foe ? matchup(d, cd.element, foe.element) : 100; const eff = mu > 100 ? " ▲" : mu < 100 ? " ▼" : ""; this.bar.append(button(`${nameOf(c.cardId)} (${cd?.cost ?? "?"} AP)${eff}`, () => pickTarget(c), "primary", `card-${c.cardId}`)); }
     if (g.basic) { const b = g.basic; this.bar.append(button("Basic Attack", () => pickTarget(b), "", "basic-attack")); }
     if (g.defend) this.bar.append(button("Defend", () => send({ type: "defend" }), "", "defend"));

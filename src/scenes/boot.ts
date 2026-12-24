@@ -7,7 +7,7 @@ import { nameOf } from "../data/names";
 export class BootScene extends Phaser.Scene {
   constructor() { super("boot"); }
   async create(): Promise<void> {
-    const label = this.add.text(640, 360, "Hiraya Wildlands\nLoading...", { fontSize: "28px", color: "#e8edf0", align: "center" }).setOrigin(0.5);
+    const label = this.add.text(this.scale.width / 2, this.scale.height / 2, "Hiraya Wildlands\nSigning in...", { fontFamily: "Georgia, serif", fontSize: "28px", color: "#e8dcb0", align: "center" }).setOrigin(0.5);
     await services.init();
     const route = async (): Promise<void> => {
       const me = await services.api.me(); if (!me.ok) { await entry(); return; }

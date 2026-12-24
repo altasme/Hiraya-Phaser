@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
-import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
+import { loadBeasts, readBeastBoxes } from './beasts';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
 const TOWN = ['flank', 'sidefringe', 'shadow', 'glow', 'base_graded', 'fringe', 'over', 'sign'];
-const VFX = ['speck', 'leaf', 'spark', 'glow', 'dust'];
+const VFX = ['speck', 'leaf', 'spark', 'glow', 'dust', 'burst', 'slash', 'ring', 'streak', 'shield', 'ringground'];
 
 /** Loading screen + asset load for the world. Shows real progress; no placeholder art is substituted for missing files (a failed file is reported on screen). */
-export class BootScene extends Phaser.Scene {
-  constructor() { super('Boot'); }
+export class PreloadScene extends Phaser.Scene {
+  constructor() { super('preload'); }
 
   preload(): void {
     const { width, height } = this.scale;
@@ -52,16 +52,13 @@ export class BootScene extends Phaser.Scene {
       for (let i = 0; i < n; i++) L.image(`decal_${kind}_${String(i).padStart(2, '0')}`, A + `world/town/decals/town_decal__${kind}_${String(i).padStart(2, '0')}.png`);
     }
     for (const v of VFX) L.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
+    L.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
+    L.image('logo', A + 'brand/hiraya__logo_cutout_v1.png');
+    loadBeasts(this);
   }
 
   create(): void {
-    const q = new URLSearchParams(location.search);
-    if (q.get('scene') === 'battle') {
-      // Presentation demo route (sample data): ?scene=battle&demo=1 plays the sample event script.
-      this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
-      return;
-    }
-    if (q.get('scene') === 'ui') { this.scene.start('UI', { screen: q.get('screen') ?? 'login' }); return; }
-    this.scene.start('World');
+    readBeastBoxes(this);
+    this.scene.start('boot');
   }
 }

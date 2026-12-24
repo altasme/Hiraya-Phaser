@@ -6,6 +6,7 @@ import { errorText } from "../world/reasons";
 import { FormationModel, POSITIONS } from "../collection/formation_model";
 import { newIdemKey } from "../net/api";
 import type { Beast, RowName } from "../net/protocol";
+import { logoImg, portraitImg } from "../art/theme";
 
 const rows = (b: Beast) => `Lv ${b.level} · HP ${b.hp}/${b.maxHp}`;
 const stateText = (b: Beast): string => b.state === "captured" ? "Captured (needs taming)" : b.recovering ? "Resting" : b.hp <= 0 ? "Fainted" : b.state === "tamed" ? "Ready" : b.state;
@@ -19,12 +20,12 @@ export async function openCollection(onClose?: () => void): Promise<void> {
   const list = h("div", { class: "row", style: "flex:1;align-content:flex-start" }); const detail = h("div", { class: "card", style: "min-width:260px", "data-testid": "beast-detail" }, "Select a Beast.");
   const beasts = r.data!.beasts; p.status.textContent = `${beasts.length} Beasts`;
   const show = (b: Beast) => { detail.replaceChildren(...beastDetail(b, p, () => void openCollection(onClose))); };
-  for (const b of beasts) { const c = h("div", { class: "card", "data-testid": `beast-${b.id}` }, h("b", {}, nameOf(b.speciesId)), h("div", { class: "muted" }, `${rows(b)} · ${stateText(b)}`), pct(b.hp, b.maxHp)); c.addEventListener("click", () => show(b)); c.style.cursor = "pointer"; list.append(c); }
+  for (const b of beasts) { const c = h("div", { class: "card beast-card", "data-testid": `beast-${b.id}` }, portraitImg(b.speciesId), h("b", {}, nameOf(b.speciesId)), h("div", { class: "muted" }, `${rows(b)} · ${stateText(b)}`), pct(b.hp, b.maxHp)); c.addEventListener("click", () => show(b)); c.style.cursor = "pointer"; list.append(c); }
   p.body.append(list, detail, h("div", { class: "row", style: "width:100%" }, button("Close", p.close, "", "close-collection")));
 }
 function beastDetail(b: Beast, p: Panel, reload: () => void): Node[] {
   const d = services.data; const sp = d.species[b.speciesId]; const out: Node[] = [];
-  out.push(h("h3", {}, `${nameOf(b.speciesId)} · Lv ${b.level}`), h("div", { class: "muted" }, `${b.rarity} · ${b.element.replace("elem_", "")} · ${stateText(b)}`),
+  out.push(portraitImg(b.speciesId, "lg"), h("h3", {}, `${nameOf(b.speciesId)} · Lv ${b.level}`), h("div", { class: "muted" }, `${b.rarity} · ${b.element.replace("elem_", "")} · ${stateText(b)}`),
     h("div", {}, `HP ${b.hp}/${b.maxHp}  ATK ${b.atk}  DEF ${b.def}  SPD ${b.spd}  AP ${b.apMax}`), h("div", { class: "muted" }, `EXP ${b.exp}/${b.expToNext}`));
   const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, 4)); const slots = Number(d.params["card_slots"] ?? 4);
   out.push(h("div", {}, h("b", {}, "Cards")));
@@ -64,7 +65,7 @@ export async function openFormation(onClose?: () => void): Promise<void> {
   const render = () => {
     p.body.replaceChildren(); let sel = (p.el.dataset["sel"] ?? "");
     const pick = (id: string) => { p.el.dataset["sel"] = p.el.dataset["sel"] === id ? "" : id; render(); };
-    const card = (id: string, extra = "") => { const b = model.beasts.get(id)!; const c = h("div", { class: "card", "data-testid": `fb-${id}`, style: id === sel ? "outline:2px solid #5aa56f" : "" }, h("b", {}, nameOf(b.speciesId)), h("div", { class: "muted" }, `Lv ${b.level} · HP ${b.hp}${b.ready ? "" : " · cannot fight"}${extra}`)); c.addEventListener("click", () => pick(id)); return c; };
+    const card = (id: string, extra = "") => { const b = model.beasts.get(id)!; const c = h("div", { class: "card beast-card", "data-testid": `fb-${id}`, style: id === sel ? "outline:2px solid #e2bd4a" : "" }, portraitImg(b.speciesId), h("b", {}, nameOf(b.speciesId)), h("div", { class: "muted" }, `Lv ${b.level} · HP ${b.hp}${b.ready ? "" : " · cannot fight"}${extra}`)); c.addEventListener("click", () => pick(id)); return c; };
     sel = p.el.dataset["sel"] ?? "";
     const pos = h("div", { class: "row" }); for (const pn of POSITIONS) { const id = model.positions[pn]; const slot = h("div", { class: "card", "data-testid": `slot-${pn}` }, h("div", { class: "muted" }, pn.toUpperCase() + (model.highlighted[pn] ? " (changed by the server)" : "")), id ? card(id) : h("div", { class: "muted" }, "empty"), button(sel ? `Place here` : "—", () => { if (!sel) return; const e = model.assign(sel, pn); p.status.textContent = e ? needStr(e) : ""; p.el.dataset["sel"] = ""; render(); }, "", `place-${pn}`)); pos.append(slot); }
     const res = h("div", { class: "row" }, h("b", {}, "Reserve")); for (const id of model.reserve) res.append(card(id)); res.append(button("Send selected to reserve", () => { if (!sel) return; const e = model.toReserve(sel); p.status.textContent = e ? needStr(e) : ""; render(); }, "", "to-reserve"));
@@ -83,7 +84,7 @@ export async function openTamerCenter(onClose?: () => void): Promise<void> {
     const left = new Map<string, number>(c.beasts.map((b) => [b.beastId, b.secondsLeft ?? 0]));
     const list = h("div", { class: "row", style: "width:100%" });
     for (const b of c.beasts) {
-      const need = b.hp < b.maxHp; const busy = b.state === "recovering"; const card = h("div", { class: "card", "data-testid": `rc-${b.beastId}` }, h("b", {}, nameOf(b.speciesId)), h("div", { class: "muted", "data-secs": b.beastId }, `Lv ${b.level} · HP ${b.hp}/${b.maxHp} · ${busy ? `Resting ${left.get(b.beastId)}s` : b.hp <= 0 ? "Fainted" : need ? "Hurt" : "Ready"}`), pct(b.hp, b.maxHp));
+      const need = b.hp < b.maxHp; const busy = b.state === "recovering"; const card = h("div", { class: "card beast-card", "data-testid": `rc-${b.beastId}` }, portraitImg(b.speciesId), h("b", {}, nameOf(b.speciesId)), h("div", { class: "muted", "data-secs": b.beastId }, `Lv ${b.level} · HP ${b.hp}/${b.maxHp} · ${busy ? `Resting ${left.get(b.beastId)}s` : b.hp <= 0 ? "Fainted" : need ? "Hurt" : "Ready"}`), pct(b.hp, b.maxHp));
       card.append(button("Rest", async () => { const s = await services.api.startRecovery([b.beastId]); p.status.textContent = s.ok ? "Resting." : needStr(s.code); void render(); }, "", `rest-${b.beastId}`)); card.lastElementChild!.toggleAttribute("disabled", busy || !need);
       for (const it of c.items.filter((i) => i.itemId !== "item_beast_candy" || i.qty > 0)) { const ub = button(`Use ${it.name} (${it.qty})`, async () => { const u = await services.api.useItem(b.beastId, it.itemId); p.status.textContent = u.ok ? "Used." : needStr(u.code); void render(); }, "", `use-${it.itemId}-${b.beastId}`); ub.toggleAttribute("disabled", it.qty < 1 || !need || busy); card.append(ub); }
       list.append(card);
@@ -106,7 +107,7 @@ export async function openWallet(onClose?: () => void): Promise<void> {
 export function openAuth(done: () => void): void {
   const p = openPanel("Hiraya Wildlands", "auth"); const email = h("input", { type: "email", placeholder: "Email", "data-testid": "email" }) as HTMLInputElement; const pw = h("input", { type: "password", placeholder: "Password", "data-testid": "password" }) as HTMLInputElement;
   const go = async (mode: "login" | "register") => { const r = mode === "login" ? await services.api.login(email.value, pw.value) : await services.api.register(email.value, pw.value); if (r.ok) { p.close(); done(); } else p.status.textContent = r.message || needStr(r.code); };
-  p.body.append(email, pw, button("Log in", () => go("login"), "primary", "login"), button("Create account", () => go("register"), "", "register"));
+  p.body.append(logoImg(), email, pw, button("Log in", () => go("login"), "primary", "login"), button("Create account", () => go("register"), "", "register"));
 }
 export function openTamerCreate(done: () => void): void {
   const p = openPanel("Create your Tamer", "tamer-create"); const name = h("input", { placeholder: "Tamer name", maxlength: "14", "data-testid": "tamer-name" }) as HTMLInputElement;
@@ -115,7 +116,7 @@ export function openTamerCreate(done: () => void): void {
 export function openStarterChoice(done: () => void): void {
   const p = openPanel("Choose your free starter Beast", "starter"); void services.api.starters().then((r) => {
     if (!r.ok) { p.status.textContent = needStr(r.code); return; }
-    for (const s of r.data!.starters.filter((x) => services.data.species[x.speciesId]?.starter)) p.body.append(h("div", { class: "card" }, h("b", {}, nameOf(s.speciesId)), h("div", { class: "muted" }, `${s.rarity} · ${s.element.replace("elem_", "")} · HP ${s.maxHp}`), button("Choose (free)", async () => { const c = await services.api.claimStarter(s.speciesId); if (c.ok) { if (c.data?.kit) services.kit = c.data.kit; p.close(); done(); } else p.status.textContent = needStr(c.code); }, "primary", `starter-${s.speciesId}`)));
+    for (const s of r.data!.starters.filter((x) => services.data.species[x.speciesId]?.starter)) p.body.append(h("div", { class: "card beast-card" }, portraitImg(s.speciesId, "lg"), h("b", {}, nameOf(s.speciesId)), h("div", { class: "muted" }, `${s.rarity} · ${s.element.replace("elem_", "")} · HP ${s.maxHp}`), button("Choose (free)", async () => { const c = await services.api.claimStarter(s.speciesId); if (c.ok) { if (c.data?.kit) services.kit = c.data.kit; p.close(); done(); } else p.status.textContent = needStr(c.code); }, "primary", `starter-${s.speciesId}`)));
   });
 }
 export type { RowName };

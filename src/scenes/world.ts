@@ -10,14 +10,15 @@ import { str } from "../data/gamedata";
 import { BattleFlow } from "../battle/flow";
 import { errorText } from "../world/reasons";
 import { FormationModel } from "../collection/formation_model";
+import { WorldArt } from "../art/WorldArt";
 import type { BattleView, WorldSnapshot } from "../net/protocol";
 
-const T = 32;
+const T = 64;                                                     // ART: Town v2 tiles are 64 px
 const KEYS: Record<string, Dir> = { ArrowUp: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" };
 
 export class WorldScene extends Phaser.Scene {
-  ctl!: WorldController; flow!: BattleFlow; private gfx!: Phaser.GameObjects.Graphics; private actors!: Phaser.GameObjects.Graphics; private labels: Phaser.GameObjects.Text[] = [];
-  private status!: Phaser.GameObjects.Text; private objective!: Phaser.GameObjects.Text; private held: Dir[] = []; private route: Dir[] = []; private drawn = { x: 0, y: 0 };
+  ctl!: WorldController; flow!: BattleFlow; art!: WorldArt;
+  private status!: { setText(t: string): void }; private objective!: { setText(t: string): void }; private held: Dir[] = []; private route: Dir[] = []; private drawn = { x: 0, y: 0 };
   private menu!: HTMLElement; private nearby!: HTMLElement; private pad!: HTMLElement; private offs: Array<() => void> = []; private snapshot: WorldSnapshot | null = null; private beastsBefore = new Map<string, number>();
   private panelOpen = false; battleScene: Phaser.Scene | null = null;
   constructor() { super("world"); }
@@ -25,11 +26,12 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     const s = services; const d = s.data;
     this.ctl = new WorldController(d.region, s.rt); this.ctl.onChange = () => this.refresh();
-    this.drawTerrain(); this.actors = this.add.graphics().setDepth(5); this.gfx.setDepth(0);
-    this.status = this.add.text(12, 8, "", { fontSize: "18px", color: "#e8edf0", backgroundColor: "#00000088" }).setScrollFactor(0).setDepth(20);
-    this.objective = this.add.text(12, 36, "", { fontSize: "16px", color: "#ffe9a8", backgroundColor: "#00000088", wordWrap: { width: 800 } }).setScrollFactor(0).setDepth(20);
-    this.cameras.main.setBounds(0, 0, d.region.size[0] * T, d.region.size[1] * T);
+    this.art = new WorldArt(this, { gateOpen: false });
     this.buildDom();
+    // status line and objective strip are DOM (crisp at any camera zoom, restyled by ART CSS)
+    const ui = document.getElementById("ui")!; const stEl = h("div", { class: "hud-status", "data-testid": "status" }); const obEl = h("div", { class: "hud-objective", "data-testid": "objective" }); ui.append(stEl, obEl);
+    this.status = { setText: (t) => { stEl.textContent = t; stEl.style.display = t ? "block" : "none"; } }; this.objective = { setText: (t) => { obEl.textContent = t; obEl.style.display = t ? "block" : "none"; } };
+    this.events.once("shutdown", () => { stEl.remove(); obEl.remove(); });
     this.flow = new BattleFlow(s.rt, {
       onSetup: (v, src) => this.showConfirmation(v, src), onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
       onLeft: (persisted) => { this.ctl.locked = false; this.ctl.status = persisted ? "The encounter is waiting. You can resume it." : "Cancelled."; this.refresh(); }, onError: (c) => { this.ctl.status = errorText(c); this.refresh(); },
@@ -48,22 +50,8 @@ export class WorldScene extends Phaser.Scene {
     (window as unknown as { __hiraya?: unknown }).__hiraya = { scene: this, ctl: this.ctl, services: s };
   }
 
-  private drawTerrain(): void {
-    const d = services.data.region; const g = (this.gfx = this.add.graphics());
-    g.fillStyle(0x3b4a3a, 1).fillRect(0, 0, d.size[0] * T, d.size[1] * T);
-    const tint: Record<string, number> = { hab_dense_forest: 0x2f6b3a, hab_river_lake: 0x2f5b86, hab_cave: 0x4a4458 };
-    for (const z of d.habitat_zones) for (const r of z.rects) g.fillStyle(tint[z.habitat] ?? 0x3b4a3a, 1).fillRect(r[0] * T, r[1] * T, r[2] * T, r[3] * T);
-    for (const r of d.blocked) g.fillStyle(0x1a1f24, 1).fillRect(r[0] * T, r[1] * T, r[2] * T, r[3] * T);
-    g.lineStyle(1, 0x000000, 0.12); for (let x = 0; x <= d.size[0]; x++) g.lineBetween(x * T, 0, x * T, d.size[1] * T); for (let y = 0; y <= d.size[1]; y++) g.lineBetween(0, y * T, d.size[0] * T, y * T);
-  }
   private gateOpen(): boolean { const w = this.snapshot?.npcs.find((n) => n.id === "npc_ph_04"); return !!w && !w.available && w.reason === "done"; }
-  private drawActors(): void {
-    const g = this.actors; g.clear(); this.labels.forEach((l) => l.destroy()); this.labels = []; const r = services.data.region;
-    for (const gt of r.gates) if (!this.gateOpen()) g.fillStyle(0xc9792b, 0.9).fillRect(gt.rect[0] * T, gt.rect[1] * T, gt.rect[2] * T, gt.rect[3] * T);
-    for (const n of this.ctl.npcs) { g.fillStyle(n.available ? 0xe0a030 : 0x7a6a40, 1).fillRect(n.x * T + 4, n.y * T + 4, T - 8, T - 8); this.labels.push(this.add.text(n.x * T + 8, n.y * T + 6, "N", { fontSize: "18px", color: "#000" }).setDepth(6)); }
-    for (const p of this.ctl.pois) { g.fillStyle(p.available ? 0x44c0e0 : 0x3a6a78, 1).fillTriangle(p.x * T + T / 2, p.y * T + 3, p.x * T + 4, p.y * T + T - 4, p.x * T + T - 4, p.y * T + T - 4); }
-    g.fillStyle(0x66e07a, 1).fillCircle(this.drawn.x * T + T / 2, this.drawn.y * T + T / 2, T / 2 - 3);
-  }
+  private drawActors(): void { this.art.setGate(this.gateOpen()); this.art.syncActors(this.ctl.npcs, this.ctl.pois); }
   private snapTo(x: number, y: number): void { this.drawn = { x, y }; this.cameras.main.centerOn(x * T + T / 2, y * T + T / 2); this.refresh(); }
   private glideTo(x: number, y: number): void { const from = { ...this.drawn }; this.tweens.addCounter({ from: 0, to: 1, duration: 120, onUpdate: (t) => { const v = t.getValue() ?? 0; this.drawn = { x: from.x + (x - from.x) * v, y: from.y + (y - from.y) * v }; this.cameras.main.centerOn(this.drawn.x * T + T / 2, this.drawn.y * T + T / 2); this.drawActors(); }, onComplete: () => { this.drawn = { x, y }; this.refresh(); } }); }
 
@@ -71,9 +59,12 @@ export class WorldScene extends Phaser.Scene {
     const flags = new Set<string>(this.gateOpen() ? [services.data.region.gates[0]!.requires_flag] : []);
     const p = findPath(services.data.region, { x: this.ctl.x, y: this.ctl.y }, { x, y }, flags, this.ctl.occupied()); if (!p) { this.ctl.status = errorText("blocked"); this.refresh(); return; } this.route = p;
   }
-  override update(): void {
+  override update(time: number, delta: number): void {
+    const dir0 = this.held.at(-1) ?? this.route[0];
+    this.art.update(time, delta, this.drawn.x, this.drawn.y, !!dir0);
+    this.cameras.main.centerOn((this.drawn.x + 0.5) * T, (this.drawn.y + 0.5) * T);
     if (this.panelOpen || this.ctl.locked) return;
-    const dir = this.held.at(-1) ?? this.route[0]; if (!dir) return;
+    const dir = dir0; if (!dir) return; this.art.face(dir);
     const r = this.ctl.step(dir); if (r === "sent" && this.route.length && !this.held.length) this.route.shift(); else if (r !== "sent" && r !== "busy" && r !== "throttled" && this.route.length) this.route = [];
   }
 
