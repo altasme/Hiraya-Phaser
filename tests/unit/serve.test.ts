@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type Server } from "node:http";
-import { startServer, CSP } from "../tools/serve.ts";
+import { startServer, CSP } from "../../tools/serve.ts";
 import type { Server as S } from "node:http";
 
 let srv: S, backend: Server, base = ""; const dist = mkdtempSync(join(tmpdir(), "hdist-"));

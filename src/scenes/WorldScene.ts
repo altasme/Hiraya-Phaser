@@ -29,12 +29,12 @@ export class WorldScene extends Phaser.Scene {
     button(this, W - 190, 10, 170, 52, "Collection", () => this.open("Collection")).setScrollFactor(0).setDepth(10000);
     this.resumeBtn = button(this, W - 410, 10, 210, 52, "Resume encounter", () => { if (!this.overlay) rt.resume("resume"); }, true).setScrollFactor(0).setDepth(10000).setVisible(false);
     const on = <K extends Parameters<typeof rt.on>[0]>(k: K, f: Parameters<typeof rt.on<K>>[1]) => this.offs.push(rt.on(k, f));
-    on("world_state", (m) => { this.snap = m as unknown as Snap; this.pos = { x: m["x"], y: m["y"] }; this.stepping = false; this.world.tamer.place(m["x"], m["y"]); this.afterWorld(); this.setStatus(`At (${m["x"]}, ${m["y"]}).`); });
-    on("move_ok", (x, y) => { this.pos = { x, y }; this.stepping = false; this.world.tamer.stepTo(x, y, this.pendingDir, performance.now()); this.drawList(); this.setStatus(`At (${x}, ${y}).`); });
-    on("move_reject", (reason, x, y) => { this.pos = { x, y }; this.stepping = false; this.world.tamer.place(x, y); this.setStatus(errorText(reason)); });
-    on("server_error", (code, _m, ref) => { if (["step", "npc", "poi"].includes(ref)) { this.stepping = false; this.setStatus(errorText(code)); } if (ref === "resume" && code === "not_found") this.setStatus("There is no encounter waiting."); });
-    on("encounter_started", (m) => this.onView(m["view"])); on("battle_state", (v) => this.onView(v)); on("battle_opened", (v) => this.onView(v));
-    on("battle_none", () => { this.waitingId = ""; this.resumeBtn.setVisible(false); });
+    on("worldState", (m) => { this.snap = m as unknown as Snap; this.pos = { x: m["x"], y: m["y"] }; this.stepping = false; this.world.tamer.place(m["x"], m["y"]); this.afterWorld(); this.setStatus(`At (${m["x"]}, ${m["y"]}).`); });
+    on("moveOk", (x, y) => { this.pos = { x, y }; this.stepping = false; this.world.tamer.stepTo(x, y, this.pendingDir, performance.now()); this.drawList(); this.setStatus(`At (${x}, ${y}).`); });
+    on("moveReject", (reason, x, y) => { this.pos = { x, y }; this.stepping = false; this.world.tamer.place(x, y); this.setStatus(errorText(reason)); });
+    on("serverError", (code, _m, ref) => { if (["step", "npc", "poi"].includes(ref)) { this.stepping = false; this.setStatus(errorText(code)); } if (ref === "resume" && code === "not_found") this.setStatus("There is no encounter waiting."); });
+    on("encounterStarted", (m) => this.onView(m["view"])); on("battleState", (v) => this.onView(v)); on("battleOpened", (v) => this.onView(v));
+    on("battleNone", () => { this.waitingId = ""; this.resumeBtn.setVisible(false); });
     on("state", (s) => { this.banner.setVisible(s !== "ready").setText(s === "ready" ? "" : "Connection lost. Reconnecting..."); });
     on("reconnected", () => { if (!this.overlay) { rt.worldResume(); rt.resume("resume"); } });
     const ge = this.game.events;

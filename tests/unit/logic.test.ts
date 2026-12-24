@@ -1,12 +1,12 @@
 // Pure presentation logic ported from the Godot client; expected values are the ones the Godot unit tests pin (D-ENG-073, DES strings).
 import { describe, expect, it } from "vitest";
-import { errorText, remainingText, FALLBACK_TEXT } from "../src/util/errors.ts";
-import { nameOf, setNames, starterNotice } from "../src/util/names.ts";
-import { objectiveKey, objectiveText } from "../src/util/objective.ts";
-import { resultLines } from "../src/util/result.ts";
-import { FormationModel } from "../src/ui/formation.ts";
-import { readConfig } from "../src/config.ts";
-import { RealtimeClient } from "../src/net/realtime.ts";
+import { errorText, remainingText, FALLBACK_TEXT } from "../../src/util/errors.ts";
+import { nameOf, setNames, starterNotice } from "../../src/util/names.ts";
+import { objectiveKey, objectiveText } from "../../src/util/objective.ts";
+import { resultLines } from "../../src/util/result.ts";
+import { FormationModel } from "../../src/ui/formation.ts";
+import { readConfig } from "../../src/config.ts";
+import { makeCommand } from "../../src/net/realtime.ts";
 
 setNames({ beast_ph_01: "PH_Sprigdeer", beast_ph_02: "PH_Mudhorn", item_essence_capsule: "Essence Capsule", item_healing_potion: "Healing Potion", card_leaf_dart: "Leaf Dart" });
 describe("names and notices", () => {
@@ -58,7 +58,7 @@ describe("configuration", () => {
 });
 describe("battle command shapes", () => {
   it("builds commands only for what the server listed, and needs a choice where the server listed several", () => {
-    expect(RealtimeClient.makeCommand({ type: "defend" }, "u", 3)).toEqual({ type: "defend", uid: "u", seq: 3 }); expect(RealtimeClient.makeCommand({ type: "basic_attack", targets: ["x", "y"] }, "u", 3)).toBeNull();
-    expect(RealtimeClient.makeCommand({ type: "basic_attack", targets: ["x", "y"] }, "u", 3, "y")).toEqual({ type: "basic_attack", uid: "u", seq: 3, target: "y" }); expect(RealtimeClient.makeCommand({ type: "capsule", targets: ["w"] }, "u", 1, "w")).toMatchObject({ type: "capsule", target: "w" });
+    expect(makeCommand({ type: "defend" }, "u", 3)).toEqual({ type: "defend", uid: "u", seq: 3 }); expect(makeCommand({ type: "basic_attack", targets: ["x", "y"] }, "u", 3)).toBeNull();
+    expect(makeCommand({ type: "basic_attack", targets: ["x", "y"] }, "u", 3, "y")).toEqual({ type: "basic_attack", uid: "u", seq: 3, target: "y" }); expect(makeCommand({ type: "capsule", targets: ["w"] }, "u", 1, "w")).toMatchObject({ type: "capsule", target: "w" });
   });
 });

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HttpClient, parseResponse, type Transport } from "../src/net/http.ts";
+import { HttpClient, parseResponse, type Transport } from "../../src/net/http.ts";
 
 describe("parseResponse", () => {
   it("maps a network failure, a success and the server's error envelope", () => {
     expect(parseResponse(0, "")).toMatchObject({ ok: false, code: "network" });
-    expect(parseResponse(200, '{"a":1}')).toEqual({ ok: true, status: 200, data: { a: 1 } });
+    expect(parseResponse(200, '{"a":1}')).toMatchObject({ ok: true, status: 200, data: { a: 1 }, code: "" });
     expect(parseResponse(409, '{"error":{"code":"name_taken","message":"no","field":"name"}}')).toMatchObject({ ok: false, code: "name_taken", field: "name" });
     expect(parseResponse(500, "<html>")).toMatchObject({ ok: false, code: "http_500" });
   });

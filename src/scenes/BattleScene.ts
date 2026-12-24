@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { button, C, hpBar, panel, text, W, H } from "../ui/kit.ts";
 import { sessionOf, lazyLoad } from "./common.ts";
 import { nameOf } from "../util/names.ts";
-import { RealtimeClient } from "../net/realtime.ts";
+import { makeCommand } from "../net/realtime.ts";
 import { endText, ROUND30_HINT, resultLines } from "../util/result.ts";
 import { errorText } from "../util/errors.ts";
 
@@ -31,9 +31,9 @@ export class BattleScene extends Phaser.Scene {
     this.inspectText = text(this, 600, 498, "Tap a Beast to inspect it.", 18, C.dim, { wordWrap: { width: 660 } });
     const b = await ses.api.beasts(); this.before = b.ok ? b.data.beasts : [];
     this.offs.push(
-      rt.on("battle_events", (id, events, view) => { this.sending = false; this.queue.push({ id, events, view }); void this.pump(); }),
-      rt.on("battle_state", (view) => { if (view.id !== this.battleId) return; this.gen++; this.queue = []; this.busy = false; this.sending = false; this.view = view; this.sync(view); this.refresh(); this.after(); }),
-      rt.on("server_error", (code, _m, ref) => { if (ref !== "cmd") return; this.busy = false; this.sending = false; this.setStatus(errorText(code)); rt.resume("resume"); }),
+      rt.on("battleEvents", (id, events, view) => { this.sending = false; this.queue.push({ id, events, view }); void this.pump(); }),
+      rt.on("battleState", (view) => { if (view.id !== this.battleId) return; this.gen++; this.queue = []; this.busy = false; this.sending = false; this.view = view; this.sync(view); this.refresh(); this.after(); }),
+      rt.on("serverError", (code, _m, ref) => { if (ref !== "cmd") return; this.busy = false; this.sending = false; this.setStatus(errorText(code)); rt.resume("resume"); }),
       rt.on("reconnected", () => rt.resume("resume")),
     );
     this.events.once("shutdown", () => this.offs.splice(0).forEach((o) => o()));
@@ -126,7 +126,7 @@ export class BattleScene extends Phaser.Scene {
     this.act.push(button(this, 16 + (o.length % 3) * 250, 612 + Math.floor(o.length / 3) * 52, 236, 46, "Back", () => this.after()));
   }
   private send(a: any, choice: string): void {
-    const cmd = RealtimeClient.makeCommand(a, this.current, this.view.state.seq, choice); if (!cmd) return;
+    const cmd = makeCommand(a, this.current, this.view.state.seq, choice); if (!cmd) return;
     this.sending = true; this.clearActions(); this.setStatus("Sending..."); sessionOf(this).rt.sendCommand(this.battleId, cmd, "cmd");
   }
   // ---- end ----

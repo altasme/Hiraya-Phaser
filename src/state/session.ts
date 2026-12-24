@@ -20,8 +20,7 @@ export class Session {
   constructor(public cfg: Config, private store: Store = localStorage, rt?: RealtimeClient, http?: HttpClient) {
     this.http = http ?? new HttpClient(cfg.api);
     this.api = new Api(this.http);
-    this.rt = rt ?? new RealtimeClient(cfg.ws);
-    this.rt.tokenProvider = () => this.http.accessToken;
+    this.rt = rt ?? new RealtimeClient(cfg.ws, () => this.http.accessToken);
     this.http.onTokens = () => { if (this.http.refreshToken) this.store.setItem(KEY, this.http.refreshToken); else this.store.removeItem(KEY); };
     this.http.onSessionExpired = () => this.signedOut();
     this.rt.on("fatal", (c) => this.onFatalRealtime?.(c));
@@ -45,7 +44,6 @@ export class Session {
   }
   async signIn(kind: "login" | "register", email: string, password: string, guest = false) {
     const r = kind === "login" ? await this.api.login(email, password) : await this.api.register(email, password, guest);
-    if (r.ok) this.http.setTokens(r.data);
     return r;
   }
   async signOut(): Promise<void> {

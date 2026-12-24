@@ -12,14 +12,14 @@
     "build": "tsc --noEmit && vite build && node tools/compress.ts dist",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude 'tests/integration/**' --exclude 'tests/e2e/**'",
-    "test:integration": "vitest run tests/integration",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "backend:fetch": "node tools/fetch_backend.ts",
     "assets:sync": "node tools/sync_assets.ts",
     "check": "npm run typecheck && npm test && npm run build",
     "stack": "node tools/stack.ts",
     "serve": "node tools/serve.ts",
-    "test:e2e": "vitest run tests/e2e"
+    "test:e2e": "vitest run --project e2e"
   },
   "dependencies": {
     "phaser": "^3.90.0"

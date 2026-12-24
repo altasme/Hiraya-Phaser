@@ -41,8 +41,8 @@ describe("realtime over a real WebSocket", () => {
   it("authenticates, resumes the world, and recovers after the connection is cut", async () => {
     const { http, api } = mk(); const reg = await api.register(`w${Date.now()}@example.test`, "correct horse battery"); http.setTokens((reg as any).data);
     await api.createTamer("Wsx" + (Date.now() % 100000), APPEARANCE); await api.claimStarter("beast_ph_02");
-    const rt = new RealtimeClient(stack.ws, (u) => new WebSocket(u) as unknown as SocketLike); rt.tokenProvider = () => http.accessToken;
-    const states: any[] = []; rt.on("world_state", (m) => states.push(m));
+    const rt = new RealtimeClient(stack.ws, () => http.accessToken, (u) => new WebSocket(u) as unknown as SocketLike);
+    const states: any[] = []; rt.on("worldState", (m) => states.push(m));
     let reconnected = 0; rt.on("reconnected", () => reconnected++);
     const ready = new Promise<void>((r) => rt.on("authenticated", () => r()));
     rt.open(); await ready; rt.worldResume("w1");
@@ -58,8 +58,8 @@ describe("realtime over a real WebSocket", () => {
   it("rejects a client that sends a move to a non-adjacent tile (server validates movement; the client is not trusted)", async () => {
     const { http, api } = mk(); const reg = await api.register(`m${Date.now()}@example.test`, "correct horse battery"); http.setTokens((reg as any).data);
     await api.createTamer("Mvx" + (Date.now() % 100000), APPEARANCE); await api.claimStarter("beast_ph_03");
-    const rt = new RealtimeClient(stack.ws, (u) => new WebSocket(u) as unknown as SocketLike); rt.tokenProvider = () => http.accessToken;
-    const ws: any[] = []; rt.on("world_state", (m) => ws.push(m)); const rej: any[] = []; rt.on("move_reject", (r, x, y) => rej.push({ r, x, y }));
+    const rt = new RealtimeClient(stack.ws, () => http.accessToken, (u) => new WebSocket(u) as unknown as SocketLike);
+    const ws: any[] = []; rt.on("worldState", (m) => ws.push(m)); const rej: any[] = []; rt.on("moveReject", (r, x, y) => rej.push({ r, x, y }));
     const ready = new Promise<void>((r) => rt.on("authenticated", () => r())); rt.open(); await ready; rt.worldResume();
     await vi_waitFor(() => ws.length >= 1);
     rt.moveStep(ws[0].x + 15, ws[0].y);

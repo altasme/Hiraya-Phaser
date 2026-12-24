@@ -2,8 +2,8 @@
 // Every call resolves to ApiResult (never throws for HTTP or network failures). Refresh tokens rotate and the server revokes every session when an
 // old one is presented twice, so concurrent 401s MUST share one refresh (single-flight), as the Godot client does (KI-ENG-083).
 
-export interface ApiOk<T> { ok: true; status: number; data: T }
-export interface ApiErr { ok: false; status: number; code: string; message: string; field: string }
+export interface ApiOk<T> { ok: true; status: number; data: T; code: ""; message: ""; field: "" }
+export interface ApiErr { ok: false; status: number; data: null; code: string; message: string; field: string }
 export type ApiResult<T = any> = ApiOk<T> | ApiErr;
 
 export interface TokenPair { accessToken: string; refreshToken: string }
@@ -17,13 +17,13 @@ export const fetchTransport: Transport = async (method, url, headers, body) => {
 };
 
 export function parseResponse<T = any>(status: number, text: string): ApiResult<T> {
-  if (status === 0) return { ok: false, status, code: "network", message: "Cannot reach the server.", field: "" };
+  if (status === 0) return { ok: false, status, data: null, code: "network", message: "Cannot reach the server.", field: "" };
   let parsed: any = null;
   if (text !== "") { try { parsed = JSON.parse(text); } catch { parsed = null; } }
-  if (status >= 200 && status < 300) return { ok: true, status, data: parsed as T };
+  if (status >= 200 && status < 300) return { ok: true, status, data: parsed as T, code: "", message: "", field: "" };
   const e = parsed && typeof parsed === "object" ? parsed.error : null;
-  if (e && typeof e === "object") return { ok: false, status, code: String(e.code ?? "error"), message: String(e.message ?? "Something went wrong."), field: String(e.field ?? "") };
-  return { ok: false, status, code: `http_${status}`, message: `Unexpected server response (${status}).`, field: "" };
+  if (e && typeof e === "object") return { ok: false, status, data: null, code: String(e.code ?? "error"), message: String(e.message ?? "Something went wrong."), field: String(e.field ?? "") };
+  return { ok: false, status, data: null, code: `http_${status}`, message: `Unexpected server response (${status}).`, field: "" };
 }
 
 export class HttpClient {

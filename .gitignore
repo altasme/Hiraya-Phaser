@@ -7,3 +7,4 @@ public/data
 *.log
 test-results
 public/asset_manifest.json
+e2e/out

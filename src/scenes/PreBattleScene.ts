@@ -18,9 +18,9 @@ export class PreBattleScene extends Phaser.Scene {
     const ses = sessionOf(this), rt = ses.rt;
     this.status = openOverlay(this, "Your formation").status;
     this.offs.push(
-      rt.on("battle_events", (id: string, events: unknown[], view: unknown) => { if (id !== this.view.id || this.done) return; this.done = true; this.game.events.emit("battle:start", id, events, view, this.view.setup?.npcId ?? ""); this.scene.stop(); }),
-      rt.on("battle_cancelled", (id: string, persisted: boolean) => { if (id === this.view.id && !this.done) { this.done = true; closeOverlay(this, "PreBattle", { persisted, id }); } }),
-      rt.on("server_error", (code: string, _m: string, ref: string) => {
+      rt.on("battleEvents", (id: string, events: unknown[], view: unknown) => { if (id !== this.view.id || this.done) return; this.done = true; this.game.events.emit("battle:start", id, events, view, this.view.setup?.npcId ?? ""); this.scene.stop(); }),
+      rt.on("battleCancelled", (id: string, persisted: boolean) => { if (id === this.view.id && !this.done) { this.done = true; closeOverlay(this, "PreBattle", { persisted, id }); } }),
+      rt.on("serverError", (code: string, _m: string, ref: string) => {
         if (!["open", "confirm", "cancel"].includes(ref)) return; this.busy = false;
         if (code === "encounter_expired" || code === "not_found") { this.done = true; closeOverlay(this, "PreBattle", { failed: errorText(code, { kind: this.view.kind }) }); } else this.status.setText(errorText(code));
       }),
