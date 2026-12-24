@@ -48,7 +48,7 @@ Not carried: all ENG scenes/UI, ENG world renderer, ENG e2e suite and perf tools
 - **Browsers:** only Chromium (headless, software GL). No Firefox/Safari/Windows evidence. No Android approval is claimed.
 - **CI:** never run on GitHub.
 
-Verified on `eng/carryover-on-des-main`: typecheck clean, 69 unit, build ok, integration 40/41 on the first run (the flaky test above; 41/41 earlier on the same code in the other branch), browser journey 36/36, `npm audit --omit=dev` clean.
+Re-based (merge, no force) onto DES main 7cd24bc: tsc clean, 70 unit (the serve test needs `npm run build` first), 42 integration, 41/41 journey. NOTE: 7cd24bc defaults the M1 Beast set, which the Director rejected; ENG did not change it (DES/ART/Director decision). Earlier verification on 21a3b26: typecheck clean, 69 unit, build ok, integration 40/41 on the first run (the flaky test above; 41/41 earlier on the same code in the other branch), browser journey 36/36, `npm audit --omit=dev` clean.
 
 ## 5. Merge plan, file ownership, test requirements
 1. DES reviews `eng/carryover-on-des-main` (section 1). If accepted, DES (not ENG) merges it to `main` after the Director's go-ahead. ENG never pushes to `main`.
