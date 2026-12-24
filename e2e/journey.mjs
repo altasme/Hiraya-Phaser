@@ -92,7 +92,7 @@ try {
   // FIXTURES (database writes the game cannot cause): extra Beasts, levels set by hand, capsules, positions. HP is always set to the Beast's REAL maximum (as the server reports it), never to an impossible number.
   const healAll = async () => { for (const b of (await api("/beasts")).beasts) if (b.state !== "captured") stack.sql(`UPDATE beasts SET hp = ${b.maxHp} WHERE id = '${b.id}'`); };
   const teleport = async (x, y) => { stack.sql(`UPDATE tamers SET pos_x = ${x}, pos_y = ${y} WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(700); };
-  const worldTexts = () => page.evaluate(() => { const w = window.__game.scene.getScene("World"); const out = []; const walk = (l) => { for (const o of l) { if (o.text !== undefined && o.active && o.visible) out.push(String(o.text)); if (o.list) walk(o.list); } }; walk(w.children.list); return out; });
+  const worldTexts = () => page.evaluate(() => { const w = window.__game.scene.getScene("World"); const out = []; const walk = (l) => { for (const o of l) { if (o.text !== undefined && o.active && o.visible && (o.alpha ?? 1) > 0.05) out.push(String(o.text)); if (o.list) walk(o.list); } }; walk(w.children.list); return out; });
   // ---- a party of three for the wide V, then a wild encounter ----------------------------------------------------------------------------------------------------------
   const ins = (sp) => stack.sql(`INSERT INTO beasts (account_id, species_id, state, level, hp, ap_max, obtained_via) VALUES ('${accountId}', '${sp}', 'tamed', 8, 1, 6, 'capture') RETURNING id`).split("\n")[0];
   const b2 = ins("beast_ph_02"), b3 = ins("beast_ph_03");
@@ -180,7 +180,7 @@ try {
     step(`the Warden is marked defeated by the server (outcome ${wres}) and the world snapshot opens the cave gate`, wres === "victory" && !!ww && !ww.npcs.find((n) => n.id === "npc_ph_04")?.available && stack.sql(`SELECT count(*) FROM world_flags WHERE account_id = '${accountId}' AND key = 'flag_ph_warden_defeated'`) === "1", JSON.stringify(ww?.gates ?? ww?.gate ?? null).slice(0, 120));
     step("the client draws the cave gate open", (await page.evaluate(() => window.__hiraya.screen().gateOpenShown)) === true); await shot("13b_gate_open");
     step("objective strip moves on after the Warden: it now says the gate is open", await until(async () => (await page.evaluate(() => window.__hiraya.screen().objective)).includes("gate is open")), await page.evaluate(() => window.__hiraya.screen().objective));
-    await teleport(47, 27); { const wt = await worldTexts(); step("the defeated Warden no longer offers a Talk prompt (shows defeated, disabled)", wt.some((x) => x.includes("Gate Warden: defeated")) && !wt.some((x) => x.startsWith("Talk: PH_Gate Warden")), JSON.stringify(wt.filter((x) => x.includes("Warden")))); }
+    await teleport(47, 27); { const wt = await worldTexts(); step("the defeated Warden no longer offers a Talk prompt (shows defeated, disabled)", wt.some((x) => x.includes("Gate Warden: defeated")) && !wt.some((x) => x.startsWith("Talk: ")), JSON.stringify(wt.filter((x) => x.includes("Warden")))); }
     await teleport(48, 25); await page.keyboard.down("ArrowUp"); await sleep(1300); await page.keyboard.up("ArrowUp"); await sleep(500); { const t2 = await page.evaluate(() => window.__hiraya.tamer()); step("with the gate open the Tamer walks through it into the cave (y reaches 22 or less)", t2.y <= 22, JSON.stringify(t2)); await shot("13c_cave_entry"); } }
 
   // ---- capture and taming through the screens ----------------------------------------------------------------------------------------------------------------------------
@@ -233,7 +233,7 @@ try {
   await teleport(48, 51); step("at the spawn tile (3 tiles from the door) the world does not offer the Tamer Center", !(await has("tamer-center")));
   await teleport(45, 51); step("next to the Tamer Center door the world offers Enter: Tamer Center and no NPC or Investigate button competes with it", (await until(() => has("tamer-center"))) && !(await has("npc-npc_ph_01")) && !(await has("poi-poi_ph_01"))); await shot("19_tc_prompt");
   await click("tamer-center"); step("Enter: Tamer Center opens the Tamer Center screen", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "tamercenter")); await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
-  { const f = pairIn("hab_dense_forest"); await teleport(f.x, f.y); await sleep(500); const wt = await worldTexts(); step("standing in the forest the world names the habitat for the player", wt.some((x) => x.includes("Dense Forest")), JSON.stringify(wt.filter((x) => x.includes("Forest")))); await teleport(45, 51); await sleep(400); step("in town no habitat label is shown", !(await worldTexts()).some((x) => /Forest|River|Cave/.test(x))); }
+  { const f = pairIn("hab_dense_forest"); await teleport(f.x, f.y); await sleep(500); const wt = await worldTexts(); step("standing in the forest the world names the habitat for the player", wt.some((x) => x.includes("Dense Forest")), JSON.stringify(wt.filter((x) => x.includes("Forest")))); await teleport(45, 51); await sleep(3500); step("in town no habitat label is shown (the entry banner has faded)", !(await worldTexts()).some((x) => /Forest|River|Cave/.test(x))); }
 
   // ---- river and cave habitats through the screens: real steps, real server roll, the enemy belongs to the habitat ----
   for (const h of ["hab_river_lake", "hab_cave"]) {
@@ -248,6 +248,9 @@ try {
   for (const [poi, sp, lv, nameTxt] of [["poi_ph_01", "beast_ph_05", 7, "Eel Pool"], ["poi_ph_02", "beast_ph_07", 9, "Glimmer Hollow"]]) {
     const def = JSON.parse(readFileSync(`.backend/data/pois/${poi}.json`, "utf8")); const s = beside(def.pos[0], def.pos[1]); await strongParty(); await teleport(s.x, s.y);
     step(`${nameTxt}: next to it the world offers Investigate`, await until(() => has("poi-" + poi))); await shot(`22_${poi}_near`);
+    { const mk = await page.evaluate((id) => { const w = window.__game.scene.getScene("World"); const o = w.marks?.get("poi:" + id); return o ? { visible: o.visible, active: o.active, alpha: o.alpha, x: o.x, y: o.y, w: o.getBounds().width } : null; }, poi);
+      step(`${nameTxt}: the discovery marker exists, is visible, and rings the landmark`, !!mk && mk.visible && mk.active && mk.w > 60, JSON.stringify(mk)); }
+    step(`${nameTxt}: the prompt uses the plain player-facing name (no PH_ prefix)`, (await worldTexts()).some((x) => x.startsWith("Investigate: ") && !x.includes("PH_")), JSON.stringify((await worldTexts()).filter((x) => x.startsWith("Investigate"))));
     const from = frames.length; await click("poi-" + poi); step(`${nameTxt}: the server opens the approved wild fight (${sp} L${lv})`, await until(() => frames.slice(from).some((m) => m.type === "encounter_start" && m.source === "poi" && m.view?.setup?.enemy?.[0]?.speciesId === sp && m.view.setup.enemy[0].level === lv)));
     const out = await fightThrough(from); step(`${nameTxt}: the fight is won (${out})`, out === "victory"); await backToWorld(from);
     step(`${nameTxt}: the server now marks it used (done)`, !!lastWorld()?.pois.find((p) => p.id === poi && !p.available && p.reason === "done"));

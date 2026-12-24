@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T10:59:46.283Z",
+ "at": "2026-12-24T11:34:05.620Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -117,7 +117,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (8 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -219,7 +219,7 @@
   {
    "name": "the defeated Warden no longer offers a Talk prompt (shows defeated, disabled)",
    "ok": true,
-   "detail": "[\"PH_Gate Warden: defeated\"]"
+   "detail": "[\"Gate Warden: defeated\"]"
   },
   {
    "name": "with the gate open the Tamer walks through it into the cave (y reaches 22 or less)",
@@ -239,7 +239,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/08379422-ef47-4402-9139-9747a2368d86/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/91af896a-db35-43ac-a5fb-9bf39b51d43e/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -284,10 +284,10 @@
   {
    "name": "standing in the forest the world names the habitat for the player",
    "ok": true,
-   "detail": "[\"PH_Dense Forest\"]"
+   "detail": "[\"Dense Forest\",\"Dense Forest\"]"
   },
   {
-   "name": "in town no habitat label is shown",
+   "name": "in town no habitat label is shown (the entry banner has faded)",
    "ok": true,
    "detail": ""
   },
@@ -312,9 +312,9 @@
    "detail": ""
   },
   {
-   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L10)",
+   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_07 L11)",
    "ok": true,
-   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":10}]"
+   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_07\",\"level\":11}]"
   },
   {
    "name": "hab_cave: the fight ends with a server result on screen (victory)",
@@ -325,6 +325,16 @@
    "name": "Eel Pool: next to it the world offers Investigate",
    "ok": true,
    "detail": ""
+  },
+  {
+   "name": "Eel Pool: the discovery marker exists, is visible, and rings the landmark",
+   "ok": true,
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.5627749019617898,\"x\":5536,\"y\":2592,\"w\":213.8996386528015}"
+  },
+  {
+   "name": "Eel Pool: the prompt uses the plain player-facing name (no PH_ prefix)",
+   "ok": true,
+   "detail": "[\"Investigate: Eel Pool\"]"
   },
   {
    "name": "Eel Pool: the server opens the approved wild fight (beast_ph_05 L7)",
@@ -345,6 +355,16 @@
    "name": "Glimmer Hollow: next to it the world offers Investigate",
    "ok": true,
    "detail": ""
+  },
+  {
+   "name": "Glimmer Hollow: the discovery marker exists, is visible, and rings the landmark",
+   "ok": true,
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.6987839679448095,\"x\":3104,\"y\":231.68,\"w\":60.58418941497803}"
+  },
+  {
+   "name": "Glimmer Hollow: the prompt uses the plain player-facing name (no PH_ prefix)",
+   "ok": true,
+   "detail": "[\"Investigate: Glimmer Hollow\"]"
   },
   {
    "name": "Glimmer Hollow: the server opens the approved wild fight (beast_ph_07 L9)",
@@ -404,7 +424,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / 126bc5c1-cdd7-400b-ad66-a495e54b8615|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / 7a345003-11a4-4026-9e5f-e3d92b1f3bbe|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -507,12 +527,11 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/08379422-ef47-4402-9139-9747a2368d86/demo-tame",
+  "200 POST /beasts/91af896a-db35-43ac-a5fb-9bf39b51d43e/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
@@ -529,7 +548,6 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -544,7 +562,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /recovery",
-  "200 POST /beasts/48e809ef-4b78-4dab-a720-58f40c8a5e9c/use-item",
+  "200 POST /beasts/6ad513f8-5747-4f2a-a003-b641b9e4165d/use-item",
   "200 GET /recovery",
   "402 POST /items/healing-potion/buy",
   "200 GET /recovery",
@@ -552,7 +570,9 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
-  "200 GET /beasts"
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /recovery"
  ],
  "framesSeen": [
   "auth_ok",

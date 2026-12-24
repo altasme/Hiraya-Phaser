@@ -1,4 +1,4 @@
-# VS-1 content and feature inventory (DES, 2026-12-24, updated after the browser journey is now 94 steps)
+# VS-1 content and feature inventory (DES, 2026-12-24, updated after the browser journey is now 98 steps)
 Repository https://github.com/altasme/hiraya-phaser, branch `des/integration-on-main` (candidate, NOT accepted, NOT merged). Rules and data come from the pinned server `98c8b8d` (Wildlands `main`), read from `.backend/data`. VS-1 scope = GDD v2 §2.2.
 Status words: **DONE-VERIFIED** (DES ran an automated check that covers it, level named) / **BUILT-UNVERIFIED** (code and server rule exist, no DES check through the Phaser client) / **INCOMPLETE** (missing or placeholder). Nothing here is VS-1 acceptance: human playtest and Redmi 14C are still required.
 Proof levels: S = real-server integration test (DES-run), B = browser journey in headless Chromium (DES-run), L = layout/placement e2e (DES-run), D = document only.
@@ -10,6 +10,10 @@ Proof levels: S = real-server integration test (DES-run), B = browser journey in
 
 ## ART world fixes merged (art/vs1-world-fixes @288f9ad, merged into this branch, base not reset)
 Reviewed by DES: Tamer Center entry from the world (entrance (45,50), reach 2; matches `tamer_center_demo_spec.md` TC-F4 / D-DES-078; the older draft tilemap marks (46,50), both inside reach), habitat label above the world, camera bounds = map, reachability unit tests. Priority in the world menu and on the interact key: NPC, then Investigate, then Tamer Center (no NPC or discovery point stands near the door). Browser-verified (journey 94/94): no Tamer Center prompt at the spawn tile, prompt at (45,51) with no competing button, the button opens the Tamer Center screen, the forest label shows in the forest and none in town. Label wording is "PH_Dense Forest", "PH_River and Lake", "PH_Cave": the PH_ prefix is the placeholder-name rule; final habitat names are a design/text decision. DES UI, battle placement (7b18c81) and CI fix (63fcb0a) are unchanged; layout, placement, CSP checks pass. Merge fix by DES: duplicate `habitatAt` import.
+
+## ART world presentation pass merged (art/vs1-world-fixes @0895f4f = 919e11b + Eel Pool marker fix; merged into this branch, base not reset)
+Reviewed by DES. Browser journey 98/98 (DES run): habitat entry banner and top label use plain names ("Dense Forest", "River and Lake"); Investigate and Talk prompts use plain names; gold "!" markers over available Tamers; pulsing ring at the Tamer Center door and at both discovery points. **Eel Pool marker: visible and not obscured** (ring around the whole pool, dark underlay; checked by object state and `e2e/out/22_poi_ph_01_near.png`). Collision: ART changed art props only; server collision data is untouched (layout, placement, 152 unit, 3x42 integration, CSP 5/5 pass).
+**Naming finding (open, text decision):** only the overworld drops `PH_`. Battle, Collection, Formation, Tamer Center, dialogue and starter screens still show "PH_Sprigdeer", "PH_Cave Prospector". Consistent policy needed (one switch in `nameOf` would change all screens and the tests that assert PH_ names). Not changed without a decision.
 
 ## Content counts against GDD §2.2
 | Item | VS-1 target | In data | Status |
