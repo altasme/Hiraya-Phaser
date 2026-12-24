@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T03:03:39.761Z",
+ "at": "2026-12-24T03:24:39.390Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -62,9 +62,19 @@
    "detail": ""
   },
   {
+   "name": "a fixture Beast with HP above its maximum is labelled TEST DATA in Collection",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "the party of three is saved by the server",
    "ok": true,
    "detail": ""
+  },
+  {
+   "name": "scenery covering the Tamer fades (never opaque over the Tamer), checked at 8 forest tiles",
+   "ok": true,
+   "detail": "5 tiles had scenery in front; most opaque covering alpha 0.30"
   },
   {
    "name": "walking in the forest triggers a server-rolled encounter (encounter_start, source habitat)",
@@ -97,12 +107,27 @@
    "detail": ""
   },
   {
+   "name": "live dock: every card text is inside its card and no card overlaps an action button",
+   "ok": true,
+   "detail": "2 cards, 4 buttons"
+  },
+  {
+   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "the battle ended and the result screen opened",
    "ok": true,
    "detail": ""
   },
   {
    "name": "result screen states the server's outcome (captured) and its rewards",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "settlement: every player Beast's stored HP equals its HP at the end of the battle; EXP recipients gained progress",
    "ok": true,
    "detail": ""
   },
@@ -154,7 +179,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/96374c6e-8f02-439f-a037-e6db80ec9c25/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -191,18 +216,23 @@
   "200 GET /wallet",
   "200 GET /recovery",
   "200 GET /beasts",
-  "200 GET /formation",
   "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/96374c6e-8f02-439f-a037-e6db80ec9c25/demo-tame",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",

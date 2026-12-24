@@ -142,17 +142,36 @@ export class WorldScene extends Phaser.Scene {
     return this.add.image(BASE_TOPLEFT.x + ox * K, BASE_TOPLEFT.y + oy * K, tex).setOrigin(0).setDisplaySize(src.width * K, src.height * K).setDepth(depth);
   }
 
+  /** Sorted scenery that can stand in front of the Tamer (tree canopies, building roofs): faded while it covers the Tamer or the next tile, so the player and the path stay visible. Art is not changed. */
+  private canopy: Phaser.GameObjects.Image[] = [];
+  /** Test hook: how many sorted images cover the Tamer or the next tile right now, and the highest alpha among them (must be low). */
+  canopyState(): { covering: number; maxAlphaCovering: number } {
+    const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T; const r = new Phaser.Geom.Rectangle(px - T * 1.1, py - T * 1.9, T * 2.2, T * 2.6);
+    const cov = this.canopy.filter(im => im.depth > py && im.visible && Phaser.Geom.Intersects.RectangleToRectangle(r, im.getBounds()));
+    return { covering: cov.length, maxAlphaCovering: cov.length ? Math.max(...cov.map(i => i.alpha)) : 0 };
+  }
+  private fadeCanopies(px: number, py: number): void {
+    const r = new Phaser.Geom.Rectangle(px - T * 1.1, py - T * 1.9, T * 2.2, T * 2.6);
+    for (const im of this.canopy) {
+      const covers = im.depth > py && im.visible && Phaser.Geom.Intersects.RectangleToRectangle(r, im.getBounds());
+      const target = covers ? 0.3 : 1; if (Math.abs(im.alpha - target) > 0.01) im.setAlpha(im.alpha + (target - im.alpha) * 0.25); else im.setAlpha(target);
+    }
+  }
+
   private buildSorted(ov: TownOverrides, gateOpen: boolean): void {
+    this.canopy = [];
     const hidden = new Set(ov.hidden_props);
     const frames = this.art.props_atlas.frames as Record<string, PropFrame>;
     this.art.props.forEach((p, i) => {
       if (hidden.has(i)) return;
       const f = frames[p.id]; if (!f) return;
-      this.add.image(p.x, p.y, 'props', p.id).setOrigin(f.anchor[0] / f.w, f.anchor[1] / f.h).setDepth(p.layer === 'decal' ? 3.5 : p.y);
+      const pim = this.add.image(p.x, p.y, 'props', p.id).setOrigin(f.anchor[0] / f.w, f.anchor[1] / f.h).setDepth(p.layer === 'decal' ? 3.5 : p.y);
+      if (p.layer !== 'decal') this.canopy.push(pim);
     });
     for (const l of this.art.landmarks) {
       if (l.id === 'tamer_center') continue;                       // replaced by the painted Town v2 building
       const im = this.add.image(l.x, l.y, 'lm_' + l.id).setOrigin(0).setDisplaySize(l.w, l.h).setDepth(l.layer === 'decal' ? 3.5 : (l.sort_y ?? l.y + l.h));
+      if (l.layer !== 'decal' && !l.id.startsWith('cave_gate')) this.canopy.push(im);
       if (l.id === 'cave_gate_closed') { this.gateClosed.push(im); im.setVisible(!gateOpen); }
       if (l.id === 'cave_gate_open') { this.gateOpenImgs.push(im); im.setVisible(gateOpen); }
     }
@@ -378,5 +397,6 @@ export class WorldScene extends Phaser.Scene {
     const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
+    this.fadeCanopies(px, py);
   }
 }
