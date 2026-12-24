@@ -4,8 +4,8 @@ import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types
 import { Tamer, FRAME, type Dir } from '../world/tamer';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
-import { nearTamerCenter } from '../world/tamercenter';
-import { nameOf } from '../data/names';
+import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
+import { nameOf, plainName } from '../data/names';
 import { str } from '../data/gamedata';
 import { inferProgress, objectiveKey } from '../world/objective';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
@@ -41,6 +41,9 @@ export class WorldScene extends Phaser.Scene {
   private status!: Phaser.GameObjects.Text;
   private objectiveT!: Phaser.GameObjects.Text;
   private habitatT!: Phaser.GameObjects.Text;
+  private habBanner!: Phaser.GameObjects.Text;
+  private lastHab: string | null | undefined;
+  private marks = new Map<string, Phaser.GameObjects.GameObject>();
   private nearbyBox?: Phaser.GameObjects.Container;
   private nearbyKey = '';
   private menuBtn?: Phaser.GameObjects.Container;
@@ -58,7 +61,7 @@ export class WorldScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search);
     const ctl = services.ctl;
     const hideHud = q.get('hud') === '0';
-    this.panelOpen = false;
+    this.panelOpen = false; this.marks.clear(); this.markers = []; this.lastHab = undefined;   // the scene object is reused: forget markers of the previous run
 
     this.addFrames();
     this.buildGround(mw, mh);
@@ -224,7 +227,8 @@ export class WorldScene extends Phaser.Scene {
     this.habitatT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#e8f3c8', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0);   // which habitat the Tamer stands in (wild encounters depend on it)
     const k = uiScale(this);
     this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), 'secondary').setName('menu');
-    this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.menuBtn]);
+    this.habBanner = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0);
+    this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.habBanner, this.menuBtn]);
     if (hide) this.hudRoot.setVisible(false);
     this.fixHud();
   }
@@ -370,7 +374,9 @@ export class WorldScene extends Phaser.Scene {
     const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });
     this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
     this.syncGate();
-    const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? nameOf(hab) : '').setVisible(!!hab);
+    const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? plainName(nameOf(hab)) : '').setVisible(!!hab);
+    if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); }
+    this.syncMarks();
     const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked]);
     if (sig === this.nearbyKey) return; this.nearbyKey = sig; this.layoutHud();
   }
@@ -383,17 +389,49 @@ export class WorldScene extends Phaser.Scene {
     this.status?.setPosition(14 * k, 10 * k).setFontSize(Math.round(16 * k));
     this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
     this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
+    this.habBanner?.setPosition(width / 2, height * 0.17).setFontSize(Math.round(34 * k));
     this.menuBtn?.setPosition(width - 70 * k, 34 * k);
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
     const n = ctl.nearby(); let y = height - 44 * k; const x = width / 2;
     const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, Math.min(420 * k, width * 0.6), 44 * k, fn, 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
-    for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${nameOf(o.id)}: defeated` : `Talk: ${nameOf(o.id)}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
-    for (const o of n.pois) add(`Investigate: ${nameOf(o.id)}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
+    for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${plainName(nameOf(o.id))}: defeated` : `Talk: ${plainName(nameOf(o.id))}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
+    for (const o of n.pois) add(`Investigate: ${plainName(nameOf(o.id))}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
     if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => this.openUi('tamercenter'));
     if (this.waiting) add('Resume the waiting encounter', 'resume-encounter', true, () => { ctl.locked = true; this.waiting = false; services.rt.resume('resume'); });
     this.fixHud();
+  }
+
+  /** Brief, large habitat name when the Tamer walks into a new habitat (wild encounters depend on it). */
+  private announceHabitat(name: string): void {
+    this.tweens.killTweensOf(this.habBanner);
+    this.habBanner.setText(name).setAlpha(0).setScale(0.94);
+    this.tweens.add({ targets: this.habBanner, alpha: 1, scale: 1, duration: 260, ease: 'Sine.easeOut', yoyo: false, onComplete: () => { this.tweens.add({ targets: this.habBanner, alpha: 0, delay: 1500, duration: 600 }); } });
+  }
+
+  /** Gold "!" over every Tamer who can be talked to, and a pulsing ground ring at every available discovery point and at the Tamer Center door. Procedural shapes only, no new art. */
+  private syncMarks(): void {
+    const ctl = services.ctl; const want = new Set<string>(['tc']);
+    for (const n of ctl.npcs) if (n.available) want.add('npc:' + n.id);
+    for (const p of ctl.pois) if (p.available) want.add('poi:' + p.id);
+    for (const [k, o] of [...this.marks]) if (!want.has(k)) { o.destroy(); this.marks.delete(k); this.markers = this.markers.filter(m => m.active); }
+    // Pulsing gold ring with a dark underlay so it reads on any ground. A discovery point drawn as a big landmark (Eel Pool) is ringed around the whole landmark, not the single tile hidden inside it.
+    const ring = (tx: number, ty: number, lm?: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.GameObject => {
+      const cx = lm ? lm.x + lm.w / 2 : tx * T + T / 2, cy = lm ? lm.y + lm.h / 2 : ty * T + T * 0.62, w = lm ? lm.w + 28 : T * 0.95, h = lm ? lm.h + 22 : T * 0.42;
+      const under = this.add.ellipse(0, 0, w, h).setStrokeStyle(9, 0x1a1208, 0.6), gold = this.add.ellipse(0, 0, w, h, 0xf4d36b, 0.1).setStrokeStyle(4, 0xf4d36b, 1);
+      const c = this.add.container(cx, cy, [under, gold]).setDepth(lm ? lm.y + lm.h + 4 : ty * T + 2);
+      this.tweens.add({ targets: c, alpha: { from: 0.55, to: 1 }, scaleX: { from: 0.97, to: 1.05 }, scaleY: { from: 0.97, to: 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); return c;
+    };
+    for (const k of want) {
+      if (this.marks.has(k)) continue;
+      if (k === 'tc') { this.marks.set(k, ring(TAMER_CENTER_ENTRANCE.x, TAMER_CENTER_ENTRANCE.y)); continue; }
+      if (k.startsWith('poi:')) { const p = ctl.pois.find(o => 'poi:' + o.id === k)!; const lm = p.id === 'poi_ph_01' ? this.art.landmarks.find((l: { id: string }) => l.id === 'eel_pool') : undefined; this.marks.set(k, ring(p.x, p.y, lm)); continue; }
+      const n = ctl.npcs.find(o => 'npc:' + o.id === k)!;
+      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95, '!', { fontFamily: 'Georgia, serif', fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
+      this.tweens.add({ targets: t, y: t.y - 9, duration: 640, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.marks.set(k, t); this.markers.push(t);
+    }
   }
 
   interactFirst(): void {
