@@ -17,4 +17,6 @@ Unit 152/152 (new: 6 alignment tests, 8 reachability tests). DES e2e: journey 89
 - Cave and river have no dedicated battle backdrops (deferred, no art).
 - The SE sand dead end remains (DES collision map).
 - Software-rendered captures only: no performance claim; no real device test.
-- The Eel Pool ring sits on the pool tile and is partly hidden by the pool art.
+
+## Update: Eel Pool marker (Director's decision after 919e11b)
+The ring was drawn on the single POI tile inside the pool art. It now surrounds the whole pool landmark, with a dark underlay so it reads on any ground (`captures/vs1_world/eel_pool_ring_fixed.jpg`, phone `phone_eel_pool_ring_fixed.jpg`). Other discovery points keep the tile ring. Checks: unit 152/152, journey 89/89, layout pass.

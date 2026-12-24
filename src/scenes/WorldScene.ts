@@ -416,14 +416,17 @@ export class WorldScene extends Phaser.Scene {
     for (const n of ctl.npcs) if (n.available) want.add('npc:' + n.id);
     for (const p of ctl.pois) if (p.available) want.add('poi:' + p.id);
     for (const [k, o] of [...this.marks]) if (!want.has(k)) { o.destroy(); this.marks.delete(k); this.markers = this.markers.filter(m => m.active); }
-    const ring = (tx: number, ty: number): Phaser.GameObjects.GameObject => {
-      const e = this.add.ellipse(tx * T + T / 2, ty * T + T * 0.62, T * 0.95, T * 0.42, 0xf4d36b, 0.14).setStrokeStyle(3, 0xf4d36b, 0.95).setDepth(ty * T + 2);
-      this.tweens.add({ targets: e, alpha: { from: 0.45, to: 1 }, scaleX: { from: 0.9, to: 1.12 }, scaleY: { from: 0.9, to: 1.12 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); return e;
+    // Pulsing gold ring with a dark underlay so it reads on any ground. A discovery point drawn as a big landmark (Eel Pool) is ringed around the whole landmark, not the single tile hidden inside it.
+    const ring = (tx: number, ty: number, lm?: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.GameObject => {
+      const cx = lm ? lm.x + lm.w / 2 : tx * T + T / 2, cy = lm ? lm.y + lm.h / 2 : ty * T + T * 0.62, w = lm ? lm.w + 28 : T * 0.95, h = lm ? lm.h + 22 : T * 0.42;
+      const under = this.add.ellipse(0, 0, w, h).setStrokeStyle(9, 0x1a1208, 0.6), gold = this.add.ellipse(0, 0, w, h, 0xf4d36b, 0.1).setStrokeStyle(4, 0xf4d36b, 1);
+      const c = this.add.container(cx, cy, [under, gold]).setDepth(lm ? lm.y + lm.h + 4 : ty * T + 2);
+      this.tweens.add({ targets: c, alpha: { from: 0.55, to: 1 }, scaleX: { from: 0.97, to: 1.05 }, scaleY: { from: 0.97, to: 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); return c;
     };
     for (const k of want) {
       if (this.marks.has(k)) continue;
       if (k === 'tc') { this.marks.set(k, ring(TAMER_CENTER_ENTRANCE.x, TAMER_CENTER_ENTRANCE.y)); continue; }
-      if (k.startsWith('poi:')) { const p = ctl.pois.find(o => 'poi:' + o.id === k)!; this.marks.set(k, ring(p.x, p.y)); continue; }
+      if (k.startsWith('poi:')) { const p = ctl.pois.find(o => 'poi:' + o.id === k)!; const lm = p.id === 'poi_ph_01' ? this.art.landmarks.find((l: { id: string }) => l.id === 'eel_pool') : undefined; this.marks.set(k, ring(p.x, p.y, lm)); continue; }
       const n = ctl.npcs.find(o => 'npc:' + o.id === k)!;
       const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95, '!', { fontFamily: 'Georgia, serif', fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
       this.tweens.add({ targets: t, y: t.y - 9, duration: 640, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
