@@ -161,6 +161,20 @@ try {
   await click("continue"); await until(() => frames.slice(nb).some((m) => m.type === "world_state")); await sleep(500);
   step("the Scout is now marked defeated by the server", (() => { const w2 = [...frames].reverse().find((m) => m.type === "world_state"); const s = w2?.npcs.find((n) => n.id === "npc_ph_01"); return !!s && !s.available; })());
 
+  // ---- Gate Warden: dialogue -> fight -> win -> the server opens the cave gate and the world shows it open --------------------------------------------------------------------
+  stack.sql(`UPDATE tamers SET pos_x = 47, pos_y = 27 WHERE account_id = '${accountId}'`); await healAll(); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w"));
+  step("next to the Gate Warden the world offers the Talk button", await until(() => has("npc-npc_ph_04"))); await shot("10b_warden_nearby");
+  await click("npc-npc_ph_04"); step("the Warden's dialogue shows the Warden's name", await until(async () => (await has("dialogue-battle")) && (await uiTexts()).some((t) => t.includes("Gate Warden")))); await shot("11b_warden_dialogue");
+  { const nw = frames.length; await click("dialogue-battle"); step("the server opens the Warden encounter (source npc)", await until(() => frames.slice(nw).some((m) => m.type === "encounter_start" && m.source === "npc")));
+    await until(() => has("fight")); await click("fight"); await until(() => has("action-basic") || has("action-defend")); const nb2 = frames.length;
+  guard = 0; while (guard++ < 250 && !(await has("continue"))) { if (await targetFirst()) { await sleep(100); continue; } const cn = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const o = b.children.list.flatMap((x) => x.list ?? [x]).find((x) => x.name?.startsWith("card-")); return o?.name ?? null; }); if (cn) { const p = await where(cn); if (p) { await page.mouse.click(p.x, p.y); await sleep(150); continue; } } if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; } await sleep(200); }
+    step("the Warden battle ends with the server's result on screen", await has("continue") && frames.slice(nb2).some((m) => m.type === "battle_events" && m.view.status === "ended")); await shot("12b_warden_result");
+    const wres = [...frames].reverse().find((m) => m.type === "battle_events" && m.view.status === "ended")?.view.result?.outcome;
+    await click("continue"); await until(() => frames.slice(nb2).some((m) => m.type === "world_state")); await sleep(600);
+    const ww = [...frames].reverse().find((m) => m.type === "world_state");
+    step(`the Warden is marked defeated by the server (outcome ${wres}) and the world snapshot opens the cave gate`, wres === "victory" && !!ww && !ww.npcs.find((n) => n.id === "npc_ph_04")?.available && stack.sql(`SELECT count(*) FROM world_flags WHERE account_id = '${accountId}' AND key = 'flag_ph_warden_defeated'`) === "1", JSON.stringify(ww?.gates ?? ww?.gate ?? null).slice(0, 120));
+    step("the client draws the cave gate open", (await page.evaluate(() => window.__hiraya.screen().gateOpenShown)) === true); await shot("13b_gate_open"); }
+
   // ---- capture and taming through the screens ----------------------------------------------------------------------------------------------------------------------------
   let caught = false;
   for (let round = 0; round < 12 && !caught; round++) {

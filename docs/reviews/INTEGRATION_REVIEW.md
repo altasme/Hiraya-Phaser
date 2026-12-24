@@ -8,7 +8,7 @@ Repository https://github.com/altasme/hiraya-phaser · branch `des/integration-o
 | Production build + `npm run gate` | pass; dist has no `assets/beasts*`, no sample route/data, no demo-tame | **DES**; also ENG (scratch worktree at ece78da) |
 | Unit tests | 137 pass (no `dist/` needed: `production_build.test.ts` builds its own production bundle) | **DES**; ENG 138 at ece78da |
 | Real-server integration | 42 pass, 3 of 3 runs | **DES**; ENG 42/42 |
-| Browser journey (real server, headless Chromium, TEST-TOOLS build in `dist-e2e/`) | 44/44 steps | **DES only** |
+| Browser journey (real server, headless Chromium, TEST-TOOLS build in `dist-e2e/`) | 50/50 steps (adds the Gate Warden fight and the cave gate opening) | **DES only** |
 | Formation button overlap at 1280x720, 1024x600, 844x390, 932x430, 720x1280 | pass; the same check FAILS without the fix (remove overlaps cancel at 4 sizes) | **DES** |
 | Card dock layout, 8 sizes | pass | **DES** |
 | Placement: 8 species x front/mid/back x 4 sizes, backdrop beneath the dock | pass | **DES** (ART reports its own 118 unit tests, not re-run by DES) |
@@ -27,4 +27,4 @@ Repository https://github.com/altasme/hiraya-phaser · branch `des/integration-o
 - Open, not DES: ENG's security items (refresh token in localStorage, CSP in index.html, guest default, S-1 RNG leak), Redmi 14C, human playtest.
 
 ## Remaining gameplay/UI blockers
-See docs/VS1_INVENTORY.md: browser coverage is missing for Tamer creation/starter choice, river/cave habitats, Warden fight and gate opening, Eel Pool, defeat screen, Tamer Center actions, Tame purchase and harvest. They are server-verified, not client-verified. No Beast art is approved.
+See docs/VS1_INVENTORY.md: browser coverage is missing for Tamer creation/starter choice, river/cave habitats, entering the cave, Eel Pool, defeat screen, Tamer Center actions, Tame purchase and harvest. They are server-verified, not client-verified. No Beast art is approved.

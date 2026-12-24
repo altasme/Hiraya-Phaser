@@ -11,7 +11,7 @@ Proof levels: S = real-server integration test (DES-run), B = browser journey in
 | Beast species | 8 | 01 Sprigdeer (flora), 02 Mudhorn (terra), 03 Hoodfang (venom), 04 Sailback (aqua), 05 Sparkeel (volt), 06 Scalewall (mecha), 07 Glimmerbat (arcane, cave only), 08 Stinkbloom (flora) | data **DONE**; all 8 draw as neutral placeholders in battle and in every UI list (L, B); **no approved art** (INCOMPLETE, Director decision). Glimmerbat has never been fought through the client |
 | Ability cards | ~24 | 25 | data present; unlock by level and equip rules **S**; the live card dock shows the server's list (B). Per-card effects are server rules; DES did not re-test each card in the client: **BUILT-UNVERIFIED** |
 | Statuses | n/a | burn, empower, guard, poison, slow, stun | stun-lock behaviour observed in S (stalemate analysis); others BUILT-UNVERIFIED in the client |
-| NPC Tamers | 3-4 incl. 1 regional challenger | Trail Scout (28,51), River Angler (68,55), Cave Prospector (52,30), Gate Warden (47,26) | all four answer interact correctly (S); **Scout fight DONE-VERIFIED in the browser (B)**; Warden fight + gate opening **S only**; Angler and Prospector never fought through the client |
+| NPC Tamers | 3-4 incl. 1 regional challenger | Trail Scout (28,51), River Angler (68,55), Cave Prospector (52,30), Gate Warden (47,26) | all four answer interact correctly (S); **Scout fight and Warden fight DONE-VERIFIED in the browser (B, 50/50 journey)**: the Warden win sets the server flag, the world snapshot shows the Warden done and the client draws the cave gate open; Angler and Prospector never fought through the client |
 | Discovery locations | 2 | Eel Pool (86,40), Glimmer Hollow (48,3) | Eel Pool wild fight **S**; Glimmer Hollow only "locked until Warden" refusal tested (S). First-visit BC bonus has **no amount, not implemented**. Positions are ENG PLACEHOLDERS |
 | Tamer Center | 1 | recovery (120 s rest), healing potion 30%/500 BC | server rules **S**; the screen shows server times, Beasts, inventory (B); healing from the UI not clicked in B |
 
@@ -34,6 +34,10 @@ Cave gate closed until the Warden is defeated (S: refused before, open after). S
 ## Gaps that stop a handed-over playtest (ordered)
 1. No approved Beast art (every Beast is a grey placeholder).
 2. Region layout and POI positions are ENG placeholders (DES to author the real layout).
-3. Browser coverage missing for: Tamer creation and starter choice, river/lake and cave habitats, Warden fight and gate opening, Eel Pool, defeat screen, Tamer Center actions, Tame purchase, harvest. All of these work at server level.
+3. Browser coverage missing for: Tamer creation and starter choice, river/lake and cave habitats, walking through the opened gate into the cave and Glimmer Hollow, Eel Pool, defeat screen, Tamer Center actions, Tame purchase, harvest. All of these work at server level.
 4. First-visit BC discovery bonus: no amount decided (Director/DES decision).
 5. Human desktop playtest and Redmi 14C validation (cannot be done in this container).
+
+## Issues found while validating (reproduce with `node e2e/journey.mjs`, screenshots in `e2e/out/`)
+- **ISSUE-1 (UX, open):** after the Warden is beaten and the cave gate is open, the objective line still reads "Head to the forest north-west of town. Wild Beasts live there." (see `e2e/out/13b_gate_open.png`). The objective text does not follow progression. Owner DES.
+- **ISSUE-2 (UX, open):** the defeated Warden still shows the "Talk: PH_Gate Warden" prompt in the same screenshot. Owner DES; check what the server answers (`done`) and what the dialogue says.

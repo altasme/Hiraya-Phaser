@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T09:41:23.120Z",
+ "at": "2026-12-24T09:50:54.477Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -117,7 +117,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (9 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -177,6 +177,36 @@
    "detail": ""
   },
   {
+   "name": "next to the Gate Warden the world offers the Talk button",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Warden's dialogue shows the Warden's name",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the server opens the Warden encounter (source npc)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Warden battle ends with the server's result on screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Warden is marked defeated by the server (outcome victory) and the world snapshot opens the cave gate",
+   "ok": true,
+   "detail": "null"
+  },
+  {
+   "name": "the client draws the cave gate open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "a capsule capture happened (server outcome captured) and the Beast is stored untamed",
    "ok": true,
    "detail": ""
@@ -189,7 +219,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/ea2a1165-92f6-403b-b08f-2c481262c13d/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/0819b170-5406-4209-bcb1-898595ebf8f2/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -247,7 +277,11 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/ea2a1165-92f6-403b-b08f-2c481262c13d/demo-tame",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 POST /beasts/0819b170-5406-4209-bcb1-898595ebf8f2/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",
