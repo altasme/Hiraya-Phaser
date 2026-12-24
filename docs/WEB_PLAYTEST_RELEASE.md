@@ -9,7 +9,7 @@ Status: **PREPARED, NOT DEPLOYED.** No HTTPS staging URL exists yet because no h
 | Candidate branch | `des/integration-on-main` |
 | Commit fully verified from a clean clone | `4a8aca5fb7f9b4d21373ee1d034d7f49c60a6d54` (GitHub CI run 51602577884: success) |
 | Branch tip when this was written | `60f9329` (docs-only audit commit from DES, CI run 51619974468 was still in progress); ENG repeats the clean-clone run on the FINAL tip before hand-off |
-| Backend repo / pin | https://github.com/altasme/Hiraya-Wildlands branch `eng/security-s1-s2`, commit `7ddeb1663f85f7aa8004f6a9cc2b5bda2d530bdb` (S-1 and S-2 included; not merged into backend `main`; keep the branch while the pin points at it) |
+| Backend repo / pin | https://github.com/altasme/Hiraya-Wildlands branch `eng/security-s1-s2`, commit `6ad1fc15bdcc897ebec4544ef2543541baff0563` (branch `eng/security-s1-s2-sand` = S-1, S-2 plus DES data commit 2e3a2de "SE beach joins hab_river_lake"; not merged into backend `main`; keep both backend branches while the pin points at them). Earlier pin 7ddeb16 = S-1/S-2 only |
 | Clean-clone results on 4a8aca5 | npm ci, backend ci, no data drift, typecheck, build, unit 155/155, production audit clean, release gate pass, integration 44/44, browser journey 129/129, CSP 5/5, release package (tarballSha256 `eab87e3d66cc756c7fd92bebf75275174572504f4c72ff263502bce2af0ac345`), playtest-variant build: all exit 0 |
 | Reproducibility | two consecutive builds of the same commit give identical file-tree hashes (checked on be56189: production `aea5c15c22514dcf`, playtest `4bbdf74eebee6701`) |
 | Build timestamp | each `RELEASE.json` from `node tools/package_release.ts release` carries commit, tarball hash and manifest hash; archive it with the tarball |
