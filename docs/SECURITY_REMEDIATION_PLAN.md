@@ -20,7 +20,7 @@
 ### 2. CSP
 - Deploy: production is served ONLY through `tools/serve.ts` or `deploy/nginx.conf` (both send the CSP). Add a release check that fetches the served `index.html` and fails if `Content-Security-Policy` is absent.
 - App: add the same policy as a `<meta http-equiv>` fallback in the production `index.html` (without `frame-ancestors`, which meta ignores).
-- Verify the policy against the integrated app: run the browser journey through `tools/serve.ts` (not `vite preview`) and fail on any CSP violation or console error. Today's policy keeps `style-src 'unsafe-inline'` (Phaser/DOM styles); removing it needs a nonce/hash plan and is a separate task. ENG will run this journey-through-serve check before asking for merge (see TESTING).
+- Verify the policy against the integrated app: run the browser journey through `tools/serve.ts` (not `vite preview`) and fail on any CSP violation or console error. Today's policy keeps `style-src 'unsafe-inline'` (Phaser/DOM styles); removing it needs a nonce/hash plan and is a separate task. `e2e/csp_check.mjs` (added, also in CI) serves the production build through `tools/serve.ts` and passes for guest entry + world load (0 CSP violations, 0 console errors) on the integrated app; it does NOT cover battle/panels, and it does not put a CSP into `index.html` itself, so item 2 stays open.
 - Acceptance: header present on `/`, `/app/*.js`; zero CSP violations in the 41-step journey.
 
 ### 3. Guest entry (server + client)

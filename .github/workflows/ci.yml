@@ -36,6 +36,8 @@ jobs:
       - run: npm run test:integration
       - name: Browser journey (production build, Chromium, real server stack)
         run: node e2e/journey.mjs --out e2e/out
+      - name: Production build served with the CSP (entry + world only; fails on any CSP violation or console error)
+        run: npm run build && node e2e/csp_check.mjs
       - run: node tools/package_release.ts release
       - uses: actions/upload-artifact@v4
         with: { name: release, path: release/ }

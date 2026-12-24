@@ -15,7 +15,8 @@
     "e2e": "node e2e/journey.mjs",
     "serve": "node tools/serve.ts",
     "backend:fetch": "node tools/fetch_backend.ts",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "e2e:csp": "node e2e/csp_check.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
