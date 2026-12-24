@@ -9,7 +9,7 @@ import pg from "pg";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const BACKEND = join(root, ".backend");
 export interface Stack { api: string; ws: string; dbUrl: string; stop(): Promise<void> }
-export interface StackOptions { demoTaming?: boolean; apiPort?: number; logDir?: string; env?: "demo" | "test"; /** TEST ONLY: the sandbox payment provider (fake, local). Never set outside throwaway test databases. */ sandboxPayments?: boolean }
+export interface StackOptions { demoTaming?: boolean; /** Guest registration (backend switch S-2): on by default here because this stack is a throwaway test environment. */ guestRegistration?: boolean; apiPort?: number; logDir?: string; env?: "demo" | "test"; /** TEST ONLY: the sandbox payment provider (fake, local). Never set outside throwaway test databases. */ sandboxPayments?: boolean }
 
 async function waitHealthy(url: string, ms = 60000): Promise<void> {
   const end = Date.now() + ms;
@@ -25,7 +25,7 @@ export async function startStack(o: StackOptions = {}): Promise<Stack> {
   const c = new pg.Client({ connectionString: admin }); await c.connect(); await c.query(`CREATE DATABASE ${dbName}`); await c.end();
   const u = new URL(admin); u.pathname = `/${dbName}`; const dbUrl = u.toString();
   const apiPort = o.apiPort ?? 20000 + Math.floor(Math.random() * 20000), wsPort = apiPort + 1;
-  const env = { ...process.env, DATABASE_URL: dbUrl, ACCESS_TOKEN_SECRET: "phaser-test-secret-phaser-test-secret-00", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", HIRAYA_ENV: o.env ?? "demo", NODE_ENV: o.env ?? "demo", DEMO_TAMING: o.demoTaming === false ? "0" : "1", ...(o.sandboxPayments ? { SANDBOX_PAYMENTS: "1" } : {}) };
+  const env = { ...process.env, DATABASE_URL: dbUrl, ACCESS_TOKEN_SECRET: "phaser-test-secret-phaser-test-secret-00", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", HIRAYA_ENV: o.env ?? "demo", NODE_ENV: o.env ?? "demo", DEMO_TAMING: o.demoTaming === false ? "0" : "1", GUEST_REGISTRATION: o.guestRegistration === false ? "0" : "1", ...(o.sandboxPayments ? { SANDBOX_PAYMENTS: "1" } : {}) };
   const run = (script: string, port: number, tag: string): ChildProcess => {
     const p = spawn(process.execPath, [join(BACKEND, script)], { cwd: BACKEND, env: { ...env, PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
     if (o.logDir) { const s = createWriteStream(join(o.logDir, `${tag}.log`)); p.stdout!.pipe(s); p.stderr!.pipe(s); } else { p.stdout!.resume(); p.stderr!.resume(); }

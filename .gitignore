@@ -5,6 +5,7 @@ dist
 shots
 e2e/.tmp
 .backend
+dist-playtest
 release
 .env
 test-results

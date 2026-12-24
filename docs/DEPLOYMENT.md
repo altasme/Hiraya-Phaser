@@ -35,7 +35,7 @@ Default: same origin (`/api`, `/ws`). To point at other hosts before the bundle 
 6. Rollback: redeploy the previous tarball (hashes in `SHA256SUMS`); the server contract is pinned, so a client rollback never needs a data migration.
 
 ## CI/CD
-`.github/workflows/ci.yml` (typecheck, unit, build, audit, integration, E2E, release artifact). **It has not been executed on GitHub yet**; it needs one secret, `BACKEND_TOKEN` (read-only access to the Hiraya Wildlands repository). There is deliberately no auto-deploy job: deployment target = director decision.
+`.github/workflows/ci.yml` (typecheck, unit, build, audit, integration, E2E, release artifact). **It runs on every push** (Actions tab); it needs one secret, `BACKEND_TOKEN` (read-only access to the Hiraya Wildlands repository). There is deliberately no auto-deploy job: deployment target = director decision.
 
 ## Diagnostics
 `GET /healthz` (reference server); backend `/health` on both services; client log ring buffer `window.__hirayaLog()` (copy into bug reports); the "Reconnecting…" banner shows realtime state.

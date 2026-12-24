@@ -3,6 +3,7 @@ import { BootScene } from './scenes/BootScene';
 import { WorldScene } from './scenes/WorldScene';
 import { BattleScene } from './battle/BattleScene';
 import { UIScene } from './ui/UIScene';
+import { showTestBuildLabel } from './build_label';
 
 // One Phaser application: ART's scenes (Boot, World, Battle, UI) driven by DES's live gameplay layer (src/services.ts, src/world, src/battle/live.ts).
 const game = new Phaser.Game({
@@ -15,6 +16,8 @@ const game = new Phaser.Game({
   dom: { createContainer: true },
   scene: [BootScene, WorldScene, BattleScene, UIScene],
 });
+
+showTestBuildLabel();   // only in the labelled VS-1 test build (VITE_TEST_TOOLS=1); compiled out of the production build
 
 // Test hook (read-only handle for browser automation).
 (window as unknown as { __game: Phaser.Game }).__game = game;
