@@ -1,0 +1,11 @@
+{
+  "id": "card_static_bite",
+  "name": "PH_Static Bite",
+  "category": "elemental",
+  "cost": 1,
+  "element": "elem_volt",
+  "target": "priority",
+  "power": 9,
+  "description": "Volt bite.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_05, unlock L1. Concept card; numbers tunable in DES-007."
+}

@@ -1,0 +1,48 @@
+{
+  "id": "beast_ph_06",
+  "name": "PH_Scalewall",
+  "element": "elem_mecha",
+  "rarity": "rare",
+  "habitats": [
+    "hab_cave"
+  ],
+  "base": {
+    "hp": 52,
+    "atk": 8,
+    "def": 15,
+    "spd": 6
+  },
+  "growth_tenths": {
+    "hp": 16,
+    "atk": 5,
+    "def": 12,
+    "spd": 4
+  },
+  "max_ap": 6,
+  "exp_yield": 180,
+  "starter": false,
+  "size_class": "M",
+  "cards": [
+    {
+      "id": "card_plate_bash",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_iron_guard",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_echo_plate",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 30
+  },
+  "art": {
+    "rig": "beast_ph_06__rig",
+    "portrait": "beast_ph_06__portrait",
+    "card": "beast_ph_06__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011). Stats from documentation/design/progression.md; tuned with the DES prototype sim (documentation/design/balance/), not yet with tools/balance_sim."
+}

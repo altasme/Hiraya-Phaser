@@ -1,0 +1,14 @@
+import Phaser from 'phaser';
+import { BootScene } from './scenes/BootScene';
+import { WorldScene } from './scenes/WorldScene';
+
+// ART (H-ART-P01): presentation shell. Scenes are registered here; game rules and server state belong to ENG/DES interfaces.
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  backgroundColor: '#0b1410',
+  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+  render: { antialias: true, roundPixels: false, powerPreference: 'high-performance' },
+  input: { activePointers: 3 },
+  scene: [BootScene, WorldScene],
+});

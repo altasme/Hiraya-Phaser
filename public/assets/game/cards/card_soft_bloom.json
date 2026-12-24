@@ -1,0 +1,17 @@
+{
+  "id": "card_soft_bloom",
+  "name": "PH_Soft Bloom",
+  "category": "support",
+  "cost": 1,
+  "element": "elem_flora",
+  "target": "ally",
+  "power": 0,
+  "description": "Small heal on one ally.",
+  "effects": [
+    {
+      "type": "heal",
+      "heal_percent": 10
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_01, unlock L12. Concept card; numbers tunable in DES-007."
+}

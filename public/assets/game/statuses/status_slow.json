@@ -1,0 +1,9 @@
+{
+  "id": "status_slow",
+  "name": "PH_Slow",
+  "kind": "speed",
+  "percent": 70,
+  "duration_turns": 2,
+  "description": "Effective SPD x70/100 from the next round, 2 turns.",
+  "comment": "PROPOSED (D-09, GDD \u00a78.9). Values from GDD \u00a78.9; tunable."
+}

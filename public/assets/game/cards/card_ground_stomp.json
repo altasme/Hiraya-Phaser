@@ -1,0 +1,12 @@
+{
+  "id": "card_ground_stomp",
+  "name": "PH_Ground Stomp",
+  "category": "elemental",
+  "cost": 3,
+  "element": "elem_terra",
+  "target": "all_enemies",
+  "power": 10,
+  "cooldown": 1,
+  "description": "Terra stomp on every enemy.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_02, unlock L12. Concept card; numbers tunable in DES-007."
+}

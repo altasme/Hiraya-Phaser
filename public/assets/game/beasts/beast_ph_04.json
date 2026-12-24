@@ -1,0 +1,48 @@
+{
+  "id": "beast_ph_04",
+  "name": "PH_Sailback",
+  "element": "elem_aqua",
+  "rarity": "common",
+  "habitats": [
+    "hab_river_lake"
+  ],
+  "base": {
+    "hp": 40,
+    "atk": 10,
+    "def": 8,
+    "spd": 12
+  },
+  "growth_tenths": {
+    "hp": 12,
+    "atk": 7,
+    "def": 6,
+    "spd": 8
+  },
+  "max_ap": 6,
+  "exp_yield": 100,
+  "starter": false,
+  "size_class": "S",
+  "cards": [
+    {
+      "id": "card_tail_lash",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_splash_dash",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_murk_spray",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 45
+  },
+  "art": {
+    "rig": "beast_ph_04__rig",
+    "portrait": "beast_ph_04__portrait",
+    "card": "beast_ph_04__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011). Stats from documentation/design/progression.md; tuned with the DES prototype sim (documentation/design/balance/), not yet with tools/balance_sim."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "hab_river_lake",
+  "name": "PH_River and Lake",
+  "description": "Slow river and a lake basin east of the hub: Aqua striker and the Volt controller (Q-W1).",
+  "comment": "PROPOSED (D-DES-015, GDD 5.1 values: base 10 %, pity +3 %, 4 free steps). Weights and level range from documentation/design/world/vs1_region.md; tuned with the DES prototype sim, not tools/balance_sim. Q-W1 decides whether Volt and Arcane appear in wild pools.",
+  "base_chance_percent": 10,
+  "pity_percent": 3,
+  "min_steps_after_battle": 4,
+  "level_range": [
+    3,
+    8
+  ],
+  "rarity_weights": {
+    "common": 75,
+    "rare": 25,
+    "epic": 0,
+    "mythic": 0,
+    "legendary": 0
+  },
+  "species": [
+    {
+      "beast": "beast_ph_04",
+      "weight": 10
+    },
+    {
+      "beast": "beast_ph_05",
+      "weight": 10
+    }
+  ]
+}

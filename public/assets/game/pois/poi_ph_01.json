@@ -1,0 +1,19 @@
+{
+  "id": "poi_ph_01",
+  "name": "PH_Eel Pool",
+  "comment": "Transcribed by ENG (ENG-014) from vs1_region.md section 3. Position is an ENG PLACEHOLDER (KI-ENG-021). The first-visit BC discovery bonus (D-DES-014) has no amount yet and is not implemented.",
+  "region": "region_ph_01",
+  "pos": [
+    86,
+    40
+  ],
+  "outcome": {
+    "kind": "wild_encounter",
+    "beast": "beast_ph_05",
+    "level": 7,
+    "capture_allowed": true
+  },
+  "repeat": {
+    "mode": "once"
+  }
+}

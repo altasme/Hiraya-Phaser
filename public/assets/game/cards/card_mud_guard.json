@@ -1,0 +1,18 @@
+{
+  "id": "card_mud_guard",
+  "name": "PH_Mud Guard",
+  "category": "defensive",
+  "cost": 2,
+  "element": "elem_terra",
+  "target": "priority",
+  "power": 6,
+  "description": "Weak Terra hit; the user gains Guard.",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_guard",
+      "apply_to": "self"
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_02, unlock L5. Concept card; numbers tunable in DES-007."
+}

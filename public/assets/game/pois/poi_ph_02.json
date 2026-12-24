@@ -1,0 +1,20 @@
+{
+  "id": "poi_ph_02",
+  "name": "PH_Glimmer Hollow",
+  "comment": "Transcribed by ENG (ENG-014) from vs1_region.md section 3. Needs the Cave Gate open. Position is an ENG PLACEHOLDER (KI-ENG-021). The first-visit BC bonus has no amount yet and is not implemented.",
+  "region": "region_ph_01",
+  "pos": [
+    48,
+    3
+  ],
+  "requires_flag": "flag_ph_warden_defeated",
+  "outcome": {
+    "kind": "wild_encounter",
+    "beast": "beast_ph_07",
+    "level": 9,
+    "capture_allowed": true
+  },
+  "repeat": {
+    "mode": "once"
+  }
+}

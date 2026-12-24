@@ -1,0 +1,9 @@
+{
+  "id": "item_healing_potion",
+  "name": "Healing Potion",
+  "kind": "heal",
+  "heal_percent": 30,
+  "shop_price_bc": 500,
+  "description": "Restores a small portion of a Beast's health (GDD §9).",
+  "comment": "Price 500 BC is CLIENT-APPROVED (GDD §9). heal_percent 30 (of max HP) is PROPOSED (D-DES-010); the client only said 'a small portion'."
+}
