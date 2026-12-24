@@ -227,7 +227,7 @@ export class WorldScene extends Phaser.Scene {
     this.habitatT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#e8f3c8', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0);   // which habitat the Tamer stands in (wild encounters depend on it)
     const k = uiScale(this);
     this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), 'secondary').setName('menu');
-    this.habBanner = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0);
+    this.habBanner = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0).setVisible(false);
     this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.habBanner, this.menuBtn]);
     if (hide) this.hudRoot.setVisible(false);
     this.fixHud();
@@ -375,7 +375,7 @@ export class WorldScene extends Phaser.Scene {
     this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
     this.syncGate();
     const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? plainName(nameOf(hab)) : '').setVisible(!!hab);
-    if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); }
+    if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); if (!hab) this.hideBanner(); }
     this.syncMarks();
     const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked]);
     if (sig === this.nearbyKey) return; this.nearbyKey = sig; this.layoutHud();
@@ -406,16 +406,19 @@ export class WorldScene extends Phaser.Scene {
   /** Brief, large habitat name when the Tamer walks into a new habitat (wild encounters depend on it). */
   private announceHabitat(name: string): void {
     this.tweens.killTweensOf(this.habBanner);
-    this.habBanner.setText(name).setAlpha(0).setScale(0.94);
-    this.tweens.add({ targets: this.habBanner, alpha: 1, scale: 1, duration: 260, ease: 'Sine.easeOut', yoyo: false, onComplete: () => { this.tweens.add({ targets: this.habBanner, alpha: 0, delay: 1500, duration: 600 }); } });
+    this.habBanner.setText(name).setVisible(true).setAlpha(0).setScale(0.94);
+    this.tweens.add({ targets: this.habBanner, alpha: 1, scale: 1, duration: 260, ease: 'Sine.easeOut', yoyo: false, onComplete: () => { this.tweens.add({ targets: this.habBanner, alpha: 0, delay: 1500, duration: 600, onComplete: () => this.habBanner.setVisible(false) }); } });
   }
+
+  /** Leaving a habitat for town: the banner goes at once (no fading text left on screen). */
+  private hideBanner(): void { this.tweens.killTweensOf(this.habBanner); this.habBanner.setAlpha(0).setVisible(false); }
 
   /** Gold "!" over every Tamer who can be talked to, and a pulsing ground ring at every available discovery point and at the Tamer Center door. Procedural shapes only, no new art. */
   private syncMarks(): void {
     const ctl = services.ctl; const want = new Set<string>(['tc']);
     for (const n of ctl.npcs) if (n.available) want.add('npc:' + n.id);
     for (const p of ctl.pois) if (p.available) want.add('poi:' + p.id);
-    for (const [k, o] of [...this.marks]) if (!want.has(k)) { o.destroy(); this.marks.delete(k); this.markers = this.markers.filter(m => m.active); }
+    for (const [k, o] of [...this.marks]) if (!want.has(k)) { this.tweens.killTweensOf(o); o.destroy(); this.marks.delete(k); this.markers = this.markers.filter(m => m.active); }
     // Pulsing gold ring with a dark underlay so it reads on any ground. A discovery point drawn as a big landmark (Eel Pool) is ringed around the whole landmark, not the single tile hidden inside it.
     const ring = (tx: number, ty: number, lm?: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.GameObject => {
       const cx = lm ? lm.x + lm.w / 2 : tx * T + T / 2, cy = lm ? lm.y + lm.h / 2 : ty * T + T * 0.62, w = lm ? lm.w + 28 : T * 0.95, h = lm ? lm.h + 22 : T * 0.42;
