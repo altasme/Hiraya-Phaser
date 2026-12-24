@@ -1,5 +1,5 @@
 # The existing Hiraya Wildlands server, rules and data are the ONLY authority for game rules (no copy lives in this repository).
-# 7ddeb16 = branch eng/security-s1-s2 of the backend repo (S-1 RNG blanked, S-2 guest switch), NOT yet on the backend's main: DES reviews it first (director decision 2026-12-24).
+# 6ad1fc1 = branch eng/security-s1-s2-sand of the backend repo = 7ddeb16 (S-1 RNG blanked, S-2 guest switch) + DES data commit 2e3a2de (SE beach joins hab_river_lake). NOT yet on the backend main; awaiting Director.
 # tools/fetch_backend.ts checks this exact commit out into .backend/ (gitignored). Bump it deliberately and run the integration tests.
 repo=https://github.com/altasme/Hiraya-Wildlands.git
-commit=7ddeb1663f85f7aa8004f6a9cc2b5bda2d530bdb
+commit=6ad1fc15bdcc897ebec4544ef2543541baff0563
