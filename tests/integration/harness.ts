@@ -73,8 +73,9 @@ export class Player {
   async act(view: BattleView, pick: (legal: LegalAction[], model: BattleModel) => { action: LegalAction; choice?: string } | null): Promise<BattleView> {
     const uid = view.state.current!; const choice = pick(view.legal, this.model); if (!choice) throw new Error("no action chosen");
     const cmd = makeCommand(choice.action, uid, view.state.seq, choice.choice ?? ""); if (!cmd) throw new Error("incomplete command");
-    const p = this.next<[string, BattleEvent[], BattleView]>("battleEvents"); this.rt.sendCommand(view.id, cmd, "cmd"); const [, ev, nv] = await p;
-    void ev; return nv;
+    const p = this.next<[string, BattleEvent[], BattleView]>("battleEvents"); const er = this.next<[string, string]>("serverError", 8000).then((e) => { throw new Error(`server refused ${JSON.stringify(cmd)}: ${e[0]} ${e[1]}`); }, () => null); this.rt.sendCommand(view.id, cmd, "cmd"); const [, ev, nv] = await Promise.race([p, er as Promise<never>]);
+    void ev; await new Promise((r) => setTimeout(r, 40));        // the gateway closes a connection that sends more than 30 messages a second (a human is far slower)
+    return nv;
   }
 }
 export const firstLegal = (types: string[]) => (legal: LegalAction[]) => { for (const t of types) { const a = legal.find((l) => l.type === t); if (a) return { action: a, choice: pickTarget(a) }; } return null; };

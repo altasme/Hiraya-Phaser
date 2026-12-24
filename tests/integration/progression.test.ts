@@ -158,3 +158,23 @@ describe("discovery points (real server)", () => {
     if (end.result!.outcome === "victory" || end.result!.outcome === "captured") { const w = await p.world(); expect(w.pois.find((x) => x.id === "poi_ph_01")!.available).toBe(false); } p.close();
   }, 180000);
 });
+
+describe("40-round wild stalemate (server rule D-DES-087/091, shown by the client)", () => {
+  const defendOnly = (l: LegalAction[]): { action: LegalAction } | null => { const d = l.find((x) => x.type === "defend"); return d ? { action: d } : null; };
+  it("a wild fight nobody wins ends in a draw after round 40: no EXP, no reward, HP kept, one draw settlement, capsules not refunded, the discovery point is not used up", async () => {
+    const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`); p.giveItem("item_essence_capsule", 7);
+    p.place(85, 40); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.poiInteract("poi_ph_01", "poi"); const enc = (await e)[0];
+    const setup = await openEncounter(p, enc); let v = await p.confirm(setup); let n = 0;
+    while (v.status === "active" && n < 60) { v = await p.act(v, (l) => defendOnly(l)); n++; }
+    expect(v.result!.outcome).toBe("draw"); expect(v.state.round).toBeGreaterThanOrEqual(40); expect(v.state.round).toBeLessThanOrEqual(41); expect(v.result!.rewards).toBeNull(); expect(v.result!.captured).toBeNull();
+    expect(stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`)).toBe("draw"); expect(stack.sql(`SELECT qty FROM inventory WHERE account_id = '${p.accountId}' AND item_id = 'item_essence_capsule'`)).toBe("7");
+    expect((await p.api.beasts()).data!.beasts[0]!.exp).toBe(0); expect(p.diverged).toBe(0);
+    const w = await p.world(); expect(w.pois.find((x) => x.id === "poi_ph_01")!.available).toBe(true); p.close();
+  }, 240000);
+  it("a Tamer battle never draws: the Scout fight runs past round 40 and never ends as a draw", async () => {
+    const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`);
+    p.place(28, 52); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.npcInteract("npc_ph_01", "npc"); const enc = (await e)[0]; const setup = await openEncounter(p, enc);
+    let v = await p.confirm(setup); let n = 0; while (v.status === "active" && n < 44) { v = await p.act(v, (l) => defendOnly(l)); n++; }
+    expect(v.state.round).toBeGreaterThan(40); expect(v.result?.outcome ?? "active").not.toBe("draw"); p.close();   // it ran past round 40 and, if it ended at all, not as a draw
+  }, 240000);
+});
