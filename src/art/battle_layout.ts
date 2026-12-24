@@ -21,11 +21,27 @@ export interface LayoutInput {
   bounds: Record<SideName, Record<RowName, Bounds>>;
   /** Nameplate size at UI scale 1 (px), and the UI scale. */
   plate?: { w: number; h: number; scale: number };
+  /** Stage y (px) of the far edge of the walkable ground in the backdrop (where grass starts). Every Beast's feet must stand below it, so none looks planted in the trees or floating over the horizon. Omit for no constraint. */
+  groundTop?: number;
 }
 export interface LayoutResult { slots: Record<string, Slot>; scale: number; ok: boolean; plateScale?: number }
 export const slotKey = (side: SideName, row: RowName): string => `${side}:${row}`;
 
 const PERSPECTIVE: Record<RowName, number> = { mid: 0.93, front: 1.0, back: 1.07 };   // wing above = further away (smaller), wing below = nearer (larger)
+
+/** Where the ground starts in the battle backdrops, as a fraction of the picture height (measured on battle_bg__hab_forest_v0: grass covers >50% of the row from 0.463). */
+export const BACKDROP_HORIZON = 0.47;
+export interface Backdrop { scale: number; x: number; y: number; horizonY: number }
+/**
+ * Fit the battle backdrop to the STAGE (the screen above the dock) and slide it so its horizon sits high in the stage (default 36%), which gives the formation a deep ground plane to stand on.
+ * Returns the image scale, its centre, and the stage y of the horizon (feed it to layoutBattle as groundTop). The picture always covers the whole stage.
+ */
+export function fitBackdrop(i: { width: number; stageHeight: number; texW: number; texH: number; horizon?: number; horizonAt?: number }): Backdrop {
+  const hz = i.horizon ?? BACKDROP_HORIZON, at = i.horizonAt ?? 0.36;
+  const scale = Math.max(i.width / i.texW, i.stageHeight / i.texH), h = i.texH * scale;
+  const top = Math.min(0, Math.max(i.stageHeight - h, at * i.stageHeight - hz * h));
+  return { scale, x: i.width / 2, y: top + h / 2, horizonY: top + hz * h };
+}
 
 const inter = (a: Rect, b: Rect, gap: number): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 
@@ -77,6 +93,8 @@ function layoutOnce(inp: LayoutInput, ps: number): LayoutResult {
           slots.push(slot);
         }
         for (const q of slots) { sideRects.push(q.sprite, q.plate); }
+        // ground contact: every foot point is on the ground plane, below the horizon, with a little room so the contact shadow is on grass too
+        if (inp.groundTop !== undefined) for (const q of slots) if (q.footY < inp.groundTop + Math.max(8, S * 0.04)) fail = true;
         // clipping against the stage
         for (const q of slots) if (q.sprite.x < m - 0.5 || q.sprite.x + q.sprite.w > W / 2 + 0.5 || q.sprite.y + q.sprite.h > S - bottom + 0.5 || q.plate.y < top - 0.5 || q.plate.x < m - 0.5 || q.plate.x + q.plate.w > W / 2 + 0.5) fail = true;
         // internal overlaps (final check, includes plate vs sprite of every other Beast)
