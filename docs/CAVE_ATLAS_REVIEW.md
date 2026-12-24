@@ -18,7 +18,7 @@ ART's `docs/art/world_cave/build_cave.py` rewrites `world_ph__terrain_atlas.png`
 | Terrain texture(s) | 544x4488 = 9.31 MiB | 544x1904 + 544x1904 + 544x680 = 9.31 MiB |
 | All loaded textures in the World scene (computed w*h*4) | 102.7 MiB | 102.7 MiB |
 | Tallest texture | 4488 | 2368 (Town ground, 3840 wide) |
-| Navigation to World scene active | 7.5 s | 7.3-7.7 s (three runs) |
+| Navigation to World scene active | 7.5 s | 7.2-7.7 s (four runs) |
 | Console/page errors | none | none |
 | Pixels vs single atlas at 4 cave positions (gate approach, cave middle, hollow, west rim) | reference | terrain identical; the only differing pixels (0.28-0.40 %) are around the Tamer sprite (animation timing) |
 GPU memory is the same either way (the split changes shape, not bytes). Largest textures overall: Town ground 34.7 MiB, edge_west and edge_east 9.6 MiB each (1408x1792), terrain 9.3 MiB, overlays 5.6 MiB, props atlas 4.6 MiB. ENG note for ART/DES: the two edge images alone are 19 MiB; check whether they can be smaller.
