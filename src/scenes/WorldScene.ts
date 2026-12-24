@@ -3,7 +3,8 @@ import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { Tamer, FRAME, type Dir } from '../world/tamer';
 import { services } from '../services';
-import { findPath } from '../world/region';
+import { findPath, habitatAt } from '../world/region';
+import { nearTamerCenter } from '../world/tamercenter';
 import { nameOf } from '../data/names';
 import { str } from '../data/gamedata';
 import { inferProgress, objectiveKey } from '../world/objective';
@@ -40,6 +41,7 @@ export class WorldScene extends Phaser.Scene {
   private gateOpenImgs: Phaser.GameObjects.Image[] = [];
   private status!: Phaser.GameObjects.Text;
   private objectiveT!: Phaser.GameObjects.Text;
+  private habitatT!: Phaser.GameObjects.Text;
   private nearbyBox?: Phaser.GameObjects.Container;
   private nearbyKey = '';
   private menuBtn?: Phaser.GameObjects.Container;
@@ -69,7 +71,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.buildAmbient();
     this.buildOverBand();
-    this.cameras.main.setBounds(-T * 4, -T * 4, mw * T + T * 8, mh * T + T * 8);
+    this.cameras.main.setBounds(0, 0, mw * T, mh * T);   // exactly the map: no empty void shown past the rock border at the world edges
     this.buildLiveHud(hideHud);
     if (!hideHud) this.buildHud();
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,M,ESC') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -220,9 +222,10 @@ export class WorldScene extends Phaser.Scene {
     this.hudRoot = this.add.container(0, 0).setScrollFactor(0).setDepth(200002);
     this.status = this.add.text(0, 0, '', { fontFamily: 'system-ui, sans-serif', color: '#f4ead0', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setShadow(shadow.offsetX, shadow.offsetY, shadow.color, shadow.blur, true, true);
     this.objectiveT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#f0dca0', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } });
+    this.habitatT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#e8f3c8', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0);   // which habitat the Tamer stands in (wild encounters depend on it)
     const k = uiScale(this);
     this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), 'secondary').setName('menu');
-    this.hudRoot.add([this.status, this.objectiveT, this.menuBtn]);
+    this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.menuBtn]);
     if (hide) this.hudRoot.setVisible(false);
     this.fixHud();
   }
@@ -368,7 +371,8 @@ export class WorldScene extends Phaser.Scene {
     const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });
     this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
     this.syncGate();
-    const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), this.waiting, this.panelOpen || ctl.locked]);
+    const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? nameOf(hab) : '').setVisible(!!hab);
+    const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked]);
     if (sig === this.nearbyKey) return; this.nearbyKey = sig; this.layoutHud();
   }
 
@@ -379,6 +383,7 @@ export class WorldScene extends Phaser.Scene {
     const { width, height } = this.scale, k = uiScale(this), ctl = services.ctl;
     this.status?.setPosition(14 * k, 10 * k).setFontSize(Math.round(16 * k));
     this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
+    this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
     this.menuBtn?.setPosition(width - 70 * k, 34 * k);
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
@@ -387,13 +392,15 @@ export class WorldScene extends Phaser.Scene {
     const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, Math.min(420 * k, width * 0.6), 44 * k, fn, 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
     for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${nameOf(o.id)}: defeated` : `Talk: ${nameOf(o.id)}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
     for (const o of n.pois) add(`Investigate: ${nameOf(o.id)}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
+    if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => this.openUi('tamercenter'));
     if (this.waiting) add('Resume the waiting encounter', 'resume-encounter', true, () => { ctl.locked = true; this.waiting = false; services.rt.resume('resume'); });
     this.fixHud();
   }
 
   interactFirst(): void {
     const n = services.ctl.nearby(); const npc = n.npcs[0]; if (npc) { this.openUi('dialogue', { npcId: npc.id }); return; }
-    const poi = n.pois.find(o => o.available); if (poi) services.ctl.interactPoi(poi.id);
+    const poi = n.pois.find(o => o.available); if (poi) { services.ctl.interactPoi(poi.id); return; }
+    if (nearTamerCenter(services.ctl)) this.openUi('tamercenter');
   }
 
   override update(time: number, delta: number): void {
