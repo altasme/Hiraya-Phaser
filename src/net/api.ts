@@ -6,10 +6,10 @@ export interface Tamer { name: string; appearance?: Record<string, string>; regi
 export interface Me { account: Account; tamer: Tamer | null }
 export interface BeastView {
   id: string; speciesId: string; state: "captured" | "tamed" | string; level: number; exp: number; hp: number; maxHp: number; ready: boolean; nickname?: string | null;
-  equippedCards: string[]; unlockedCards: string[]; obtainedVia: string; recovering: boolean; [k: string]: unknown;
+  equippedCards: string[]; unlockedCards: string[]; obtainedVia: string; recovering: boolean; rarity: string; element: string; atk: number; def: number; spd: number; apMax: number; expToNext: number;
 }
 export interface Appearance { body_type: string; skin_tone: string; hair_style: string; hair_color: string; outfit: string }
-export interface FormationView { positions: { front?: string | null; mid?: string | null; back?: string | null }; reserve: string[]; version: number; [k: string]: unknown }
+export interface FormationView { positions: { front?: string | null; mid?: string | null; back?: string | null }; reserve: string[]; version: number; saved?: boolean; locked?: boolean; corrections?: { position: string }[]; beasts: { id: string; speciesId: string; level: number; hp: number; ready?: boolean }[] }
 
 export class Api {
   constructor(public http: HttpClient) {}
@@ -24,12 +24,12 @@ export class Api {
   starters(): Promise<ApiResult> { return this.http.call("GET", "/starters"); }
   claimStarter(speciesId: string): Promise<ApiResult> { return this.http.call("POST", "/starters/claim", { speciesId }); }
   // collection
-  beasts(): Promise<ApiResult<{ beasts: BeastView[] }>> { return this.http.call("GET", "/beasts"); }
+  beasts(): Promise<ApiResult<{ beasts: BeastView[]; demoTaming?: boolean }>> { return this.http.call("GET", "/beasts"); }
   demoTame(id: string): Promise<ApiResult> { return this.http.call("POST", `/beasts/${id}/demo-tame`); }
   equipCards(id: string, cards: string[]): Promise<ApiResult> { return this.http.call("PUT", `/beasts/${id}/cards`, { cards }); }
   useItem(beastId: string, itemId: string): Promise<ApiResult> { return this.http.call("POST", `/beasts/${beastId}/use-item`, { itemId }); }
   // formation and party
-  formation(): Promise<ApiResult<FormationView>> { return this.http.call("GET", "/formation"); }
+  formation(): Promise<ApiResult<{ formation: FormationView }>> { return this.http.call("GET", "/formation"); }
   saveFormation(positions: FormationView["positions"], reserve: string[], expectedVersion: number): Promise<ApiResult> { return this.http.call("PUT", "/formation", { positions, reserve, expectedVersion }); }
   addToParty(beastId: string): Promise<ApiResult> { return this.http.call("POST", "/formation/add", { beastId }); }
   // recovery and items

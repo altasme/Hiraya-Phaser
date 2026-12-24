@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   base: "./",
   build: {
-    target: "es2022", sourcemap: false, chunkSizeWarningLimit: 1800,
+    target: "es2022", sourcemap: false, assetsDir: "app", chunkSizeWarningLimit: 1800,
     rollupOptions: { output: { manualChunks: (id) => (id.includes("node_modules/phaser") ? "phaser" : undefined) } },
   },
   server: { host: "127.0.0.1", port: 5173 },

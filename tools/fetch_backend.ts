@@ -10,11 +10,11 @@ const lock = Object.fromEntries(readFileSync(join(root, "backend.lock"), "utf8")
 const dir = join(root, ".backend");
 const run = (args: string[], cwd = root) => execFileSync("git", args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
 // Only what the browser client and the integration tests need: the server and its pure rules, the data, the art assets the web build uses.
-const PATHS = ["server", "data", "client/assets/beasts", "client/assets/world", "client/assets/fonts", "client/assets/brand", "client/assets/vfx", "client/assets/environments", "client/data", "documentation/design/text"];
+const PATHS = ["server", "data", "client/assets/beasts", "client/assets/world", "client/assets/fonts", "client/assets/brand", "client/assets/vfx", "client/assets/environments", "client/data", "client/src/data", "documentation/design/text"];
 const base = lock["repo"]!;
 const url = process.env["BACKEND_TOKEN"] ? base.replace("https://", `https://x-access-token:${process.env["BACKEND_TOKEN"]}@`) : (process.env["BACKEND_URL"] ?? base);
 if (!existsSync(join(dir, ".git"))) { run(["init", "-q", dir]); run(["remote", "add", "origin", url], dir); run(["sparse-checkout", "init", "--cone"], dir); run(["sparse-checkout", "set", ...PATHS], dir); }
-else run(["remote", "set-url", "origin", url], dir);
+else { run(["remote", "set-url", "origin", url], dir); run(["sparse-checkout", "set", ...PATHS], dir); }
 try { execFileSync("git", ["cat-file", "-e", `${lock["commit"]}^{commit}`], { cwd: dir, stdio: "ignore" }); }
 catch { run(["fetch", "-q", "--filter=blob:none", "origin", process.env["BACKEND_REF"] ?? "main"], dir); }
 run(["checkout", "-q", "--detach", lock["commit"]!], dir);
