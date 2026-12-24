@@ -4,7 +4,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [query = '', size = '1920x1080'] = process.argv.slice(2);
 const [w, h] = size.split('x').map(Number);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
 let bytes = 0, n = 0; const big = [];
 p.on('response', async r => { try { const len = (await r.body()).length; bytes += len; n++; big.push([len, r.url().replace(/.*\/assets\//, '')]); } catch {} });

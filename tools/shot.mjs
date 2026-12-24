@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const [out, query = '', size = '1920x1080', wait = '2500'] = process.argv.slice(2);
 const [w, h] = size.split('x').map(Number);
 const url = process.env.URL ?? 'http://localhost:4173/';
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!process.env.TOUCH })).newPage();
 const logs = [];
 p.on('console', m => { if (['error', 'warning'].includes(m.type())) logs.push(m.type() + ': ' + m.text()); });

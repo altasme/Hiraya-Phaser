@@ -26,10 +26,5 @@ export const STATUS_STYLE: Record<StatusId, { label: string; color: number; shap
   status_poison: { label: 'Poison', color: 0x9ad24a, shape: 'drop' }, status_burn: { label: 'Burn', color: 0xe4572e, shape: 'flame' },
   status_slow: { label: 'Slow', color: 0x7fb4d8, shape: 'down' }, status_stun: { label: 'Stun', color: 0xf0e070, shape: 'star' },
 };
-/** Battler art: where each Beast touches the ground as a share of image width (ART battler_anchor_spec, from the Godot client). */
-export const GROUND_X: Record<string, number> = { beast_ph_01: 0.63, beast_ph_02: 0.52, beast_ph_03: 0.57, beast_ph_04: 0.68, beast_ph_05: 0.70, beast_ph_06: 0.66, beast_ph_07: 0.60, beast_ph_08: 0.40 };
-export const ROW_SCALE: Record<Row, number> = { front: 0.8, mid: 0.64, back: 0.52 };
-/** Slot positions for one side (mirrored for the other). `col` = distance from the screen centre as a share of the width, `ground` = where the feet stand as a share of the stage height.
- *  WIDE V (director-approved formation): the front Beast is the point of the V nearest the centre line; the mid and back Beasts open out behind it, one on the upper arm and one on the lower arm. DEFAULT numbers; ART owns the final values. */
-export const LAYOUT = { col: { front: 0.13, mid: 0.36, back: 0.33 }, ground: { front: 0.90, mid: 0.76, back: 1.0 } };
+/** Slot geometry (the wide V) lives in src/art/battle_layout.ts, a pure function tested at many resolutions. */
 export const EFFECT_MARK: Record<number, string> = { 125: 'Strong +25%', 80: 'Resisted -20%', 100: '' };

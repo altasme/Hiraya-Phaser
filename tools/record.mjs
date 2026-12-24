@@ -4,7 +4,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [out, query = '', size = '1280x720', secs = '10', keys = ''] = process.argv.slice(2);
 const [w, h] = size.split('x').map(Number);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: { width: w, height: h }, recordVideo: { dir: '/tmp/claude-0/s/831887272466/scratchpad/vid', size: { width: w, height: h } } });
 const p = await ctx.newPage();
 await p.goto((process.env.URL ?? 'http://localhost:4173/') + query);

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
-import { ACCENT, EFFECT_MARK, GROUND_X, LAYOUT, ROW_SCALE, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
+import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
+import { BEAST_SET, beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
+import { layoutBattle, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
 const VFX = ['burst', 'slash', 'spark', 'glow', 'ring', 'streak', 'leaf', 'shield', 'speck', 'dust', 'ringground'];
@@ -43,7 +45,7 @@ export class BattleScene extends Phaser.Scene {
 
   preload(): void {
     const A = 'assets/';
-    for (const s of SPECIES) { if (!this.textures.exists(s + '_b')) this.load.image(s + '_b', A + `beasts/${s}/${s}__battler.png`); }
+    if (!this.textures.exists(SPECIES[0] + '_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', A + `${BEAST_SET}/bbox.json`);
     for (const v of VFX) if (!this.textures.exists('vfx_' + v)) this.load.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
     if (!this.cache.json.exists('display_names')) this.load.json('display_names', A + 'game/display_names.json');
@@ -51,6 +53,7 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     if (new URLSearchParams(location.search).get('fast') === '1') { this.tweens.timeScale = 6; this.time.timeScale = 6; }     // test builds: same sequence, shorter
+    readBeastBoxes(this);
     this.names = (this.cache.json.get('display_names') as { names: Record<string, string> }).names;
     this.makeTextures();
     this.banner = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '40px', color: '#f6e7b4', fontStyle: 'bold', stroke: '#000', strokeThickness: 6 }).setOrigin(0.5).setDepth(900).setAlpha(0);
@@ -102,8 +105,10 @@ export class BattleScene extends Phaser.Scene {
   private addUnit(v: UnitView): void {
     const root = this.add.container(0, 0).setDepth(100);
     const shadow = this.add.ellipse(0, 0, 220, 44, 0x000000, 0.35);
-    const img = this.add.image(0, 0, v.species + '_b').setOrigin(GROUND_X[v.species] ?? 0.5, 1);
-    if (v.side === 'enemy') img.setFlipX(true).setOrigin(1 - (GROUND_X[v.species] ?? 0.5), 1);   // enemies face left
+    // ART layout: the VISIBLE part (alpha box) of the art is centred on the slot's foot point and its lowest visible pixel stands on it.
+    const img = this.add.image(0, 0, v.species + '_b'); const bx = beastBounds(v.species).box; const tw = img.width, th = img.height;
+    const ox = ((bx[0] + bx[2]) / 2) / tw; img.setOrigin(v.side === 'enemy' ? 1 - ox : ox, bx[3] / th);
+    if (v.side === 'enemy') img.setFlipX(true);   // enemies face left
     const plate = this.add.container(0, 0);
     const accent = ACCENT[v.element] ?? 0x8a8a8a;
     const bgp = this.add.rectangle(0, 0, 184, 54, 0x120d0a, 0.82).setStrokeStyle(2, accent, 0.9);
@@ -161,17 +166,18 @@ export class BattleScene extends Phaser.Scene {
     const dockH = Math.round(Phaser.Math.Clamp(H * 0.27, 120, 300));
     this.stage.setTo(0, 0, W, H - dockH);
     if (this.bg) { const s = Math.max(W / this.bg.width, H / this.bg.height); this.bg.setScale(s).setPosition(W / 2, H / 2); }
-    const k = this.stage.height / (1080 - 1080 * 0.27);                  // art is delivered for a 1080p-high stage
+    // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
+    const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
+    for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
-      const v = o.view, dir = v.side === 'player' ? -1 : 1;
-      const x = W / 2 + dir * LAYOUT.col[v.row] * W, y = this.stage.height * LAYOUT.ground[v.row];
-      o.baseScale = ROW_SCALE[v.row] * k;
+      const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
+      const x = slot.footX, y = slot.footY;
+      o.baseScale = slot.scale;
       o.root.setPosition(x, y).setDepth(100 + y / 100);
       o.img.setScale(o.baseScale);
-      o.shadow.setSize(o.img.displayWidth * 0.7, o.img.displayWidth * 0.14).setPosition(0, -2);
-      const ps = Math.max(0.7, Math.min(1.15, H / 1000));
-      const half = 92 * ps, minX = half + 6 - x, maxX = W - half - 6 - x;
-      o.plate.setPosition(Phaser.Math.Clamp(0, minX, maxX), -o.img.displayHeight - 34 * ps).setScale(ps);
+      o.shadow.setSize(slot.sprite.w * 0.8, slot.sprite.w * 0.16).setPosition(0, -2);
+      o.plate.setScale(ps).setPosition(slot.plate.x + slot.plate.w / 2 - x, slot.plate.y + slot.plate.h / 2 - y);
       o.feet.set(x, y);
       o.idle?.stop();
       o.img.setScale(o.baseScale, o.baseScale);

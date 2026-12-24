@@ -1,3 +1,4 @@
+import { portraitUrl } from '../art/beasts';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
@@ -47,7 +48,7 @@ export class UIScene extends Phaser.Scene {
   init(d: Init): void { this.init0 = d; this.screenName = d.screen ?? 'login'; this.overlay = d.overlay ?? false; this.selected = d.beastId ?? ''; this.statusMsg = ''; this.fm = undefined; }
 
   preload(): void {
-    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (!this.textures.exists(id + '_p')) this.load.image(id + '_p', `assets/beasts/${id}/${id}__portrait.png`); }
+    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (!this.textures.exists(id + '_p')) this.load.image(id + '_p', portraitUrl(id)); }
     if (!this.textures.exists('logo')) this.load.image('logo', 'assets/brand/hiraya__logo_cutout_v1.png');
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', 'assets/environments/battle_bg__hab_forest_v0.png');
   }
@@ -255,7 +256,7 @@ export class UIScene extends Phaser.Scene {
       enemy.add(text(this, ex, h * 0.17, s.npcId ? '' : 'The Beast will still be here.', 13 * k, COL.dim).setOrigin(0.5));
       if (this.fcorr) enemy.add(text(this, ex, h * 0.24, 'Some positions were changed: a Beast was fainted or resting.', 12 * k, COL.danger, { align: 'center', wordWrap: { width: w * 0.26 } }).setOrigin(0.5));
       p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Fight', 220 * k, 48 * k, () => { const custom = this.fm0 && m.differsFrom(this.fm0); this.game.events.emit('ui-fight', custom ? m.toConfirmFormation() : undefined); }, 'primary').setName('fight'));
-      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Not now', 140 * k, 40 * k, () => { this.game.events.emit('ui-not-now'); }, 'secondary').setName('not-now'));
+      p.add(button(this, -w * 0.30, h / 2 - 40 * k, 'Not now', 140 * k, 40 * k, () => { this.game.events.emit('ui-not-now'); }, 'secondary').setName('not-now'));
     } else {
       p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Save', 200 * k, 46 * k, async () => {
         const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);

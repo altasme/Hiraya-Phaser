@@ -1,0 +1,114 @@
+{
+ "beast_ph_01": {
+  "battler": {
+   "size": [
+    317,
+    376
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    309,
+    368
+   ]
+  }
+ },
+ "beast_ph_02": {
+  "battler": {
+   "size": [
+    539,
+    436
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    531,
+    428
+   ]
+  }
+ },
+ "beast_ph_03": {
+  "battler": {
+   "size": [
+    323,
+    436
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    315,
+    428
+   ]
+  }
+ },
+ "beast_ph_04": {
+  "battler": {
+   "size": [
+    533,
+    376
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    525,
+    368
+   ]
+  }
+ },
+ "beast_ph_05": {
+  "battler": {
+   "size": [
+    566,
+    436
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    558,
+    428
+   ]
+  }
+ },
+ "beast_ph_06": {
+  "battler": {
+   "size": [
+    602,
+    436
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    594,
+    428
+   ]
+  }
+ },
+ "beast_ph_07": {
+  "battler": {
+   "size": [
+    672,
+    496
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    664,
+    488
+   ]
+  }
+ },
+ "beast_ph_08": {
+  "battler": {
+   "size": [
+    365,
+    496
+   ],
+   "alpha_bbox": [
+    8,
+    8,
+    357,
+    488
+   ]
+  }
+ }
+}

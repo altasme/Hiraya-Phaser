@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Player, firstLegal, gameData, startRealStack, type Stack } from "./harness";
 import { drawnFromPresentation, toPresentationEvents, toPresentationView } from "../../src/battle/adapter";
 import { BattleModel } from "../../src/battle/model";
-import { LAYOUT } from "../../src/battle/presentation";
 import type { BattleEvent, BattleView, EncounterStart } from "../../src/net/protocol";
 
 let stack: Stack;
@@ -56,9 +55,4 @@ describe("the screen shows exactly what the server says (real battle, every snap
     }
     expect(views.at(-1)!.status).toBe("ended");
   }, 180000);
-
-  it("the wide V: the front Beast is the tip nearest the centre, mid sits above and back below it, on both sides", () => {
-    const f = LAYOUT.col.front, m = LAYOUT.col.mid, b = LAYOUT.col.back; expect(f).toBeLessThan(m); expect(f).toBeLessThan(b);
-    expect(LAYOUT.ground.mid).toBeLessThan(LAYOUT.ground.front); expect(LAYOUT.ground.back).toBeGreaterThan(LAYOUT.ground.front);
-  });
 });
