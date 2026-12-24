@@ -44,26 +44,36 @@ for j in range(8):
 new.save(P+'world/placeholder/world_ph__terrain_atlas.png')
 g=art['ground']
 for k,(cx,cy) in enumerate(cave_cells): g[cy][cx]=fbase+k
-for y in range(min(H,30)):
+for y in range(H):
     for x in range(W):
         if cls[y][x]=='rock': g[y][x]=wbase+(y%8)*8+(x%8)
 # --- props atlas
 old=Image.open(P+'world/placeholder/world_ph__props_atlas.png').convert('RGBA'); frames=dict(art['props_atlas']['frames'])
-names2=['stalagmite_tall','stalagmite_mid','stalagmite_cluster','pillar_full','pillar_broken']+[f'crystal_{c}_{s}' for c in ('blue','teal','violet') for s in ('S','M','L','wall')]
+names2=['boulder_L','boulder_M','boulder_S','mushroom_L','mushroom_M1','mushroom_M2','mushroom_pair','stalagmite_tall','stalagmite_mid','stalagmite_cluster','pillar_full','pillar_broken']+[f'crystal_{c}_{s}' for c in ('blue','teal','violet') for s in ('S','M','L','wall')]
 atl=Image.new('RGBA',(1024,1100),(0,0,0,0)); atl.paste(old,(0,0)); x=0;y=700;rh=0
 for n in names2:
     for flip in ((False,True) if n.endswith('wall') else (False,)):
         im=Image.open(A+f'cave_{n}.png').convert('RGBA'); im=im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
         if x+im.width+2>1024: x=0;y+=rh+3;rh=0
         atl.alpha_composite(im,(x,y)); frames['cv_'+n+('_f' if flip else '')]={'x':x,'y':y,'w':im.width,'h':im.height,'anchor':[im.width//2,im.height-6]}; x+=im.width+3; rh=max(rh,im.height)
+ring=Image.open(A+'cave_ring_awakened.png').convert('RGBA'); RW,RH=ring.size
+STONES={'cv_ring_stone_fl':(38,122,98,210),'cv_ring_stone_fr':(205,122,262,210)}   # the two front standing stones (boxes in ring-image px); duplicated above the player, the decal keeps the full ring
+for k,bx in STONES.items():
+    im=ring.crop(bx)
+    if x+im.width+2>1024: x=0;y+=rh+3;rh=0
+    atl.alpha_composite(im,(x,y)); frames[k]={'x':x,'y':y,'w':im.width,'h':im.height,'anchor':[im.width//2,im.height-8]}; x+=im.width+3; rh=max(rh,im.height)
 atl=atl.crop((0,0,1024,y+rh+3)); atl.save(P+'world/placeholder/world_ph__props_atlas.png'); art['props_atlas']['frames']=frames
-rnd=random.Random(5); walk=~blocked
+rnd=random.Random(5)
+OX=(320-RW)//2; OY=(256-RH)//2+4
+for k,bx in STONES.items(): art['props'].append({'id':k,'x':2944+OX+(bx[0]+bx[2])//2,'y':46+OY+bx[3]-8,'layer':'sort'}); walk=~blocked
 def right_open(tx,ty): return tx+1<W and walk[ty,tx+1]
 def left_open(tx,ty): return tx>0 and walk[ty,tx-1]
 cnt={}
 for p in art['props']:
     tx,ty=p['x']//64,(p['y']-1)//64; pid=p['id']
-    if pid=='prop_stalagmite_a': p['id']='cv_stalagmite_tall'
+    if pid in ('prop_rock_a','prop_rock_b','prop_rock_small') and p['y']<1792: p['id']={'prop_rock_b':'cv_boulder_L','prop_rock_a':'cv_boulder_M','prop_rock_small':'cv_boulder_S'}[pid]
+    elif pid=='prop_mushroom_glow' and p['y']<1792: p['id']=random.Random(p['x']*7+p['y']).choice(['cv_mushroom_L','cv_mushroom_M1','cv_mushroom_M2','cv_mushroom_M2','cv_mushroom_pair'])
+    elif pid=='prop_stalagmite_a': p['id']='cv_stalagmite_tall'
     elif pid=='prop_stalagmite_c': p['id']='cv_stalagmite_mid'
     elif pid=='prop_stalagmite_b': p['id']='cv_stalagmite_cluster'
     elif pid.startswith('prop_crystal_'):
@@ -81,7 +91,19 @@ for (tx,ty) in sorted([(x,y) for y in range(1,17) for x in range(36,62) if block
     if rr.random()<0.3: c=rr.choice(['blue','teal','violet'])
     kind=('wall_f' if left_open(tx,ty) and not right_open(tx,ty) else 'wall' if right_open(tx,ty) and not left_open(tx,ty) else rr.choice('SMML'))
     art['props'].append({'id':f'cv_crystal_{c}_{kind}','x':tx*64+32,'y':ty*64+58,'layer':'sort'}); last.append((tx,ty)); cnt[f'cv_crystal_{c}_{kind}']=cnt.get(f'cv_crystal_{c}_{kind}',0)+1
+import os, hashlib
+corners=[(x,y) for y in range(2,26) for x in range(34,64) if blocked[y,x] and walk[y+1,x] and (walk[y,x-1] or walk[y,x+1]) and walk[y+1,x-1 if walk[y,x-1] else x+1]]
+json.dump(corners,open('docs/art/world_cave/pillar_candidates.json','w'))
+if os.environ.get('PILLARS'):
+    PROPOSED=json.load(open('docs/art/world_cave/pillar_proposal.json'))
+    for k,(tx,ty) in enumerate(PROPOSED): art['props'].append({'id':'cv_pillar_full' if k%2==0 else 'cv_pillar_broken','x':tx*64+32,'y':ty*64+58,'layer':'sort'})
 json.dump(art,open(P+'data/world_ph__art_layer_v2.json','w'),separators=(',',':'))
-# --- ring landmark (same 320x256 canvas)
-ring=Image.open(A+'cave_ring_awakened.png').convert('RGBA'); can=Image.new('RGBA',(320,256),(0,0,0,0)); can.alpha_composite(ring,((320-ring.width)//2,(256-ring.height)//2+4)); can.save(P+'world/placeholder/world_ph__glimmer_hollow.png')
+# --- ring landmark: back half stays a flat decal (walkable floor), front stones are the sort-layer prop above
+can=Image.new('RGBA',(320,256),(0,0,0,0)); can.alpha_composite(ring,(OX,OY)); can.save(P+'world/placeholder/world_ph__glimmer_hollow.png')
+# --- gate: new painted gate (same landmark ids; position/size are data), door stays at the old gate rect
+for lm in art['landmarks']:
+    if lm['id'] in ('cave_gate_closed','cave_gate_open'):
+        g=Image.open(A+('cave_gate_closed.png' if lm['id']=='cave_gate_closed' else 'cave_gate_open.png')).convert('RGBA'); lm['w'],lm['h']=g.size; lm['x']=2880+192-g.width//2; lm['y']=1600-g.height
+        g.save(P+f"world/placeholder/world_ph__{lm['id']}.png")
 print({k:v for k,v in cnt.items() if k.startswith('cv_')}, 'atlas',atl.size,new.size)
+print('sha256 terrain atlas',hashlib.sha256(open(P+'world/placeholder/world_ph__terrain_atlas.png','rb').read()).hexdigest()[:16])

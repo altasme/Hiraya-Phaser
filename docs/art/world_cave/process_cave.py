@@ -25,7 +25,13 @@ def pieces(im,min_area=4000,dil=6):
     return out
 raw=lambda k:glob.glob(f'raw/{k}_*.png')[0]
 os.makedirs('assets',exist_ok=True); man={'assets':[]}
+def defringe(p):
+    a=np.asarray(p).astype(float); al=a[...,3]/255; interior=ndi.binary_erosion(al>0.97,iterations=3).astype(float)
+    num=np.stack([ndi.gaussian_filter(a[...,c]*interior,3.0) for c in range(3)],-1); den=ndi.gaussian_filter(interior,3.0)[...,None]
+    fill=num/np.maximum(den,1e-4); zone=((al>0)&(interior==0))[...,None]&(den>1e-3)
+    a[...,:3]=np.where(zone,fill,a[...,:3]); return Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA')
 def emit(name,x,p,ax,sz,note=''):
+    p=defringe(p)
     s=sz/(p.height if ax=='h' else p.width); g=p.resize((max(1,round(p.width*s)),max(1,round(p.height*s))),Image.LANCZOS)
     p.save(f'assets/cave_{name}__native.png'); g.save(f'assets/cave_{name}.png')
     man['assets'].append({'id':'cave_'+name,'file':f'assets/cave_{name}.png','game_size_px':list(g.size),'native_size_px':list(p.size),'anchor_px':[g.width//2,g.height-4],'note':note})
@@ -40,6 +46,12 @@ for c in ('blue','teal','violet'):
 # ring: two variants, left dormant, right awakened
 ps=sorted(pieces(key(raw('ring')),min_area=20000),key=lambda t:t[0]); print('ring',len(ps))
 for n,(x,y,p) in zip(['ring_dormant','ring_awakened'],ps): emit(n,x,p,'w',300)
+# gate (closed left, open right), boulders (top row) and mushrooms (bottom row)
+ps=sorted(pieces(key(raw('gate')),min_area=60000),key=lambda t:t[0]); print('gate',len(ps))
+for n,(x,y,p) in zip(['gate_closed','gate_open'],ps): emit(n,x,p,'w',448)
+ps=pieces(key(raw('boulders'))); top=sorted([p for p in ps if p[1]<520],key=lambda t:t[0]); bot=sorted([p for p in ps if p[1]>=520],key=lambda t:t[0]); print('boulders',len(top),len(bot))
+for (n,ax,sz),(x,y,p) in zip([('boulder_L','w',132),('boulder_M','w',98),('boulder_S','w',68)],top): emit(n,x,p,ax,sz)
+for (n,ax,sz),(x,y,p) in zip([('mushroom_L','w',64),('mushroom_M1','w',52),('mushroom_M2','w',52),('mushroom_pair','w',40)],bot): emit(n,x,p,ax,sz)
 # floor / wall periodic textures
 def periodic(u):
     u=u.astype(float); H,W,C=u.shape; out=np.zeros_like(u)

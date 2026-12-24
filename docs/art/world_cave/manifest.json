@@ -324,6 +324,159 @@
    "note": ""
   },
   {
+   "id": "cave_gate_closed",
+   "file": "assets/cave_gate_closed.png",
+   "game_size_px": [
+    448,
+    334
+   ],
+   "native_size_px": [
+    733,
+    547
+   ],
+   "anchor_px": [
+    224,
+    330
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_gate_open",
+   "file": "assets/cave_gate_open.png",
+   "game_size_px": [
+    448,
+    334
+   ],
+   "native_size_px": [
+    733,
+    547
+   ],
+   "anchor_px": [
+    224,
+    330
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_boulder_L",
+   "file": "assets/cave_boulder_L.png",
+   "game_size_px": [
+    132,
+    116
+   ],
+   "native_size_px": [
+    537,
+    472
+   ],
+   "anchor_px": [
+    66,
+    112
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_boulder_M",
+   "file": "assets/cave_boulder_M.png",
+   "game_size_px": [
+    98,
+    83
+   ],
+   "native_size_px": [
+    424,
+    357
+   ],
+   "anchor_px": [
+    49,
+    79
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_boulder_S",
+   "file": "assets/cave_boulder_S.png",
+   "game_size_px": [
+    68,
+    56
+   ],
+   "native_size_px": [
+    289,
+    237
+   ],
+   "anchor_px": [
+    34,
+    52
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_mushroom_L",
+   "file": "assets/cave_mushroom_L.png",
+   "game_size_px": [
+    64,
+    70
+   ],
+   "native_size_px": [
+    369,
+    405
+   ],
+   "anchor_px": [
+    32,
+    66
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_mushroom_M1",
+   "file": "assets/cave_mushroom_M1.png",
+   "game_size_px": [
+    52,
+    61
+   ],
+   "native_size_px": [
+    261,
+    304
+   ],
+   "anchor_px": [
+    26,
+    57
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_mushroom_M2",
+   "file": "assets/cave_mushroom_M2.png",
+   "game_size_px": [
+    52,
+    61
+   ],
+   "native_size_px": [
+    241,
+    282
+   ],
+   "anchor_px": [
+    26,
+    57
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_mushroom_pair",
+   "file": "assets/cave_mushroom_pair.png",
+   "game_size_px": [
+    40,
+    47
+   ],
+   "native_size_px": [
+    192,
+    227
+   ],
+   "anchor_px": [
+    20,
+    43
+   ],
+   "note": ""
+  },
+  {
    "id": "cave_floor_periodic512",
    "file": "assets/cave_floor_periodic512.png",
    "game_size_px": [
