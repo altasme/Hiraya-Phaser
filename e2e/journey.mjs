@@ -20,7 +20,7 @@ const chromePath = process.env.CHROMIUM_PATH ?? (existsSync("/opt/pw-browsers/ch
 const browser = await pw.chromium.launch({ ...(chromePath ? { executablePath: chromePath } : {}), args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const page = await ctx.newPage();
 const frames = [], http = [], errors = []; let accountId = "";
-page.on("websocket", (ws) => { ws.on("framereceived", (f) => { try { const m = JSON.parse(String(f.payload)); frames.push(m); if (m.type === "auth_ok") accountId = m.accountId; } catch { /* ignore */ } }); });
+page.on("websocket", (ws) => { ws.on("framereceived", (f) => { try { const m = JSON.parse(String(f.payload)); frames.push(m); if (m.type === "auth_ok") accountId = m.accountId; if (m.type === "battle_events" && m.view) queueVerify(m.view); } catch { /* ignore */ } }); });
 page.on("response", (r) => { if (r.url().includes("/api/")) http.push(`${r.status()} ${r.request().method()} ${r.url().split("/api")[1]}`); if (r.status() === 404) errors.push("404 " + r.url()); });
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 200))); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
 const shot = (n) => page.screenshot({ path: join(OUT, n + ".png") });
@@ -45,6 +45,10 @@ const has = async (name) => (await where(name)) !== null;
 const click = async (name) => { const p = await where(name); if (!p) throw new Error("no such object on screen: " + name); await page.mouse.click(p.x, p.y); };
 const uiTexts = () => page.evaluate(() => window.__hirayaUI?.texts?.() ?? []);
 const battle = () => page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); return b && b.scene.isActive() ? b.rendered() : null; });
+const sameAsServer = async (view) => { const r = await battle(); if (!r) return false; const st2 = view.state; let ok = true; for (const side of ["player", "enemy"]) for (const row of ["front", "mid", "back"]) { const uid = st2.rows[side][row]; const u = uid && st2.units[uid]; const d = uid && r.units.find((x) => x.id === uid); if (u) { if (!d || d.side !== side || d.row !== row || d.hpText !== `${u.hp} / ${u.maxHp}` || !d.name.includes(`Lv ${u.level}`)) ok = false; } else if (r.units.some((x) => x.side === side && x.row === row)) ok = false; } return ok; };
+// Every battle_events frame from the server is checked against the drawn battle once the animation has finished: the screen must show that exact state (unless a newer frame has already arrived).
+const verify = { checks: 0, misses: [], newest: 0 }; let chain = Promise.resolve();
+const queueVerify = (view) => { const n = ++verify.newest; chain = chain.then(async () => { if (view.status !== 'active') return; const ok = await until(async () => verify.newest !== n || await sameAsServer(view), 9000, 100); if (verify.newest !== n) return; verify.checks++; if (!ok) verify.misses.push(`round ${view.state.round} seq ${view.state.seq}`); }).catch(() => {}); };
 const lastView = (from = 0) => { for (let i = frames.length - 1; i >= from; i--) { const m = frames[i]; if (m.view && m.view.state) return m.view; } return null; };
 
 try {
@@ -70,12 +74,24 @@ try {
   await click("hub-formation"); step("Formation screen shows the starter in the server's position", await until(async () => (await uiTexts()).some((t) => t.includes("Front") || t.includes("Mid") || t.includes("Back")) && (await uiTexts()).some((t) => t.includes(`L${st.level}`)))); await shot("06_formation");
   await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
 
+  // FIXTURES (database writes the game cannot cause): extra Beasts, levels set by hand, capsules, positions. HP is always set to the Beast's REAL maximum (as the server reports it), never to an impossible number.
+  const healAll = async () => { for (const b of (await api("/beasts")).beasts) if (b.state !== "captured") stack.sql(`UPDATE beasts SET hp = ${b.maxHp} WHERE id = '${b.id}'`); };
   // ---- a party of three for the wide V, then a wild encounter ----------------------------------------------------------------------------------------------------------
-  const ins = (sp) => stack.sql(`INSERT INTO beasts (account_id, species_id, state, level, hp, ap_max, obtained_via) VALUES ('${accountId}', '${sp}', 'tamed', 8, 9999, 6, 'capture') RETURNING id`).split("\n")[0];
+  const ins = (sp) => stack.sql(`INSERT INTO beasts (account_id, species_id, state, level, hp, ap_max, obtained_via) VALUES ('${accountId}', '${sp}', 'tamed', 8, 1, 6, 'capture') RETURNING id`).split("\n")[0];
   const b2 = ins("beast_ph_02"), b3 = ins("beast_ph_03");
-  stack.sql(`UPDATE beasts SET level = 8, hp = 9999 WHERE id = '${st.id}'`); stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = 30 WHERE account_id = '${accountId}'`); stack.sql(`INSERT INTO inventory (account_id, item_id, qty) VALUES ('${accountId}', 'item_essence_capsule', 30) ON CONFLICT (account_id, item_id) DO UPDATE SET qty = 30`);
+  stack.sql(`UPDATE beasts SET level = 8 WHERE id = '${st.id}'`); stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = 30 WHERE account_id = '${accountId}'`); stack.sql(`INSERT INTO inventory (account_id, item_id, qty) VALUES ('${accountId}', 'item_essence_capsule', 30) ON CONFLICT (account_id, item_id) DO UPDATE SET qty = 30`);
+  // the screens must flag impossible test data: one Beast with HP above its maximum is shown as TEST DATA in Collection, then fixed
+  stack.sql(`UPDATE beasts SET hp = 9999 WHERE id = '${b2}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(300);
+  await click("menu"); await until(() => has("hub-collection")); await click("hub-collection"); const flagged = await until(async () => (await uiTexts()).some((x) => x.includes("TEST DATA")), 8000); await shot("06b_test_data_flag");
+  step("a fixture Beast with HP above its maximum is labelled TEST DATA in Collection", flagged);
+  await healAll(); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
   const fv = (await api("/formation")).formation; const put = await fetch(`${BASE}/api/formation`, { method: "PUT", headers: { "content-type": "application/json", authorization: `Bearer ${await page.evaluate(() => window.__hiraya.services.api.accessToken)}` }, body: JSON.stringify({ positions: { front: st.id, mid: b2, back: b3 }, reserve: [], expectedVersion: fv.version }) });
-  step("the party of three is saved by the server", put.status === 200);
+  step("the party of three is saved by the server", put.status === 200); await healAll();
+  // world visibility: scenery in front of the Tamer must not hide the Tamer or the next tile (it fades while it covers them)
+  let covered = 0, worst = 0; const spots = [[12, 30], [14, 33], [10, 35], [16, 31], [18, 36], [12, 39], [20, 33], [9, 31]];
+  for (const [sx, sy] of spots) { stack.sql(`UPDATE tamers SET pos_x = ${sx}, pos_y = ${sy} WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(900); const c = await page.evaluate(() => window.__hiraya.scene.canopyState()); if (c.covering) { covered++; worst = Math.max(worst, c.maxAlphaCovering); if (covered === 1) await shot("06c_canopy_faded"); } }
+  step("scenery covering the Tamer fades (never opaque over the Tamer), checked at 8 forest tiles", covered >= 1 && worst <= 0.45, `${covered} tiles had scenery in front; most opaque covering alpha ${worst.toFixed(2)}`);
+  stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = 30 WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(600);
   await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(600);
   let enc = frames.length; let dir = "ArrowDown";
   for (let i = 0; i < 160 && !seen("encounter_start", enc); i++) { await page.keyboard.down(dir); await sleep(300); await page.keyboard.up(dir); dir = dir === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
@@ -83,16 +99,18 @@ try {
   const setupView = await (async () => { await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "formation" && (await has("fight"))); return frames.slice(enc).reverse().find((m) => m.view?.setup)?.view; })();
   const sx = setupView?.setup; const t1 = (await uiTexts()).join("\n");
   step("the pre-battle screen shows the server's opponent (species and level) and my three Beasts", !!sx && sx.enemy.every((e) => t1.includes(`L${e.level}`)) && [st.id, b2, b3].length === 3 && ["Front", "Mid", "Back"].every((r) => t1.includes(r))); await shot("07_confirmation");
-  const cmark = frames.length; await click("fight");
+  const beastsBefore = (await api("/beasts")).beasts; const cmark = frames.length; await click("fight");
   step("Fight confirms the formation and the server starts the battle (battle_events, active view)", await until(() => frames.slice(cmark).some((m) => m.type === "battle_events" && m.view.status === "active"))); await until(async () => (await battle())?.units?.length > 0); await sleep(900); await shot("08_battle");
 
   // the screen against the server: every unit the server has in a row is drawn in that row with the server's HP; the Beast art is on screen
-  const sameAsServer = async (view) => { const r = await battle(); if (!r) return false; const st2 = view.state; let ok = true; for (const side of ["player", "enemy"]) for (const row of ["front", "mid", "back"]) { const uid = st2.rows[side][row]; const u = uid && st2.units[uid]; const d = uid && r.units.find((x) => x.id === uid); if (u) { if (!d || d.side !== side || d.row !== row || d.hpText !== `${u.hp} / ${u.maxHp}` || !d.name.includes(`Lv ${u.level}`)) ok = false; } else if (r.units.some((x) => x.side === side && x.row === row)) ok = false; } return ok; };
   step("battle display == server snapshot (rows, names, levels, HP text of every Beast)", await until(async () => sameAsServer(lastView(cmark)), 10000));
   const r0 = await battle(); const mid = (r0.units.find((u) => u.side === "player")?.x ?? 0);
   const V = (side) => { const us = r0.units.filter((u) => u.side === side); if (us.length < 3) return null; const f = us.find((u) => u.row === "front"), m = us.find((u) => u.row === "mid"), b = us.find((u) => u.row === "back"); const cx = 640; return { tip: Math.abs(f.x - cx) < Math.abs(m.x - cx) && Math.abs(f.x - cx) < Math.abs(b.x - cx), arms: m.y < f.y && b.y > f.y }; };
   const vp = V("player"); step("wide V formation: the front Beast is the point of the V, mid and back open out above and below it", !!vp && vp.tip && vp.arms, JSON.stringify(vp));
   step("the card dock shows the cards of the Beast whose turn it is, as the server lists them", await until(async () => { const v = lastView(cmark); const cur = v.state.current && v.state.units[v.state.current]; if (!cur || cur.side !== "player") return false; const r = await battle(); return r.cards === cur.cards.length; }));
+  { const a = await page.evaluate(() => window.__game.scene.getScene("Battle").dockAudit()); const inside = (b, r) => b[0] >= r[0] - 2 && b[1] >= r[1] - 2 && b[2] <= r[2] + 2 && b[3] <= r[3] + 2; const hit = (x, y) => x[0] < y[2] && y[0] < x[2] && x[1] < y[3] && y[1] < x[3];
+    const ok = a.cards.length > 0 && a.cards.every((c) => c.texts.every((x) => inside(x.b, c.rect))) && a.cards.every((c) => a.actions.every((b) => !hit(c.rect, b)));
+    step("live dock: every card text is inside its card and no card overlaps an action button", ok, `${a.cards.length} cards, ${a.actions.length} buttons`); }
   // play: click only what the screen offers
   const targetFirst = async () => { const names = await page.evaluate(() => { const g = window.__game; const out = []; const walk = (l) => { for (const o of l) { if (o.name?.startsWith("target-") || o.name?.startsWith("option-")) out.push(o.name); if (o.list) walk(o.list); } }; for (const sc of g.scene.getScenes(true)) walk(sc.children.list); return out; }); if (names.length) { await click(names[0]); return true; } return false; };
   let guard = 0; let usedCapsule = false;
@@ -106,14 +124,17 @@ try {
     if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; }
     await sleep(200);
   }
+  await chain; step(`after every server command the drawn battle equalled the server state (${verify.checks} checks, ${verify.misses.length} misses)`, verify.checks >= 3 && verify.misses.length === 0, verify.misses.slice(0, 3).join("; "));
   step("the battle ended and the result screen opened", await has("continue")); await sleep(500); await shot("09_result");
   const end = [...frames].reverse().find((m) => m.type === "battle_events"); const outcome = end.view.result.outcome;
   const tt = (await uiTexts()).join("\n"); step(`result screen states the server's outcome (${outcome}) and its rewards`, (outcome === "victory" ? tt.includes("Victory!") : outcome === "captured" ? tt.includes("Captured!") : outcome === "defeat" ? tt.includes("Defeat") : true) && (outcome !== "victory" || (end.view.result.rewards ? tt.includes(`gained ${end.view.result.rewards.expEach} EXP`) : true)));
+  { const after = (await api("/beasts")).beasts; const fin = end.view.state.units; let hpOk = true, progOk = true; for (const u of Object.values(fin)) { if (u.side !== "player" || !u.ref) continue; const b = after.find((x) => x.id === u.ref); const was = beastsBefore.find((x) => x.id === u.ref); if (!b || b.hp !== u.hp) hpOk = false; if (end.view.result.rewards?.recipients?.includes(u.ref) && was && (b.level * 1e6 + b.exp) <= (was.level * 1e6 + was.exp)) progOk = false; }
+    step("settlement: every player Beast's stored HP equals its HP at the end of the battle; EXP recipients gained progress", hpOk && progOk); }
   step(`outcome ${outcome} is stored by the server as exactly one settlement`, stack.sql(`SELECT count(*) FROM battle_settlements WHERE account_id = '${accountId}'`) === "1");
   await click("continue"); step("Continue returns to the world (world_state re-read from the server)", await until(() => frames.slice(cmark).some((m) => m.type === "world_state")) && await until(async () => (await page.evaluate(() => window.__game.scene.getScene("World").scene.isActive()))));
 
   // ---- Tamer battle: talk (dialogue) -> Battle -> pre-battle -> fight -----------------------------------------------------------------------------------------------------
-  stack.sql(`UPDATE tamers SET pos_x = 28, pos_y = 52 WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${accountId}'`);
+  stack.sql(`UPDATE tamers SET pos_x = 28, pos_y = 52 WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET level = 30 WHERE account_id = '${accountId}' AND state = 'tamed'`); await healAll();
   await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); step("next to the Trail Scout the world offers the Talk button", await until(() => has("npc-npc_ph_01"))); await shot("10_npc_nearby");
   await click("npc-npc_ph_01"); step("the dialogue box shows the Tamer's name and Battle / Not now", await until(async () => (await has("dialogue-battle")) && (await uiTexts()).some((t) => t.includes("Trail Scout")))); await shot("11_dialogue");
   const nm = frames.length; await click("dialogue-battle"); step("Battle sends the challenge and the server opens a Tamer encounter (source npc)", await until(() => frames.slice(nm).some((m) => m.type === "encounter_start" && m.source === "npc")));
@@ -126,7 +147,7 @@ try {
   // ---- capture and taming through the screens ----------------------------------------------------------------------------------------------------------------------------
   let caught = false;
   for (let round = 0; round < 12 && !caught; round++) {
-    stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = ${30 + (round % 3)} WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET hp = 9999, level = 8 WHERE account_id = '${accountId}' AND state = 'tamed'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(500);
+    stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = ${30 + (round % 3)} WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET level = 8 WHERE account_id = '${accountId}' AND state = 'tamed'`); await healAll(); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(500);
     const m0 = frames.length; let d2 = "ArrowDown"; for (let i = 0; i < 160 && !seen("encounter_start", m0); i++) { await page.keyboard.down(d2); await sleep(300); await page.keyboard.up(d2); d2 = d2 === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
     if (!(await until(() => has("fight"), 8000))) continue; await click("fight"); await until(() => has("action-basic"));
     guard = 0; while (guard++ < 250 && !(await has("continue"))) {

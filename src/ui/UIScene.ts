@@ -24,7 +24,8 @@ const BLURB: Record<string, string> = { beast_ph_01: 'Quick and light on its fee
 const rarityText = (r: string): string => r.charAt(0).toUpperCase() + r.slice(1);
 const elemText = (e: string): string => { const n = nameOf(e); return n === e ? prettyId(e.replace('elem_', '')) : n; };
 const accentOf = (e: string): number => ACCENT[e] ?? COL.gold;
-const stateText = (b: Beast): string => b.state === 'captured' ? "Captured - can't battle yet" : b.recovering ? 'Resting' : b.hp <= 0 ? 'Fainted' : b.hp < b.maxHp ? 'Damaged' : b.state === 'tamed' ? 'Ready' : b.state;
+import { isTestData } from '../collection/anomaly';
+const stateText = (b: Beast): string => isTestData(b) ? 'TEST DATA - HP above maximum' : b.state === 'captured' ? "Captured - can't battle yet" : b.recovering ? 'Resting' : b.hp <= 0 ? 'Fainted' : b.hp < b.maxHp ? 'Damaged' : b.state === 'tamed' ? 'Ready' : b.state;
 const fail = (r: ApiResult<unknown>): string => { const t = errorText(r.code); return t === 'That did not work. Try again.' && r.message ? r.message : t; };
 
 export class UIScene extends Phaser.Scene {
@@ -40,6 +41,8 @@ export class UIScene extends Phaser.Scene {
   // live data of the open screen
   private beasts: Beast[] = [];
   private fm?: FormationModel; private fm0?: FormationModel; private fcorr = false;
+  private maxHp = new Map<string, number>();
+  private odd(b: { id: string; hp: number }): boolean { const m = this.maxHp.get(b.id); return m !== undefined && isTestData({ hp: b.hp, maxHp: m }); }
   private center?: RecoveryCenter; private wallet?: Wallet; private starters: Array<{ speciesId: string; rarity: string; element: string; maxHp: number; apMax: number }> = [];
   private harvestPv?: { eligible: boolean; reason: string | null; level: number; beMicro: number | null; phpReferenceCentavos: number | null; next: { levelsRemaining: number } | null };
   private resultLines: string[] = []; private resultTitle = '';
@@ -78,6 +81,7 @@ export class UIScene extends Phaser.Scene {
       if (s === 'collection' || s === 'harvest') { const r = await api.beasts(); this.beasts = r.ok ? r.data!.beasts : []; if (!this.selected || !this.beasts.some(b => b.id === this.selected)) this.selected = this.beasts[0]?.id ?? ''; }
       if (s === 'harvest') { const b = this.beasts.find(x => x.id === this.selected); if (b) { const r = await api.harvestPreview(b.id); this.harvestPv = (r.data as { preview?: UIScene['harvestPv'] } | null)?.preview; } }
       if (s === 'formation') {
+        const rb = await api.beasts(); this.maxHp = new Map((rb.ok ? rb.data!.beasts : []).map(x => [x.id, x.maxHp]));   // the formation endpoint has no maximum HP: read it from the collection so test data can be flagged
         const r = await api.formation();
         if (r.ok) { const f = r.data!.formation; this.fm = FormationModel.create(f.beasts, f.positions, f.reserve, f.version); this.fcorr = f.corrections.length > 0; for (const c of f.corrections) this.fm.highlighted[c.position] = true; }
         const su = this.init0.setup?.setup;
@@ -185,7 +189,7 @@ export class UIScene extends Phaser.Scene {
       const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.speciesId + '_p').setScale((rowH - 10 * k) / 512);
       const chip = this.add.rectangle(x0 - lw / 2 + 3, y, 6, rowH - 8, acc);
       p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, stateText(b), 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
-      p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? b.hp / b.maxHp : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
+      p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
     });
     p.add(text(this, x0, h / 2 - 36 * k, `${this.beasts.length} Beasts`, 13 * k, COL.dim).setOrigin(0.5));
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
@@ -213,7 +217,7 @@ export class UIScene extends Phaser.Scene {
     if (b.state === 'captured') {
       const price = b.tamingPriceCentavos; p.add(text(this, dx, by - 44 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
       p.add(button(this, dx - 80 * k, by, 'Tame', 140 * k, 42 * k, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
-      p.add(button(this, dx + 80 * k, by, 'Demo tame', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
+      p.add(button(this, dx + 80 * k, by, 'Demo tame (test build)', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
     } else if (b.state === 'tamed') {
       p.add(button(this, dx - 80 * k, by, 'Add to party', 150 * k, 42 * k, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
       const starter = b.obtainedVia === 'starter';
@@ -234,7 +238,7 @@ export class UIScene extends Phaser.Scene {
       const bg = this.add.rectangle(x, -h * 0.12, cellW, h * 0.34, COL.panel2).setStrokeStyle(id && id === sel ? 4 : 2, id && id === sel ? COL.goldHi : COL.gold, 0.9).setInteractive({ useHandCursor: true }); bg.setName('slot-' + pos);
       bg.on('pointerup', () => { if (sel && sel !== id) { const e = m.assign(sel, pos); this.say(e ? errorText(e, { speciesName: nameOf(m.beasts.get(sel)?.speciesId ?? '') }) : '', 'error'); this.selected = e ? sel : ''; } else this.selected = id === sel ? '' : id; this.build(); });
       p.add([bg, text(this, x, -h * 0.12 - h * 0.17 - 14 * k, label + (m.highlighted[pos] ? ' (changed by the server)' : ''), 15 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
-      if (b) { const im = this.add.image(x, -h * 0.15, b.speciesId + '_p'); im.setScale(Math.min((cellW - 16 * k) / im.width, h * 0.2 / im.height)); p.add(im); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}`, 13 * k, COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
+      if (b) { const im = this.add.image(x, -h * 0.15, b.speciesId + '_p'); im.setScale(Math.min((cellW - 16 * k) / im.width, h * 0.2 / im.height)); p.add(im); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? '\nTEST DATA' : ''}`, 13 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
       else p.add(text(this, x, -h * 0.12, '(empty)', 14 * k, COL.dim).setOrigin(0.5));
     });
     const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(pool.length, 1) - 8 * k);
@@ -243,7 +247,7 @@ export class UIScene extends Phaser.Scene {
       const b = m.beasts.get(id)!; const x = cx0 - areaW / 2 + chipW / 2 + i * (chipW + 8 * k), inRes = m.reserve.includes(id);
       const chip = this.add.rectangle(x, py + 22 * k, chipW, 56 * k, id === sel ? 0x33261a : COL.panel2).setStrokeStyle(id === sel ? 3 : 1, id === sel ? COL.goldHi : inRes ? COL.gold : 0x5a4d38).setInteractive({ useHandCursor: true }); chip.setName('pool-' + id);
       chip.on('pointerup', () => { this.selected = id === sel ? '' : id; this.build(); });
-      p.add([chip, text(this, x, py + 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 12 * k, b.ready ? COL.cream : COL.dim).setOrigin(0.5), text(this, x, py + 28 * k, b.ready ? `HP ${b.hp}${inRes ? ' · reserve' : ''}` : 'cannot fight', 11 * k, b.ready ? COL.dim : COL.danger).setOrigin(0.5)]);
+      p.add([chip, text(this, x, py + 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 12 * k, b.ready ? COL.cream : COL.dim).setOrigin(0.5), text(this, x, py + 28 * k, b.ready ? (this.odd(b) ? 'TEST DATA' : `HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${inRes ? ' · reserve' : ''}`) : 'cannot fight', 11 * k, b.ready ? COL.dim : COL.danger).setOrigin(0.5)]);
     });
     const by = h * 0.36;
     p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, 36 * k, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
