@@ -27,12 +27,15 @@ def fit(im,h=None,w=None): s=(h/im.height) if h else (w/im.width); return im.res
 # ---------- sprite library (id -> RGBA at in-game size)
 S={}
 broad=loadn('tree_family__broad'); con=loadn('tree_family__conifer'); sl=loadn('tree_family__slender')
-pal={'sun':(0,1,1),'dark':(46,1.0,0.66),'teal':(98,0.85,0.92),'moss':(18,0.8,0.86)}
+pal={'sun':(24,0.92,0.80),'dark':(46,1.0,0.60),'teal':(98,0.85,0.86),'moss':(16,0.8,0.78),'blossom':(268,0.40,1.12),'pine':(34,0.95,0.58)}
 for sp,img,sizes in [('broad',broad,{'M':224,'L':268}),('conifer',con,{'M':250,'L':300}),('slender',sl,{'S':150,'M':196})]:
-    for pn in {'broad':['sun','dark','teal'],'conifer':['dark','teal'],'slender':['sun','teal','moss']}[sp]:
-        dh,ds,dv=pal[pn] if not(sp=='conifer' and pn=='dark') else (0,1.0,0.78)
-        if sp=='conifer' and pn=='teal': dh,ds,dv=(72,0.85,1.0)
+    for pn0 in {'broad':['sun','dark','teal','blossom'],'conifer':['dark','teal','pine'],'slender':['sun','teal','moss','blossom']}[sp]:
+      for flip in (0,1):
+        pn=pn0+('F' if flip else '')
+        dh,ds,dv=pal[pn0] if not(sp=='conifer' and pn0=='dark') else (0,1.0,0.70)
+        if sp=='conifer' and pn0=='teal': dh,ds,dv=(72,0.85,0.92)
         rc=hsv_shift(img,dh,ds,dv) if (dh or ds!=1 or dv!=1) else img
+        if flip: rc=rc.transpose(Image.FLIP_LEFT_RIGHT)
         for sz,hh in sizes.items(): S[f'tree_{sp}_{pn}_{sz}']=fit(rc,h=hh)
 bush=loadn('vegetation__bush_flowering'); S['bush_flower']=fit(bush,w=96); S['bush_dark']=fit(hsv_shift(bush,-10,1.0,0.7),w=92); S['bush_small']=fit(bush,w=70)
 hero=loadn('rock_formation__hero'); sb=loadn('rock_formation__small_b'); sa=loadn('rock_formation__small_a')
@@ -58,9 +61,26 @@ S['bench']=fit(loadn('bench__plain'),w=96); S['bench_c']=fit(loadn('bench__cushi
 S['sign_single']=fit(loadn('signpost__single'),h=104); S['sign_double']=fit(loadn('signpost__double'),h=120)
 from PIL import ImageEnhance
 def grade(im):
-    r,g,b,a=im.split(); rgb=Image.merge('RGB',(r,g,b)); rgb=ImageEnhance.Color(rgb).enhance(0.92)
-    r,g,b=rgb.split(); r=r.point(lambda v:min(255,int(v*1.03))); b=b.point(lambda v:int(v*0.965)); return Image.merge('RGBA',(r,g,b,a))
+    r,g,b,a=im.split(); rgb=Image.merge('RGB',(r,g,b)); rgb=ImageEnhance.Color(rgb).enhance(0.97)
+    r,g,b=rgb.split(); return Image.merge('RGBA',(r,g,b,a))
 S={k:grade(v) for k,v in S.items()}
+# ---------- REFERENCE STAND-INS (mockup only, NOT production art): crops of the director's reference town, scaled to our lamp height,
+# to preview plaza composition in the real game. Production versions would be generated as original assets after budget approval.
+from PIL import ImageFilter, ImageDraw
+REF=Image.open('docs/art/world_polish_v2/reference/reference_town.jpg').convert('RGB'); RS=1.5
+_r=np.asarray(REF).astype(float)   # the reference carries a white 100 px measuring grid: interpolate it away
+for k in range(100,1700,100):
+    if k<_r.shape[1]: _r[:,k-1:k+2]=(_r[:,k-3:k-2]+_r[:,k+3:k+4])/2
+for k in range(100,950,100):
+    if k<_r.shape[0]: _r[k-1:k+2,:]=(_r[k-3:k-2,:]+_r[k+3:k+4,:])/2
+REF=Image.fromarray(_r.clip(0,255).astype(np.uint8))
+def refcrop(box,ell=False,feather=7):
+    c=REF.crop(box).convert('RGBA'); m=Image.new('L',c.size,0); d=ImageDraw.Draw(m)
+    if ell: d.ellipse((2,2,c.width-3,c.height-3),fill=255)
+    else: d.rounded_rectangle((3,3,c.width-4,c.height-4),radius=10,fill=255)
+    c.putalpha(m.filter(ImageFilter.GaussianBlur(feather/2))); return c.resize((round(c.width*RS),round(c.height*RS)),Image.LANCZOS)
+S['ref_medallion']=refcrop((776,447,962,548),ell=True,feather=14)
+S['ref_stall']=refcrop((574,598,708,706)); S['ref_cafe']=refcrop((280,598,368,698)); S['ref_notice']=refcrop((738,606,834,702)); S['ref_fence']=refcrop((258,704,452,782))
 # ---------- soft ground shadow decals (light from the upper left, like the Tamer Center)
 def shadow(w,h):
     yy,xx=np.mgrid[0:h,0:w]; d=np.sqrt(((xx-w/2)/(w/2))**2+((yy-h/2)/(h/2))**2); a=np.clip(1-d,0,1)**0.8*0.34
@@ -77,7 +97,7 @@ for k,im in S.items():
     atl.alpha_composite(im,(x,y)); NF['x_'+k]={'x':x,'y':y,'w':im.width,'h':im.height,'anchor':[im.width//2,im.height-5]}; x+=im.width+3; rowh=max(rowh,im.height)
 atl=atl.crop((0,0,1024,y+rowh+3)); frames.update(NF)
 for k in list(frames):
-    if k.startswith('x_shadow_'): f=frames[k]; f['anchor']=[f['w']//2,f['h']//2]
+    if k.startswith('x_shadow_') or k=='x_ref_medallion': f=frames[k]; f['anchor']=[f['w']//2,f['h']//2]
 # ---------- placement rules
 rnd=random.Random(2026)
 def vnoise(x,y,sc,seed):
@@ -108,25 +128,27 @@ for p in props:
     if pid in treeids:
         d=dist[ty,tx]; n1=vnoise(tx,ty,7,11); n2=vnoise(tx,ty,4,29); r=rnd.random(); nb=treeneigh(tx,ty)
         # layering: near routes -> small / slender; interior -> tall; back rows taller
-        if z=='plaza':   # bright and welcoming
-            key=('broad','sun','M') if r<0.5 else ('slender','sun','M') if r<0.8 else ('broad','sun','L')
+        if z=='plaza':   # welcoming: leafy broad trees with pink blossom accents (reference town)
+            key=('broad','blossom','M') if r<0.22 else ('broad','sun','M') if r<0.55 else ('slender','blossom','M') if r<0.68 else ('slender','sun','M') if r<0.85 else ('broad','sun','L')
         elif z=='river':
-            key=('broad','teal','M') if n1>0.55 and r<0.6 else ('slender','teal','M') if r<0.55 else ('slender','moss','M') if r<0.8 else ('broad','sun','M')
+            key=('broad','teal','M') if n1>0.55 and r<0.6 else ('slender','teal','M') if r<0.55 else ('slender','moss','M') if r<0.8 else ('broad','blossom','M') if r<0.9 else ('broad','sun','M')
         else:
-            if d<=1:  key=('slender','sun','S') if r<0.45 else ('slender','moss','S') if r<0.7 else ('broad','sun','M')
+            if d<=1:  key=('slender','sun','S') if r<0.35 else ('slender','moss','S') if r<0.6 else ('slender','blossom','S') if r<0.75 else ('broad','sun','M')
             elif d<=3:
                 pal_=('dark' if n1<0.42 else 'teal' if n1>0.8 else 'sun'); sp_=rnd.choices(['broad','conifer','slender'],[0.45,0.3,0.25])[0]
-                key=(sp_,pal_ if sp_!='slender' else ('moss' if pal_=='dark' else pal_),'M' if sp_!='slender' else 'M')
-                if sp_=='conifer' and pal_=='sun': key=('conifer','dark','M')
+                if rnd.random()<0.12 and sp_!='conifer': pal_='blossom'
+                key=(sp_,pal_ if sp_!='slender' else ('moss' if pal_=='dark' else pal_),'M')
+                if sp_=='conifer' and pal_ in('sun','blossom'): key=('conifer',rnd.choice(['dark','pine']),'M')
             else:
                 pal_='dark' if n1<0.5 else 'sun' if n1<0.82 else 'teal'; sp_=rnd.choices(['broad','conifer'],[0.5,0.5])[0]
-                key=(sp_,pal_ if sp_=='broad' else ('teal' if pal_=='teal' else 'dark'),'L')
+                if sp_=='broad' and rnd.random()<0.10: pal_='blossom'
+                key=(sp_,pal_ if sp_=='broad' else ('teal' if pal_=='teal' else rnd.choice(['dark','pine'])),'L')
         # cluster break-up: replace ~14% of well-covered interior trees with a bush or low rock (blocked tile keeps a solid-looking prop)
         if nb>=5 and d>=2 and rnd.random()<0.14:
             q['id']='x_bush_flower' if rnd.random()<0.5 else 'x_bush_dark'; cnt(stats['after'],z,q['id']); newprops.append(q); continue
         if nb>=6 and d>=3 and rnd.random()<0.04:
             q['id']='x_rock_hero'; cnt(stats['after'],z,q['id']); newprops.append(q); continue
-        sp,pn,sz=key; q['id']=f'x_tree_{sp}_{pn}_{sz}'
+        sp,pn,sz=key; pn=pn+('F' if rnd.random()<0.5 else ''); q['id']=f'x_tree_{sp}_{pn}_{sz}'
     elif pid=='prop_tree_willow': pass
     elif pid=='prop_bush_a': q['id']='x_bush_flower' if rnd.random()<0.65 else 'x_bush_dark'
     elif pid=='prop_bush_berry': q['id']='x_bush_dark' if rnd.random()<0.5 else 'x_bush_small'
@@ -172,6 +194,9 @@ for p in trees:
         add(rnd.choice(['x_fern_a','x_fern_b','x_moss']),tx,ty,'decal',dx=rnd.randint(-26,26),dy=rnd.randint(2,14))
 # plaza dressing: benches and signposts on the paver edges, off the main route (DES adds collision)
 for t in [(42,54),(51,54)]: add('x_bench',*t)
+if os.environ.get('STANDINS'):
+    add('x_ref_medallion',46,52,layer='decal')
+    add('x_ref_stall',40,52); add('x_ref_cafe',43,50); add('x_ref_notice',52,52); add('x_ref_fence',34,53)
 add('x_bench_c',43,45,dy=-6) if False else None
 add('x_sign_double',46,57); add('x_sign_single',31,50); add('x_sign_single',83,41)
 # forest clearing: stumps and driftwood-log stand-ins already present; add flower drifts
