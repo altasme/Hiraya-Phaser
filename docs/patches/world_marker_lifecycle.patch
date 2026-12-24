@@ -1,0 +1,21 @@
+diff --git a/src/scenes/WorldScene.ts b/src/scenes/WorldScene.ts
+index f9de04a..9c5f66c 100644
+--- a/src/scenes/WorldScene.ts
++++ b/src/scenes/WorldScene.ts
+@@ -375,6 +375,7 @@ export class WorldScene extends Phaser.Scene {
+     this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
+     this.syncGate();
+     const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? plainName(nameOf(hab)) : '').setVisible(!!hab);
++    if (!hab && this.lastHab) { this.tweens.killTweensOf(this.habBanner); this.habBanner.setAlpha(0); }   // leaving a habitat hides its banner at once
+     if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); }
+     this.syncMarks();
+     const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked]);
+@@ -415,7 +416,7 @@ export class WorldScene extends Phaser.Scene {
+     const ctl = services.ctl; const want = new Set<string>(['tc']);
+     for (const n of ctl.npcs) if (n.available) want.add('npc:' + n.id);
+     for (const p of ctl.pois) if (p.available) want.add('poi:' + p.id);
+-    for (const [k, o] of [...this.marks]) if (!want.has(k)) { o.destroy(); this.marks.delete(k); this.markers = this.markers.filter(m => m.active); }
++    for (const [k, o] of [...this.marks]) if (!want.has(k)) { this.tweens.killTweensOf(o); o.destroy(); this.marks.delete(k); this.markers = this.markers.filter(m => m.active); }
+     // Pulsing gold ring with a dark underlay so it reads on any ground. A discovery point drawn as a big landmark (Eel Pool) is ringed around the whole landmark, not the single tile hidden inside it.
+     const ring = (tx: number, ty: number, lm?: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.GameObject => {
+       const cx = lm ? lm.x + lm.w / 2 : tx * T + T / 2, cy = lm ? lm.y + lm.h / 2 : ty * T + T * 0.62, w = lm ? lm.w + 28 : T * 0.95, h = lm ? lm.h + 22 : T * 0.42;
