@@ -1,10 +1,10 @@
 // Beast art selection (ART). One place decides which approved artwork set the client shows, and maps species ids to textures.
-//   beasts_v2 = Batch 1 production art for the eight director-selected designs (D-ART-058; Scalewall "Siege Engine" pilot D-ART-057). DEFAULT.
-//   beasts    = the earlier approved masters ("M1", D-ART-019). Kept for comparison and as a fallback: ?beasts=m1
+//   beasts    = the approved M1 masters (D-ART-019). The ONLY approved gameplay set. DEFAULT.
+//   beasts_v2 = Batch 1 candidates. NOT APPROVED (director directive 2026-12-24). Comparison/QA only: ?beasts=v2
 // Species ids come from the server (beast_ph_01 .. beast_ph_08); the id alone picks the artwork, so a Beast can never be shown as another one.
 import Phaser from 'phaser';
 
-export const BEAST_SET = new URLSearchParams(location.search).get('beasts') === 'm1' ? 'beasts' : 'beasts_v2';
+export const BEAST_SET = new URLSearchParams(location.search).get('beasts') === 'v2' ? 'beasts_v2' : 'beasts';
 export const SPECIES_IDS = Array.from({ length: 8 }, (_, i) => `beast_ph_0${i + 1}`);
 export const beastKey = (species: string): string => `${species}_b`;
 export const portraitUrl = (species: string): string => `assets/${BEAST_SET}/${species}/${species}__portrait.png`;
