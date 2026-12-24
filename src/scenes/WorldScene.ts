@@ -368,7 +368,7 @@ export class WorldScene extends Phaser.Scene {
 
   private refreshHud(): void {
     if (!this.status) return;
-    const ctl = services.ctl; this.status.setText(ctl.status);
+    const ctl = services.ctl; this.status.setText(ctl.status).setVisible(!!ctl.status);   // empty (the usual case for players) draws no dark box
     if (habitatAt(services.data.region, ctl.x, ctl.y) === 'hab_river_lake') this.riverSeen = true;
     this.refreshBeasts();
     const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });

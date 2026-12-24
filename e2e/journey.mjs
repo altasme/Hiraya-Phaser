@@ -359,6 +359,17 @@ try {
   { const seen2 = new Set(seenEnemies); for (const m of frames) { const u = m.view?.state?.units; if (u) for (const x of Object.values(u)) if (x.side === "enemy" && x.speciesId) seen2.add(x.speciesId); }
     step("all eight species were met as enemies through the browser client during this journey", seen2.size === 8, JSON.stringify([...seen2].sort())); }
 
+  // ---- no raw coordinates on the player's HUD (Director, finalization): hidden by default, visible only with ?debug ----
+  for (const [flag, expectCoords] of [["", false], ["&debug=1", true]]) {
+    const cctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const cp = await cctx.newPage(); const cframes = [];
+    cp.on("websocket", (ws) => ws.on("framereceived", (f) => { try { cframes.push(JSON.parse(String(f.payload))); } catch { /* */ } }));
+    await cp.goto(`${BASE}/?guest=1&fast=1${flag}`); await until(async () => cframes.some((m) => m.type === "world_state"), 90000); await sleep(1500);
+    for (let i = 0; i < 3; i++) { await cp.keyboard.down("ArrowRight"); await sleep(350); await cp.keyboard.up("ArrowRight"); await sleep(250); }
+    await sleep(600); const st = await cp.evaluate(() => window.__hiraya.screen().status); const all = (await allTexts(cp)).filter((x) => /\(\s*\d+\s*,\s*\d+\s*\)/.test(x));
+    step(expectCoords ? "debug mode (?debug=1): the HUD still shows the tile coordinates for developers" : "the player's HUD never shows raw tile coordinates after walking (no text matches (x, y))", expectCoords ? /At \(\d+, \d+\)/.test(st) : (all.length === 0 && !/\(\d+,\s*\d+\)/.test(st)), JSON.stringify([st, all.slice(0, 2)]));
+    if (!expectCoords) await cp.screenshot({ path: join(OUT, "17_hud_clean.png") });
+    await cctx.close(); }
+
   // ---- phone: touch D-pad on a 20:9 landscape screen -----------------------------------------------------------------------------------------------------------------------------------
   const tctx = await browser.newContext({ viewport: { width: 1640, height: 720 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const tp = await tctx.newPage(); const tframes = [];
   tp.on("websocket", (ws) => ws.on("framereceived", (f) => { try { tframes.push(JSON.parse(String(f.payload))); } catch { /* */ } }));

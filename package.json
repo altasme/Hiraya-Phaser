@@ -21,7 +21,8 @@
     "build:playtest": "node tools/build_playtest.ts",
     "playtest": "node tools/playtest.ts",
     "e2e:playtest": "node e2e/playtest_build.mjs",
-    "staging": "node tools/staging.ts"
+    "staging": "node tools/staging.ts",
+    "e2e:staging": "node e2e/staging_journey.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

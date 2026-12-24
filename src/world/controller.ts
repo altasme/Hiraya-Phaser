@@ -4,6 +4,7 @@ import { chebyshev, checkStep, DIRS, type Dir, type RegionDef, withinReach } fro
 import type { RealtimeClient } from "../net/realtime";
 import type { WorldNpc, WorldPoi, WorldSnapshot } from "../net/protocol";
 import { errorText } from "./reasons";
+import { positionText } from './debug';
 
 export const STEP_GAP_MS = 260;            // >= 1000 / max_steps_per_second (4) plus margin, so a held key is never refused as too_fast
 export const GATE_FLAG = "flag_ph_warden_defeated";
@@ -25,8 +26,8 @@ export class WorldController {
     if (warden && !warden.available && warden.reason === "done") this.flags.add(GATE_FLAG); else this.flags.delete(GATE_FLAG);
   }
   gateOpen(): boolean { return this.flags.has(GATE_FLAG); }
-  onWorldState(s: WorldSnapshot): void { this.x = s.x; this.y = s.y; this.npcs = s.npcs; this.pois = s.pois; this.serverTimeMs = s.serverTimeMs; this.stepping = false; this.syncFlags(); this.status = `At (${this.x}, ${this.y}).`; this.onChange(); }
-  onMoveOk(x: number, y: number): void { this.x = x; this.y = y; this.stepping = false; this.status = `At (${x}, ${y}).`; this.onChange(); }
+  onWorldState(s: WorldSnapshot): void { this.x = s.x; this.y = s.y; this.npcs = s.npcs; this.pois = s.pois; this.serverTimeMs = s.serverTimeMs; this.stepping = false; this.syncFlags(); this.status = positionText(this.x, this.y); this.onChange(); }
+  onMoveOk(x: number, y: number): void { this.x = x; this.y = y; this.stepping = false; this.status = positionText(x, y); this.onChange(); }
   onMoveReject(reason: string, x: number, y: number): void { this.x = x; this.y = y; this.stepping = false; this.status = errorText(reason); this.onChange(); }   // snap back to the server's position
   onError(code: string, ref: string): void { if (["step", "npc", "poi"].includes(ref)) { this.stepping = false; this.status = errorText(code); this.onChange(); } }
   /** an encounter started on a step: the server moved the Tamer to (x, y) first */

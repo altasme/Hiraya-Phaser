@@ -43,11 +43,18 @@ Classes: **V** implemented and verified (what ran is named) · **U** implemented
 ## D. SE sand dead end (found by map analysis of `region_ph_01`)
 The pocket x73-87, y60-67 (120 walkable tiles) is reachable but belonged to no habitat: nothing happens there. Blocking it would put an invisible wall in a drawn path, so DES added it to `hab_river_lake` (rect `[73,60,15,8]`), a lake beach with river Beasts. Wildlands commit `2e3a2de6b0bd0f6d9ed41d89c2af320f7756ac1e` on branch `claude/stoic-bohr-s18sby` (data only). Verified by DES: data validator 39/39, DES content gate 98/0, server `data`, `overworld`, `core` 151 pass. **Now carried by ENG** as backend branch `eng/security-s1-s2-sand` @`6ad1fc15bdcc897ebec4544ef2543541baff0563` (= 7ddeb16 + this commit) and merged into the candidate with the client data synced (ENG branch `eng/pin-s1-s2-sand` @3627755). DES re-ran the full battery on the merged candidate against 6ad1fc1: tsc, build, gate, unit 155, integration 44, journey 129/129, layout, placement, CSP, playtest-build. Still not in the backend `main` (Director). Other findings from the same map: 435 walkable tiles are unreachable before the gate (the cave, by design); no other unreachable pocket outside the cave.
 
+## D2. Director decisions of 2026-12-24 (finalization), status
+- ENG `eng/vs1-finalization` @0385b1c: diff reviewed (a doc and one e2e script, no gameplay code) and merged `--no-ff`.
+- HUD coordinates: hidden unless `vite dev` or `?debug=1` (`src/world/debug.ts`); position tracking unchanged; HUD box not drawn when empty. Tests: unit `tests/unit/debug_coords.test.ts`; journey steps "never shows raw tile coordinates after walking" and "?debug=1 still shows them".
+- SE beach: ENG pin `6ad1fc1` merged; full battery re-run by DES on it (below). Both backend branches (`eng/security-s1-s2`, `eng/security-s1-s2-sand`) must stay alive.
+- **Staging-configuration journey** (new, `npm run e2e:staging` = `e2e/staging_journey.mjs`): production client `dist/`, guest OFF, demo taming OFF. By hand: sign-in screen, guest refused (no account), register, create Tamer, choose Sprigdeer, server row, no demo-tame object, no `PH_`/coordinates, forest encounter, fight played with the real buttons to a server result (this run: defeat; a level-1 starter driven by a simple bot), reload keeps session and Beast state. 15/15 (DES run). It does NOT cover capture/taming (needs payments), NPC chain or cards.
+- **Still open from the decision list (NOT done, NOT PASS):** Scalewall and Stinkbloom fights through final settlement; individual card-effect coverage; tamer cooldown and rematch; recovery completion.
+- ART `art/cave-corrections` @0aa8428: positions reviewed against data only (see ART message reply); in-game verification, collision of every new prop, outer-rim check and walking-route verification NOT done; ENG texture review and Redmi 14C pending.
+
 ## E. Not implemented / blocking external playtest (honest list)
 - No HTTPS staging URL and no deployment (ENG; no paid infrastructure approved).
 - No human desktop journey (Gate 2). No Android / Redmi 14C result (Gate 3).
 - No gameplay recording; automated screenshots exist in `e2e/out/` only.
-- HUD shows raw coordinates ("At (48, 51).") to players: pending Director/DES decision.
 - Beast art is neutral "?" placeholders by Director policy; ART cave/composition/sample branches are not integrated.
 - Mobile browser usability: ENG phone emulation 6/6 (ENG-reported, not run by DES); real device untested.
 
