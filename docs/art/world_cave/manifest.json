@@ -1,0 +1,345 @@
+{
+ "assets": [
+  {
+   "id": "cave_stalagmite_tall",
+   "file": "assets/cave_stalagmite_tall.png",
+   "game_size_px": [
+    87,
+    150
+   ],
+   "native_size_px": [
+    278,
+    482
+   ],
+   "anchor_px": [
+    43,
+    146
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_stalagmite_mid",
+   "file": "assets/cave_stalagmite_mid.png",
+   "game_size_px": [
+    94,
+    116
+   ],
+   "native_size_px": [
+    323,
+    398
+   ],
+   "anchor_px": [
+    47,
+    112
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_stalagmite_cluster",
+   "file": "assets/cave_stalagmite_cluster.png",
+   "game_size_px": [
+    94,
+    92
+   ],
+   "native_size_px": [
+    321,
+    313
+   ],
+   "anchor_px": [
+    47,
+    88
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_pillar_full",
+   "file": "assets/cave_pillar_full.png",
+   "game_size_px": [
+    98,
+    168
+   ],
+   "native_size_px": [
+    270,
+    464
+   ],
+   "anchor_px": [
+    49,
+    164
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_pillar_broken",
+   "file": "assets/cave_pillar_broken.png",
+   "game_size_px": [
+    115,
+    124
+   ],
+   "native_size_px": [
+    343,
+    371
+   ],
+   "anchor_px": [
+    57,
+    120
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_crystal_blue_S",
+   "file": "assets/cave_crystal_blue_S.png",
+   "game_size_px": [
+    64,
+    88
+   ],
+   "native_size_px": [
+    232,
+    321
+   ],
+   "anchor_px": [
+    32,
+    84
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_blue_M",
+   "file": "assets/cave_crystal_blue_M.png",
+   "game_size_px": [
+    71,
+    117
+   ],
+   "native_size_px": [
+    271,
+    444
+   ],
+   "anchor_px": [
+    35,
+    113
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_blue_L",
+   "file": "assets/cave_crystal_blue_L.png",
+   "game_size_px": [
+    75,
+    152
+   ],
+   "native_size_px": [
+    325,
+    656
+   ],
+   "anchor_px": [
+    37,
+    148
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_blue_wall",
+   "file": "assets/cave_crystal_blue_wall.png",
+   "game_size_px": [
+    83,
+    122
+   ],
+   "native_size_px": [
+    367,
+    538
+   ],
+   "anchor_px": [
+    41,
+    118
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_teal_S",
+   "file": "assets/cave_crystal_teal_S.png",
+   "game_size_px": [
+    56,
+    88
+   ],
+   "native_size_px": [
+    214,
+    336
+   ],
+   "anchor_px": [
+    28,
+    84
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_teal_M",
+   "file": "assets/cave_crystal_teal_M.png",
+   "game_size_px": [
+    69,
+    117
+   ],
+   "native_size_px": [
+    293,
+    499
+   ],
+   "anchor_px": [
+    34,
+    113
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_teal_L",
+   "file": "assets/cave_crystal_teal_L.png",
+   "game_size_px": [
+    82,
+    152
+   ],
+   "native_size_px": [
+    365,
+    674
+   ],
+   "anchor_px": [
+    41,
+    148
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_teal_wall",
+   "file": "assets/cave_crystal_teal_wall.png",
+   "game_size_px": [
+    72,
+    122
+   ],
+   "native_size_px": [
+    324,
+    551
+   ],
+   "anchor_px": [
+    36,
+    118
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_violet_S",
+   "file": "assets/cave_crystal_violet_S.png",
+   "game_size_px": [
+    71,
+    88
+   ],
+   "native_size_px": [
+    272,
+    338
+   ],
+   "anchor_px": [
+    35,
+    84
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_violet_M",
+   "file": "assets/cave_crystal_violet_M.png",
+   "game_size_px": [
+    81,
+    117
+   ],
+   "native_size_px": [
+    311,
+    452
+   ],
+   "anchor_px": [
+    40,
+    113
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_violet_L",
+   "file": "assets/cave_crystal_violet_L.png",
+   "game_size_px": [
+    90,
+    152
+   ],
+   "native_size_px": [
+    344,
+    584
+   ],
+   "anchor_px": [
+    45,
+    148
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_crystal_violet_wall",
+   "file": "assets/cave_crystal_violet_wall.png",
+   "game_size_px": [
+    92,
+    122
+   ],
+   "native_size_px": [
+    359,
+    475
+   ],
+   "anchor_px": [
+    46,
+    118
+   ],
+   "note": "native, grows out of rock"
+  },
+  {
+   "id": "cave_ring_dormant",
+   "file": "assets/cave_ring_dormant.png",
+   "game_size_px": [
+    300,
+    234
+   ],
+   "native_size_px": [
+    687,
+    535
+   ],
+   "anchor_px": [
+    150,
+    230
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_ring_awakened",
+   "file": "assets/cave_ring_awakened.png",
+   "game_size_px": [
+    300,
+    234
+   ],
+   "native_size_px": [
+    686,
+    535
+   ],
+   "anchor_px": [
+    150,
+    230
+   ],
+   "note": ""
+  },
+  {
+   "id": "cave_floor_periodic512",
+   "file": "assets/cave_floor_periodic512.png",
+   "game_size_px": [
+    512,
+    512
+   ],
+   "note": "periodic over 8x8 tiles; tile idx = base+(y%8)*8+(x%8)"
+  },
+  {
+   "id": "cave_wall_periodic512",
+   "file": "assets/cave_wall_periodic512.png",
+   "game_size_px": [
+    512,
+    512
+   ],
+   "note": "periodic over 8x8 tiles; tile idx = base+(y%8)*8+(x%8)"
+  }
+ ]
+}
