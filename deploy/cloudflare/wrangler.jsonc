@@ -1,0 +1,12 @@
+{
+  // VS-1 external playtest edge. Free-plan compatible: static files in an R2 bucket (versioned builds, atomic switch) + one SQLite-backed Durable Object (the relay). Workers Static Assets cannot be uploaded through the credential proxy (its asset upload uses its own JWT), so R2 is used.
+  "name": "hiraya-vs1-playtest",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "hiraya-vs1-assets" }],
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }]
+  // Secret (never in this file): RELAY_KEY, set with `wrangler secret put RELAY_KEY`.
+}

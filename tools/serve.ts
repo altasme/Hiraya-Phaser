@@ -12,6 +12,13 @@ const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".j
 export const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
 export interface ServeOptions { port: number; dist: string; apiOrigin: string; wsOrigin: string }
 
+// Behind the relay agent (TRUST_FORWARDED=1, loopback peer only) the visitor address is the one the agent took from cf-connecting-ip; otherwise it is always the socket address (a client can never choose it).
+function forwardedFor(req: IncomingMessage): string {
+  const peer = req.socket.remoteAddress ?? "";
+  if (process.env["TRUST_FORWARDED"] === "1" && (peer === "127.0.0.1" || peer === "::1" || peer === "::ffff:127.0.0.1")) { const f = String(req.headers["x-forwarded-for"] ?? "").split(",")[0]!.trim(); if (f) return f; }
+  return peer;
+}
+
 function headersFor(path: string, ext: string): Record<string, string> {
   const hashed = /\/app\/[^/]+-[A-Za-z0-9_-]{8,}\.(js|css)$/.test(path);
   return {
@@ -36,7 +43,7 @@ function serveStatic(o: ServeOptions, req: IncomingMessage, res: ServerResponse)
 
 function proxyHttp(origin: string, strip: string, req: IncomingMessage, res: ServerResponse): void {
   const u = new URL(origin); const path = (req.url ?? "/").slice(strip.length) || "/";
-  const p = httpRequest({ host: u.hostname, port: u.port, method: req.method, path: path.startsWith("/") ? path : "/" + path, headers: { ...req.headers, host: u.host, "x-forwarded-for": req.socket.remoteAddress ?? "" } }, (r) => { res.writeHead(r.statusCode ?? 502, r.headers); r.pipe(res); });
+  const p = httpRequest({ host: u.hostname, port: u.port, method: req.method, path: path.startsWith("/") ? path : "/" + path, headers: { ...req.headers, host: u.host, "x-forwarded-for": forwardedFor(req) } }, (r) => { res.writeHead(r.statusCode ?? 502, r.headers); r.pipe(res); });
   p.on("error", () => { if (!res.headersSent) res.writeHead(502, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: { code: "bad_gateway", message: "backend unavailable" } })); });
   req.pipe(p);
 }
@@ -52,7 +59,7 @@ export function startServer(o: ServeOptions): Promise<Server> {
   server.on("upgrade", (req, socket, head) => {   // WebSocket: pipe the raw upgrade to the realtime service (it validates the token itself, first message)
     if (!(req.url ?? "").startsWith("/ws")) { socket.destroy(); return; }
     const u = new URL(o.wsOrigin); const up = connect(Number(u.port), u.hostname, () => {
-      up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries({ ...req.headers, host: u.host, "x-forwarded-for": req.socket.remoteAddress ?? "" }).map(([k, v]) => `${k}: ${v}`).join("\r\n") + "\r\n\r\n"); if (head.length) up.write(head); socket.pipe(up).pipe(socket);
+      up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries({ ...req.headers, host: u.host, "x-forwarded-for": forwardedFor(req) }).map(([k, v]) => `${k}: ${v}`).join("\r\n") + "\r\n\r\n"); if (head.length) up.write(head); socket.pipe(up).pipe(socket);
     });
     up.on("error", () => socket.destroy()); socket.on("error", () => up.destroy());
   });
