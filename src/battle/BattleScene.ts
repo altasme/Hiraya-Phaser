@@ -15,6 +15,7 @@ interface UnitObj { view: UnitView; root: Phaser.GameObjects.Container; img: Pha
 export class BattleScene extends Phaser.Scene {
   private view!: BattleView;
   private bg?: Phaser.GameObjects.Image;
+  private bgFill?: Phaser.GameObjects.Image;   // the same backdrop fitted to the whole screen, behind the stage-fitted one, so the translucent dock bar shows backdrop (as before) and not bare black
   private units = new Map<string, UnitObj>();
   private stage = new Phaser.Geom.Rectangle();
   private dock!: Phaser.GameObjects.Container;
@@ -95,11 +96,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private setBackground(key: string): void {
-    this.bg?.destroy();
+    this.bg?.destroy(); this.bgFill?.destroy();
     // Only the forest backdrop exists as approved art. Cave and river battle backdrops are MISSING production assets (see docs/art/MIGRATION_REPORT.md): nothing is substituted for them.
     const tex = this.textures.exists(key) ? key : null;
-    if (tex) this.bg = this.add.image(0, 0, tex).setDepth(0);
-    else this.bg = undefined;
+    if (tex) { this.bgFill = this.add.image(0, 0, tex).setDepth(-1); this.bg = this.add.image(0, 0, tex).setDepth(0); }
+    else { this.bg = undefined; this.bgFill = undefined; }
   }
 
   private addUnit(v: UnitView): void {
@@ -169,6 +170,7 @@ export class BattleScene extends Phaser.Scene {
     // The backdrop is fitted to the STAGE with its horizon high, so there is a deep ground plane for all three rows to stand on (the old full-screen fit left the upper wing above the horizon, in the trees).
     const bd = this.bg ? fitBackdrop({ width: W, stageHeight: this.stage.height, texW: this.bg.width, texH: this.bg.height }) : null;
     if (this.bg && bd) this.bg.setScale(bd.scale).setPosition(bd.x, bd.y);
+    if (this.bgFill) { const f = Math.max(W / this.bgFill.width, H / this.bgFill.height); this.bgFill.setScale(f).setPosition(W / 2, H / 2); }
     // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
     const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
