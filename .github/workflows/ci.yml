@@ -29,8 +29,9 @@ jobs:
       - name: Game data must match the pinned backend (no drift in the tracked public/data copy)
         run: node scripts/sync_data.mjs && git diff --exit-code -- public/data
       - run: npm run typecheck
+      - name: Production build (before unit tests, which inspect dist)
+        run: npm run build
       - run: npm test
-      - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
       - name: Release gate (no rejected Beast art, no sample route, no demo-tame in dist)
         run: npm run gate
