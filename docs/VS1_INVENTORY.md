@@ -15,6 +15,9 @@ Reviewed by DES: Tamer Center entry from the world (entrance (45,50), reach 2; m
 Reviewed by DES. Browser journey 98/98 (DES run): habitat entry banner and top label use plain names ("Dense Forest", "River and Lake"); Investigate and Talk prompts use plain names; gold "!" markers over available Tamers; pulsing ring at the Tamer Center door and at both discovery points. **Eel Pool marker: visible and not obscured** (ring around the whole pool, dark underlay; checked by object state and `e2e/out/22_poi_ph_01_near.png`). Collision: ART changed art props only; server collision data is untouched (layout, placement, 152 unit, 3x42 integration, CSP 5/5 pass).
 **Naming finding (open, text decision):** only the overworld drops `PH_`. Battle, Collection, Formation, Tamer Center, dialogue and starter screens still show "PH_Sprigdeer", "PH_Cave Prospector". Consistent policy needed (one switch in `nameOf` would change all screens and the tests that assert PH_ names). Not changed without a decision.
 
+## Playtest build, S-1 and S-2 (ENG changes reviewed by DES)
+See `docs/reviews/S1_S2_REVIEW.md`. Backend pin is now `7ddeb16` (branch, not backend main). DES ran: S-1 test red without the fix, green with; guest switch OFF refuses guests (403, no account) and the client falls back to sign-in with a working registration screen; switch ON reaches the world; starter Beasts cannot be harvested (server refuses, button disabled); `dist-playtest` is labelled and carries demo taming; production `dist` still passes the gate. Whole suite on the new backend: journey 98/98, integration 44 x3, unit 153.
+
 ## Content counts against GDD §2.2
 | Item | VS-1 target | In data | Status |
 |---|---|---|---|

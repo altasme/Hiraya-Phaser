@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T11:34:05.620Z",
+ "at": "2026-12-24T12:00:36.398Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -239,7 +239,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/91af896a-db35-43ac-a5fb-9bf39b51d43e/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/5d2734b7-6990-4c28-8a03-6ff66d8edf7e/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -312,9 +312,9 @@
    "detail": ""
   },
   {
-   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_07 L11)",
+   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L6)",
    "ok": true,
-   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_07\",\"level\":11}]"
+   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":6}]"
   },
   {
    "name": "hab_cave: the fight ends with a server result on screen (victory)",
@@ -329,7 +329,7 @@
   {
    "name": "Eel Pool: the discovery marker exists, is visible, and rings the landmark",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.5627749019617898,\"x\":5536,\"y\":2592,\"w\":213.8996386528015}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.725917770685775,\"x\":5536,\"y\":2592,\"w\":220.28033018112183}"
   },
   {
    "name": "Eel Pool: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -359,7 +359,7 @@
   {
    "name": "Glimmer Hollow: the discovery marker exists, is visible, and rings the landmark",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.6987839679448095,\"x\":3104,\"y\":231.68,\"w\":60.58418941497803}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.7483591071310344,\"x\":3104,\"y\":231.68,\"w\":61.12003936767542}"
   },
   {
    "name": "Glimmer Hollow: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -424,7 +424,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / 7a345003-11a4-4026-9e5f-e3d92b1f3bbe|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / 20a98747-0de2-4677-9d0f-2ddd554a6876|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -527,11 +527,12 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
+  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/91af896a-db35-43ac-a5fb-9bf39b51d43e/demo-tame",
+  "200 POST /beasts/5d2734b7-6990-4c28-8a03-6ff66d8edf7e/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
@@ -548,6 +549,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
+  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -562,7 +564,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /recovery",
-  "200 POST /beasts/6ad513f8-5747-4f2a-a003-b641b9e4165d/use-item",
+  "200 POST /beasts/f44b8ec4-08d0-44e5-8f0f-13af5d7d4272/use-item",
   "200 GET /recovery",
   "402 POST /items/healing-potion/buy",
   "200 GET /recovery",
@@ -570,9 +572,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /recovery"
+  "200 GET /beasts"
  ],
  "framesSeen": [
   "auth_ok",

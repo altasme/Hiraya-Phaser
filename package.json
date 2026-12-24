@@ -19,7 +19,8 @@
     "e2e:csp": "node e2e/csp_check.mjs",
     "gate": "node tools/release_gate.ts dist",
     "build:playtest": "node tools/build_playtest.ts",
-    "playtest": "node tools/playtest.ts"
+    "playtest": "node tools/playtest.ts",
+    "e2e:playtest": "node e2e/playtest_build.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
