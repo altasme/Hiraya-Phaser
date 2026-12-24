@@ -10,6 +10,8 @@
 | 4 | "Demo tame" in the production UI | Server is fail-closed (`collection/src/demo_taming.ts`: refused with `NODE_ENV=production` or a non-listed environment name). Client shows the button regardless and ships the call (`UIScene.ts`, `api.demoTame`) | Low if the server is configured correctly, but a UI/trust and misconfiguration risk |
 | 5 | S-1 RNG state in battle views | `BattleService.view()` (`battle/src/service.ts:309`) returns the whole `BattleState` including `rng` (every stream: damage, capture, AI). The setup view blanks it, the active view does not. A client that reads the stream state can predict capture rolls and damage variance and time capture throws. Exploit NOT demonstrated by ENG | High for economy integrity (captures) |
 
+| 6 | Sample-battle route in the production bundle | `?scene=battle&demo=1` starts the Battle scene with sample data (`BootScene.ts`); present in `dist` (grep). No server impact | Low (production-readiness) |
+
 ## Remediation, owners, acceptance
 ### 1. Refresh token (server + client)
 - Server: issue the refresh token as an `HttpOnly; Secure; SameSite=Strict; Path=/api/auth` cookie; `/auth/refresh` and `/auth/logout` read the cookie; reject refresh/logout without a same-origin `Origin` header or a custom header (CSRF defence); response body no longer returns the refresh token to browsers. Keep body tokens for non-browser clients behind an explicit flag if needed.
@@ -39,3 +41,6 @@
 
 ## Order and approvals needed
 1. Director decision on whether the server repo may be changed for items 1, 3, 5 (it is currently untouched by order). 2. ENG implements 2 and the client halves of 1, 3, 4 in a branch for DES review; server halves as a patch proposal for the server owner. 3. Each item is closed only by its acceptance test plus a manual security review, not by the general suite.
+
+### 6. Sample-battle route (client, DES-owned)
+Gate the route and `src/battle/demo.ts` behind `import.meta.env.DEV` so the production bundle contains neither. Acceptance: a release check greps `dist/app/*.js` for the sample view and the route and fails if found (ENG adds this gate once the fix is on the agreed path).
