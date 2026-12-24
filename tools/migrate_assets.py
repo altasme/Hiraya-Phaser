@@ -22,6 +22,8 @@ for root, dirs, files in os.walk(base):
         cp(os.path.join('client', 'assets', rel), rel, kind)
 for f in ['world_ph__art_layer_v2.json', 'town_test_map.json', 'town_test_cover.json', 'town_road_autotile_index.json']:
     cp(os.path.join('client', 'data', f), 'data/' + f, 'client-data')
+for f in ['card_fx.json', 'display_names.json']:
+    cp(os.path.join('client', 'src', 'data', f), 'game/' + f, 'game-data')
 for sub in ['beasts', 'cards', 'elements', 'habitats', 'items', 'npcs', 'pois', 'regions', 'statuses', 'combat', 'onboarding']:
     d = os.path.join(src, 'data', sub)
     if not os.path.isdir(d): continue

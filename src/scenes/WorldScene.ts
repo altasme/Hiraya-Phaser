@@ -203,7 +203,8 @@ export class WorldScene extends Phaser.Scene {
 
   private fit(): void {
     const { height } = this.scale;
-    const tile = Phaser.Math.Clamp(Math.round(height / 11.25), 40, 160);   // 64 px at 720 p, like the Godot client
+    const qz = Number(new URLSearchParams(location.search).get('tile'));   // QA only: ?tile=12 shows the whole region
+    const tile = qz > 0 ? qz : Phaser.Math.Clamp(Math.round(height / 11.25), 40, 160);   // 64 px at 720 p, like the Godot client
     this.tileScale = tile / T;
     this.cameras.main.setZoom(this.tileScale);
     this.layoutHud();

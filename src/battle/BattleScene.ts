@@ -1,0 +1,407 @@
+import Phaser from 'phaser';
+import { ACCENT, EFFECT_MARK, GROUND_X, LAYOUT, ROW_SCALE, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './model';
+
+const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
+const VFX = ['burst', 'slash', 'spark', 'glow', 'ring', 'streak', 'leaf', 'shield', 'speck', 'dust', 'ringground'];
+const FONT = 'Georgia, "Times New Roman", serif';
+
+interface UnitObj { view: UnitView; root: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; plate: Phaser.GameObjects.Container; hpFill: Phaser.GameObjects.Rectangle; hpText: Phaser.GameObjects.Text; badges: Phaser.GameObjects.Container; baseScale: number; feet: Phaser.Math.Vector2; idle: Phaser.Tweens.Tween }
+
+/** Battle presentation (ART). Renders a BattleView and plays BattleEvents; it decides nothing. Beast motion is procedural (tweens on the approved static battlers): no rigged Beast animation is part of the approved migrated assets. */
+export class BattleScene extends Phaser.Scene {
+  private view!: BattleView;
+  private bg?: Phaser.GameObjects.Image;
+  private units = new Map<string, UnitObj>();
+  private stage = new Phaser.Geom.Rectangle();
+  private dock!: Phaser.GameObjects.Container;
+  private cardObjs: Phaser.GameObjects.Container[] = [];
+  private apBar!: Phaser.GameObjects.Container;
+  private banner!: Phaser.GameObjects.Text;
+  private queue: BattleEvent[] = [];
+  private busy = false;
+  private names: Record<string, string> = {};
+  onCard?: (card: CardView) => void;
+  onEnd?: () => void;
+  private pending: BattleView | null = null;
+
+  constructor() { super('Battle'); }
+
+  private demo: { events: BattleEvent[]; delay: number } | null = null;
+  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; }
+
+  preload(): void {
+    const A = 'assets/';
+    for (const s of SPECIES) { if (!this.textures.exists(s + '_b')) this.load.image(s + '_b', A + `beasts/${s}/${s}__battler.png`); }
+    for (const v of VFX) if (!this.textures.exists('vfx_' + v)) this.load.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
+    if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
+    if (!this.cache.json.exists('display_names')) this.load.json('display_names', A + 'game/display_names.json');
+  }
+
+  create(): void {
+    this.names = (this.cache.json.get('display_names') as { names: Record<string, string> }).names;
+    this.makeTextures();
+    this.banner = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '40px', color: '#f6e7b4', fontStyle: 'bold', stroke: '#000', strokeThickness: 6 }).setOrigin(0.5).setDepth(900).setAlpha(0);
+    this.dock = this.add.container(0, 0).setDepth(500);
+    this.apBar = this.add.container(0, 0).setDepth(510);
+    this.scale.on('resize', () => this.layout());
+    if (this.pending) this.setView(this.pending);
+    if (this.demo) { const d = this.demo; this.time.delayedCall(d.delay, () => { void this.play(d.events); }); }
+  }
+
+  /** Procedural UI textures (cards, capsule): drawn at runtime so they stay crisp at any scale. */
+  private makeTextures(): void {
+    if (this.textures.exists('capsule')) return;
+    // Essence Capsule (original design, deliberately NOT a round ball): an upright glass vial of glowing essence with gold end caps and a leaf seal.
+    const g = this.add.graphics();
+    g.fillStyle(0x0a1a16, 0.5).fillEllipse(32, 58, 26, 6);
+    g.fillStyle(0xb98d2e).fillRoundedRect(22, 4, 20, 9, 3).fillRoundedRect(22, 51, 20, 9, 3);
+    g.fillStyle(0x2fa3b8, 0.95).fillRoundedRect(20, 11, 24, 42, 10);
+    g.fillStyle(0x8be6c8, 0.9).fillRoundedRect(24, 22, 16, 28, 7);
+    g.fillStyle(0xd8fff0, 0.85).fillRoundedRect(24, 14, 5, 34, 3);
+    g.lineStyle(2, 0x1c5560).strokeRoundedRect(20, 11, 24, 42, 10);
+    g.fillStyle(0x5fa83a).fillTriangle(32, 30, 40, 38, 32, 44).fillTriangle(32, 30, 24, 38, 32, 44);
+    g.generateTexture('capsule', 64, 64); g.destroy();
+  }
+
+  setView(v: BattleView): void {
+    this.view = v;
+    this.units.forEach(u => { u.root.destroy(); u.idle.stop(); });
+    this.units.clear();
+    this.setBackground(v.background);
+    for (const u of v.units) this.addUnit(u);
+    this.layout();
+    this.renderDock();
+    this.renderAp();
+  }
+
+  private setBackground(key: string): void {
+    this.bg?.destroy();
+    // Only the forest backdrop exists as approved art. Cave and river battle backdrops are MISSING production assets (see docs/art/MIGRATION_REPORT.md): nothing is substituted for them.
+    const tex = this.textures.exists(key) ? key : null;
+    if (tex) this.bg = this.add.image(0, 0, tex).setDepth(0);
+    else this.bg = undefined;
+  }
+
+  private addUnit(v: UnitView): void {
+    const root = this.add.container(0, 0).setDepth(100);
+    const shadow = this.add.ellipse(0, 0, 220, 44, 0x000000, 0.35);
+    const img = this.add.image(0, 0, v.species + '_b').setOrigin(GROUND_X[v.species] ?? 0.5, 1);
+    if (v.side === 'enemy') img.setFlipX(true).setOrigin(1 - (GROUND_X[v.species] ?? 0.5), 1);   // enemies face left
+    const plate = this.add.container(0, 0);
+    const accent = ACCENT[v.element] ?? 0x8a8a8a;
+    const bgp = this.add.rectangle(0, 0, 184, 54, 0x120d0a, 0.82).setStrokeStyle(2, accent, 0.9);
+    const chip = this.add.rectangle(-84, -13, 8, 22, accent);
+    const name = this.add.text(-74, -26, `${(this.names[v.species] ?? v.name).replace(/^PH_/, '')}  Lv ${v.level}`, { fontFamily: FONT, fontSize: '14px', color: '#f6f0dc' });
+    const hpBack = this.add.rectangle(-74, 8, 150, 10, 0x2b2420).setOrigin(0, 0.5);
+    const hpFill = this.add.rectangle(-74, 8, 150, 10, 0x6fc25a).setOrigin(0, 0.5);
+    const hpText = this.add.text(-74, 14, '', { fontFamily: 'sans-serif', fontSize: '11px', color: '#d8d0b8' });
+    const badges = this.add.container(0, 34);
+    plate.add([bgp, chip, name, hpBack, hpFill, hpText, badges]);
+    root.add([shadow, img, plate]);
+    const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
+    this.units.set(v.id, o);
+    this.refreshUnit(o);
+  }
+
+  private refreshUnit(o: UnitObj): void {
+    const v = o.view, r = Phaser.Math.Clamp(v.hp / v.hpMax, 0, 1);
+    o.hpFill.setScale(r, 1).setFillStyle(r > 0.5 ? 0x6fc25a : r > 0.25 ? 0xd9b13b : 0xd2603a);
+    o.hpText.setText(`${v.hp} / ${v.hpMax}`);
+    o.badges.removeAll(true);
+    let x = -74;
+    for (const s of v.statuses) {
+      const st = STATUS_STYLE[s.id];
+      const b = this.statusBadge(st.shape, st.color, `${st.label} ${s.turns}`);
+      b.setPosition(x, 0); o.badges.add(b); x += 62;
+    }
+    if (v.defend) { const b = this.statusBadge('brace', 0xc9d6e0, 'Defend'); b.setPosition(x, 0); o.badges.add(b); }
+    o.img.setAlpha(v.down ? 0.0 : 1);
+    o.shadow.setAlpha(v.down ? 0 : 0.35);
+  }
+
+  /** Status badge = icon shape + name + turns (colour is never the only cue). */
+  private statusBadge(shape: string, color: number, label: string): Phaser.GameObjects.Container {
+    const g = this.add.graphics();
+    g.fillStyle(0x120d0a, 0.85).fillRoundedRect(0, -8, 58, 18, 5).lineStyle(1.5, color, 1).strokeRoundedRect(0, -8, 58, 18, 5);
+    g.fillStyle(color, 1);
+    const cx = 9, cy = 1;
+    switch (shape) {
+      case 'shield': g.fillPoints([new Phaser.Math.Vector2(cx - 5, cy - 5), new Phaser.Math.Vector2(cx + 5, cy - 5), new Phaser.Math.Vector2(cx + 5, cy + 1), new Phaser.Math.Vector2(cx, cy + 6), new Phaser.Math.Vector2(cx - 5, cy + 1)], true); break;
+      case 'drop': g.fillCircle(cx, cy + 2, 4).fillTriangle(cx - 4, cy + 1, cx + 4, cy + 1, cx, cy - 6); break;
+      case 'flame': g.fillTriangle(cx - 5, cy + 6, cx + 5, cy + 6, cx, cy - 7).fillStyle(0xfff0b0).fillTriangle(cx - 2, cy + 6, cx + 2, cy + 6, cx, cy); break;
+      case 'chevrons': g.fillTriangle(cx - 5, cy + 1, cx + 5, cy + 1, cx, cy - 5).fillTriangle(cx - 5, cy + 7, cx + 5, cy + 7, cx, cy + 1); break;
+      case 'down': g.fillTriangle(cx - 5, cy - 4, cx + 5, cy - 4, cx, cy + 6); break;
+      case 'star': { const pts: Phaser.Math.Vector2[] = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.6 : 6; const a = -Math.PI / 2 + i * Math.PI / 5; pts.push(new Phaser.Math.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r)); } g.fillPoints(pts, true); break; }
+      default: g.fillRect(cx - 5, cy - 4, 10, 8); break;                   // brace
+    }
+    const t = this.add.text(20, -6, label, { fontFamily: 'sans-serif', fontSize: '10px', color: '#f0e8d0' });
+    return this.add.container(0, 0, [g, t]);
+  }
+
+  private layout(): void {
+    if (!this.view) return;
+    const { width: W, height: H } = this.scale;
+    const dockH = Math.round(Phaser.Math.Clamp(H * 0.27, 120, 300));
+    this.stage.setTo(0, 0, W, H - dockH);
+    if (this.bg) { const s = Math.max(W / this.bg.width, H / this.bg.height); this.bg.setScale(s).setPosition(W / 2, H / 2); }
+    const k = this.stage.height / (1080 - 1080 * 0.27);                  // art is delivered for a 1080p-high stage
+    for (const o of this.units.values()) {
+      const v = o.view, dir = v.side === 'player' ? -1 : 1;
+      const x = W / 2 + dir * LAYOUT.col[v.row] * W, y = this.stage.height * LAYOUT.ground[v.row];
+      o.baseScale = ROW_SCALE[v.row] * k;
+      o.root.setPosition(x, y);
+      o.img.setScale(o.baseScale);
+      o.shadow.setSize(o.img.displayWidth * 0.7, o.img.displayWidth * 0.14).setPosition(0, -2);
+      const ps = Math.max(0.7, Math.min(1.15, H / 1000));
+      const half = 92 * ps, minX = half + 6 - x, maxX = W - half - 6 - x;
+      o.plate.setPosition(Phaser.Math.Clamp(0, minX, maxX), -o.img.displayHeight - 34 * ps).setScale(ps);
+      o.feet.set(x, y);
+      o.idle?.stop();
+      o.img.setScale(o.baseScale, o.baseScale);
+      if (!v.down) o.idle = this.tweens.add({ targets: o.img, scaleY: o.baseScale * 1.025, duration: 900 + (v.row === 'mid' ? 120 : 0) + (v.side === 'enemy' ? 90 : 0), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    this.banner.setPosition(W / 2, this.stage.height * 0.3).setFontSize(Math.round(Math.max(26, H * 0.045)));
+    this.renderDock();
+    this.renderAp();
+  }
+
+  // ---- card dock -----------------------------------------------------------------------------------------------------------------------------------
+
+  private renderApLayout = 0;
+  private renderAp(): void {
+    this.apBar.removeAll(true);
+    if (!this.view) return;
+    const { width: W, height: H } = this.scale;
+    const n = this.view.apMax, r = Math.max(9, H * 0.014), gap = r * 2.7;
+    const x0 = W / 2 - ((n - 1) * gap) / 2, y = this.stage.height + 18 + r;
+    this.apBar.add(this.add.text(x0 - r * 3.2, y, 'AP', { fontFamily: FONT, fontSize: Math.round(r * 1.5) + 'px', color: '#e8dcb0' }).setOrigin(1, 0.5));
+    for (let i = 0; i < n; i++) {
+      const on = i < this.view.ap;
+      this.apBar.add(this.add.circle(x0 + i * gap, y, r, on ? 0xf0c84a : 0x2b241c, 1).setStrokeStyle(2, on ? 0xfff0b0 : 0x5a4d38));
+    }
+    this.renderApLayout++;
+  }
+
+  private cardTexture(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
+    const accent = ACCENT[c.element] ?? ACCENT.none;
+    const ct = this.add.container(0, 0);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2 + 3, -h / 2 + 5, w, h, 12);
+    g.fillStyle(c.playable ? 0x2a2018 : 0x1a1612, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+    g.lineStyle(3, accent, c.playable ? 1 : 0.4).strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+    g.fillStyle(accent, c.playable ? 0.9 : 0.35).fillRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h * 0.2, 8);
+    g.fillStyle(0x120d0a, 1).fillCircle(-w / 2 + 22, -h / 2 + 22, 17).lineStyle(2, 0xf0c84a).strokeCircle(-w / 2 + 22, -h / 2 + 22, 17);
+    const fs = Math.max(10, Math.round(w * 0.1));
+    const cost = this.add.text(-w / 2 + 22, -h / 2 + 22, String(c.cost), { fontFamily: FONT, fontSize: Math.round(fs * 1.6) + 'px', color: '#f0c84a', fontStyle: 'bold' }).setOrigin(0.5);
+    const name = this.add.text(-w / 2 + 46, -h / 2 + 22, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(fs * 1.15) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 3, wordWrap: { width: w - 56 } }).setOrigin(0, 0.5);
+    const kind = this.add.text(0, -h / 2 + h * 0.3, `${c.category}${c.power ? ' · ' + c.power : ''}`, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#e8dcb0' }).setOrigin(0.5);
+    const desc = this.add.text(0, h * 0.08, c.desc, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.95) + 'px', color: '#d8d0b8', align: 'center', wordWrap: { width: w - 20 } }).setOrigin(0.5, 0);
+    ct.add([g, cost, name, kind, desc]);
+    if (!c.playable) ct.setAlpha(0.65);
+    return ct;
+  }
+
+  private renderDock(): void {
+    this.cardObjs.forEach(c => c.destroy()); this.cardObjs = [];
+    this.dock.removeAll(true);
+    if (!this.view) return;
+    const { width: W, height: H } = this.scale;
+    const dh = H - this.stage.height;
+    const bar = this.add.rectangle(W / 2, this.stage.height + dh / 2, W, dh, 0x120d0a, 0.88);
+    this.dock.add(bar);
+    this.dock.add(this.add.rectangle(W / 2, this.stage.height, W, 3, 0xc9a94a, 0.7));
+    const hand = this.view.hand, n = hand.length;
+    const ch = dh * 0.66, cw = Math.min(ch * 0.72, (W * 0.92) / Math.max(n, 1) - 12);
+    const gap = cw + 12, x0 = W / 2 - ((n - 1) * gap) / 2, y = this.stage.height + dh * 0.58;
+    hand.forEach((c, i) => {
+      const obj = this.cardTexture(c, cw, ch).setPosition(x0 + i * gap, y).setDepth(520);
+      if (c.playable) {
+        const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+        obj.add(hit);
+        hit.on('pointerover', () => this.tweens.add({ targets: obj, y: y - 14, scale: 1.06, duration: 120 }));
+        hit.on('pointerout', () => this.tweens.add({ targets: obj, y, scale: 1, duration: 120 }));
+        hit.on('pointerdown', () => this.onCard?.(c));
+      }
+      this.cardObjs.push(obj);
+    });
+  }
+
+  // ---- events --------------------------------------------------------------------------------------------------------------------------------------
+
+  play(events: BattleEvent[]): Promise<void> {
+    this.queue.push(...events);
+    return new Promise(res => { const poll = () => { if (!this.busy && this.queue.length === 0) res(); else this.time.delayedCall(60, poll); }; this.pump(); poll(); });
+  }
+
+  private async pump(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    while (this.queue.length) await this.run(this.queue.shift()!);
+    this.busy = false;
+  }
+
+  private wait(ms: number): Promise<void> { return new Promise(r => this.time.delayedCall(ms, r)); }
+  private tween(cfg: Phaser.Types.Tweens.TweenBuilderConfig): Promise<void> { return new Promise(r => this.tweens.add({ ...cfg, onComplete: () => r() })); }
+
+  private async run(e: BattleEvent): Promise<void> {
+    switch (e.t) {
+      case 'banner': return this.showBanner(e.text);
+      case 'card': return this.playCard(e);
+      case 'damage': return this.hit(e);
+      case 'heal': return this.heal(e);
+      case 'status': return this.statusPop(e);
+      case 'defend': { const u = this.units.get(e.actor); if (u) { u.view.defend = true; this.refreshUnit(u); this.ring(u.feet.x, u.feet.y - u.img.displayHeight / 2, 0xc9d6e0, 1.1); } return this.wait(350); }
+      case 'down': return this.defeat(e.target);
+      case 'capture': return this.capture(e);
+      case 'end': return this.finish(e.result);
+    }
+  }
+
+  private async showBanner(text: string): Promise<void> {
+    this.banner.setText(text).setAlpha(0).setScale(0.8);
+    await this.tween({ targets: this.banner, alpha: 1, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    await this.wait(650);
+    await this.tween({ targets: this.banner, alpha: 0, duration: 260 });
+  }
+
+  private async playCard(e: Extract<BattleEvent, { t: 'card' }>): Promise<void> {
+    const a = this.units.get(e.actor); if (!a) return;
+    const col = ACCENT[e.element] ?? ACCENT.none;
+    const dir = a.view.side === 'player' ? 1 : -1;
+    const tgt = e.targets.map(t => this.units.get(t)).filter(Boolean) as UnitObj[];
+    await this.tween({ targets: a.img, scaleX: a.baseScale * 1.06, scaleY: a.baseScale * 0.92, duration: 140, ease: 'Sine.easeOut' });       // anticipation squash
+    this.glow(a.feet.x, a.feet.y - a.img.displayHeight * 0.5, col, 1.2);
+    const melee = ['physical', 'standard', 'bypass'].includes(e.category) || e.category === 'elemental';
+    if (melee && tgt[0] && tgt[0].view.side !== a.view.side) {
+      const dx = (tgt[0].feet.x - a.feet.x) * 0.55;
+      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y - 12, duration: 170, ease: 'Cubic.easeIn' });                         // lunge
+      this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 90 });
+      for (const t of tgt) this.cardFx(e.element, e.category, t);
+      await this.wait(120);
+      this.tweens.add({ targets: a.root, x: a.feet.x, y: a.feet.y, duration: 260, ease: 'Cubic.easeOut' });
+    } else {
+      this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 120 });
+      await this.tween({ targets: a.root, y: a.feet.y - 18 * dir * dir, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
+      for (const t of tgt) this.cardFx(e.element, e.category, t);
+    }
+    await this.wait(160);
+  }
+
+  /** Element effect shape (ART): bursts, slashes and sparks tinted with the element accent; guard shows a shield, support shows leaves/specks. */
+  private cardFx(element: string, category: string, t: UnitObj): void {
+    const col = ACCENT[element] ?? ACCENT.none, x = t.feet.x, y = t.feet.y - t.img.displayHeight * 0.5;
+    if (category === 'defensive') { this.pop('vfx_shield', x, y, col, 1.6, 600); return; }
+    if (category === 'support') { this.sparkles(x, y, col, 'vfx_speck'); return; }
+    if (category === 'standard') { this.pop('vfx_slash', x, y, ACCENT.none, 1.5, 300); return; }
+    this.pop('vfx_burst', x, y, col, 1.7, 420);
+    this.pop(element === 'elem_flora' ? 'vfx_leaf' : element === 'elem_volt' ? 'vfx_spark' : 'vfx_slash', x, y, col, 1.4, 360);
+    this.ring(x, t.feet.y, col, 1);
+  }
+
+  private pop(key: string, x: number, y: number, tint: number, scale: number, ms: number): void {
+    const s = this.add.image(x, y, key).setDepth(700).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(scale * 0.4).setAlpha(0.95).setRotation(Phaser.Math.FloatBetween(-0.4, 0.4));
+    this.tweens.add({ targets: s, scale: scale * (this.scale.height / 900), alpha: 0, duration: ms, ease: 'Cubic.easeOut', onComplete: () => s.destroy() });
+  }
+  private glow(x: number, y: number, tint: number, scale: number): void { this.pop('vfx_glow', x, y, tint, scale * 1.4, 380); }
+  private ring(x: number, y: number, tint: number, scale: number): void {
+    const s = this.add.image(x, y, 'vfx_ringground').setDepth(90).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3 * scale).setAlpha(0.9);
+    this.tweens.add({ targets: s, scale: 1.3 * scale * (this.scale.height / 1000), alpha: 0, duration: 500, ease: 'Cubic.easeOut', onComplete: () => s.destroy() });
+  }
+  private sparkles(x: number, y: number, tint: number, key: string): void {
+    for (let i = 0; i < 12; i++) {
+      const s = this.add.image(x + Phaser.Math.Between(-50, 50), y + Phaser.Math.Between(-20, 50), key).setDepth(700).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(Phaser.Math.FloatBetween(0.2, 0.5)).setAlpha(0);
+      this.tweens.add({ targets: s, y: s.y - Phaser.Math.Between(60, 130), alpha: { from: 0.9, to: 0 }, duration: Phaser.Math.Between(600, 1000), delay: i * 40, onComplete: () => s.destroy() });
+    }
+  }
+
+  private async hit(e: Extract<BattleEvent, { t: 'damage' }>): Promise<void> {
+    const u = this.units.get(e.target); if (!u) return;
+    const strong = e.mod === 125, resisted = e.mod === 80;
+    u.view.hp = Math.max(0, u.view.hp - e.amount);
+    const dir = u.view.side === 'player' ? -1 : 1;
+    this.cameras.main.shake(strong ? 220 : 140, (strong ? 9 : 5) / this.scale.height * 2);
+    u.img.setTintFill(0xffffff);
+    this.tweens.add({ targets: u.root, x: u.feet.x + dir * (strong ? 26 : 14), duration: 70, yoyo: true });
+    this.time.delayedCall(90, () => u.img.clearTint());
+    this.damageNumber(u, e.amount, e.mod, !!e.guarded);
+    this.refreshUnit(u);
+    await this.wait(strong ? 520 : 400);
+    void resisted;
+  }
+
+  private damageNumber(u: UnitObj, amount: number, mod: number, guarded: boolean): void {
+    const x = u.feet.x, y = u.feet.y - u.img.displayHeight * 0.85;
+    const fs = Math.round(this.scale.height * (mod === 125 ? 0.062 : mod === 80 ? 0.042 : 0.052));
+    const col = mod === 125 ? '#ffd24a' : mod === 80 ? '#b9c4cc' : '#ffffff';
+    const t = this.add.text(x, y, String(amount), { fontFamily: FONT, fontSize: fs + 'px', color: col, fontStyle: 'bold', stroke: '#1a0e08', strokeThickness: 7 }).setOrigin(0.5).setDepth(800);
+    const mark = EFFECT_MARK[mod] + (guarded ? (mod !== 100 ? ' · ' : '') + 'Guarded' : '');
+    const m = mark ? this.add.text(x, y + fs * 0.75, mark, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.34) + 'px', color: col, stroke: '#1a0e08', strokeThickness: 4 }).setOrigin(0.5).setDepth(800) : null;
+    this.tweens.add({ targets: [t, ...(m ? [m] : [])], y: '-=' + fs * 1.1, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Cubic.easeOut', delay: 150, onComplete: () => { t.destroy(); m?.destroy(); } });
+  }
+
+  private async heal(e: Extract<BattleEvent, { t: 'heal' }>): Promise<void> {
+    const u = this.units.get(e.target); if (!u) return;
+    u.view.hp = Math.min(u.view.hpMax, u.view.hp + e.amount);
+    this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0x7fe08a, 'vfx_speck');
+    const fs = Math.round(this.scale.height * 0.048);
+    const t = this.add.text(u.feet.x, u.feet.y - u.img.displayHeight * 0.85, `+${e.amount}`, { fontFamily: FONT, fontSize: fs + 'px', color: '#8ff0a0', fontStyle: 'bold', stroke: '#0c2412', strokeThickness: 6 }).setOrigin(0.5).setDepth(800);
+    this.tweens.add({ targets: t, y: t.y - fs, alpha: 0, duration: 900, delay: 150, onComplete: () => t.destroy() });
+    this.refreshUnit(u);
+    await this.wait(450);
+  }
+
+  private async statusPop(e: Extract<BattleEvent, { t: 'status' }>): Promise<void> {
+    const u = this.units.get(e.target); if (!u) return;
+    const st = STATUS_STYLE[e.status as StatusId];
+    if (e.applied) { if (!u.view.statuses.some(s => s.id === e.status)) u.view.statuses.push({ id: e.status, turns: 2 }); } else u.view.statuses = u.view.statuses.filter(s => s.id !== e.status);
+    this.refreshUnit(u);
+    const tx = this.add.text(u.feet.x, u.feet.y - u.img.displayHeight - 8, (e.applied ? '' : 'Cured: ') + st.label, { fontFamily: FONT, fontSize: Math.round(this.scale.height * 0.032) + 'px', color: '#' + st.color.toString(16).padStart(6, '0'), stroke: '#120d0a', strokeThickness: 5, fontStyle: 'bold' }).setOrigin(0.5).setDepth(800);
+    this.tweens.add({ targets: tx, y: tx.y - 36, alpha: 0, duration: 900, delay: 250, onComplete: () => tx.destroy() });
+    await this.wait(380);
+  }
+
+  private async defeat(id: string): Promise<void> {
+    const u = this.units.get(id); if (!u) return;
+    u.idle?.stop();
+    this.cameras.main.shake(260, 10 / this.scale.height * 2);
+    u.view.down = true;
+    await this.tween({ targets: u.img, angle: u.view.side === 'player' ? -78 : 78, y: 8, alpha: 0, duration: 650, ease: 'Cubic.easeIn' });
+    this.pop('vfx_dust', u.feet.x, u.feet.y - 20, 0xd8cdb0, 1.6, 600);
+    u.shadow.setAlpha(0);
+    this.refreshUnit(u);
+  }
+
+  private async capture(e: Extract<BattleEvent, { t: 'capture' }>): Promise<void> {
+    const u = this.units.get(e.target); if (!u) return;
+    const pl = [...this.units.values()].find(x => x.view.side === 'player' && !x.view.down) ?? u;
+    const cap = this.add.image(pl.feet.x, pl.feet.y - pl.img.displayHeight * 0.6, 'capsule').setDepth(750).setScale(this.scale.height / 1000);
+    const end = new Phaser.Math.Vector2(u.feet.x, u.feet.y - u.img.displayHeight * 0.55);
+    await this.tween({ targets: cap, x: end.x, y: { value: end.y, ease: 'Sine.easeIn' }, angle: 540, duration: 650, ease: 'Sine.easeOut' });
+    this.pop('vfx_burst', end.x, end.y, 0xfff0b0, 1.4, 300);
+    await this.tween({ targets: u.img, scale: 0.02, alpha: 0, duration: 340, ease: 'Cubic.easeIn' });                                    // absorbed
+    await this.tween({ targets: cap, y: u.feet.y - 20, duration: 300, ease: 'Bounce.easeOut' });
+    for (let i = 0; i < e.shakes; i++) { await this.tween({ targets: cap, angle: { from: -22, to: 22 }, duration: 160, yoyo: true }); await this.wait(280); }
+    if (e.success) {
+      this.pop('vfx_glow', cap.x, cap.y, 0xffe48a, 2.4, 700); this.sparkles(cap.x, cap.y, 0xffe48a, 'vfx_spark');
+      await this.wait(400);
+      await this.tween({ targets: cap, alpha: 0, duration: 300 });
+    } else {
+      this.pop('vfx_burst', cap.x, cap.y, 0xd2603a, 1.3, 300);
+      cap.destroy();
+      u.img.setScale(u.baseScale).setAlpha(1);
+      await this.wait(300);
+    }
+  }
+
+  private async finish(result: 'victory' | 'defeat' | 'captured'): Promise<void> {
+    if (result === 'defeat') {
+      await this.showBanner('Defeat');
+      this.add.rectangle(this.scale.width / 2, this.scale.height / 2, this.scale.width, this.scale.height, 0x0a0606, 0.0).setDepth(850);
+      return;
+    }
+    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.root, y: u.feet.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
+    this.pop('vfx_burst', this.scale.width / 2, this.stage.height * 0.4, 0xf6dc8a, 3, 900);
+    await this.showBanner(result === 'captured' ? 'Captured!' : 'Victory!');
+    this.onEnd?.();
+  }
+}

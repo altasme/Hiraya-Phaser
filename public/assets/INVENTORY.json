@@ -903,6 +903,20 @@
   "sha1": "b7c316952b56"
  },
  {
+  "from": "client/src/data/card_fx.json",
+  "to": "assets/game/card_fx.json",
+  "bytes": 4571,
+  "kind": "game-data",
+  "sha1": "28bdf130903a"
+ },
+ {
+  "from": "client/src/data/display_names.json",
+  "to": "assets/game/display_names.json",
+  "bytes": 1948,
+  "kind": "game-data",
+  "sha1": "d79c363cea9c"
+ },
+ {
   "from": "data/beasts/beast_ph_01.json",
   "to": "assets/game/beasts/beast_ph_01.json",
   "bytes": 1077,

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
@@ -54,6 +55,13 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    const q = new URLSearchParams(location.search);
+    if (q.get('scene') === 'battle') {
+      // Presentation demo route (sample data): ?scene=battle&demo=1 plays the sample event script.
+      this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
+      return;
+    }
+    if (q.get('scene') === 'ui') { this.scene.start('UI', { screen: q.get('screen') ?? 'login' }); return; }
     this.scene.start('World');
   }
 }

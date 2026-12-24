@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene } from './scenes/WorldScene';
+import { BattleScene } from './battle/BattleScene';
+import { UIScene } from './ui/UIScene';
 
 // ART (H-ART-P01): presentation shell. Scenes are registered here; game rules and server state belong to ENG/DES interfaces.
 new Phaser.Game({
@@ -10,5 +12,6 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   render: { antialias: true, roundPixels: false, powerPreference: 'high-performance' },
   input: { activePointers: 3 },
-  scene: [BootScene, WorldScene],
+  dom: { createContainer: true },
+  scene: [BootScene, WorldScene, BattleScene, UIScene],
 });
