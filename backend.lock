@@ -1,0 +1,4 @@
+# The existing Hiraya Wildlands server, rules and data are the ONLY authority for game rules (no copy lives in this repository).
+# tools/fetch_backend.mjs checks this exact commit out into .backend/ (gitignored). Bump it deliberately and run the integration tests.
+repo=https://github.com/altasme/Hiraya-Wildlands.git
+commit=98c8b8d02face4945c6eb972697b413626f384af

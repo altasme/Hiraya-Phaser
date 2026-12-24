@@ -1,0 +1,33 @@
+{
+  "name": "hiraya-phaser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Hiraya Wildlands browser client: Phaser 4 + TypeScript + Vite. Presentation only; every rule is decided by the existing server.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude 'tests/integration/**'",
+    "test:integration": "vitest run tests/integration",
+    "backend:fetch": "node tools/fetch_backend.ts",
+    "assets:sync": "node tools/sync_assets.ts",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "ws": "8.23.4",
+    "@types/ws": "8.18.2",
+    "pg": "8.23.1",
+    "@types/pg": "8.23.1",
+    "playwright": "1.66.1"
+  }
+}
