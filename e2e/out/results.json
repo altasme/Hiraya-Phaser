@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T14:08:56.621Z",
+ "at": "2026-12-24T17:16:42.815Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -117,7 +117,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -239,7 +239,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/583432a6-d492-4a2c-8bbb-6b0557ca3d54/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/a3fc15a7-bc02-436e-811c-66c1de2fbdb6/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -312,9 +312,9 @@
    "detail": ""
   },
   {
-   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L6)",
+   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L5)",
    "ok": true,
-   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":6}]"
+   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":5}]"
   },
   {
    "name": "hab_cave: the fight ends with a server result on screen (victory)",
@@ -329,7 +329,7 @@
   {
    "name": "Eel Pool: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.956566070232354,\"x\":5536,\"y\":2592,\"w\":229.3012499809265}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.5526486141745263,\"x\":5536,\"y\":2592,\"w\":213.50358605384827}"
   },
   {
    "name": "Eel Pool: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -359,7 +359,7 @@
   {
    "name": "Glimmer Hollow: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.9666385601821843,\"x\":3104,\"y\":231.68,\"w\":63.47939834594763}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.7129815949411786,\"x\":3104,\"y\":231.68,\"w\":60.73764972686786}"
   },
   {
    "name": "Glimmer Hollow: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -454,7 +454,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / 5768a7fa-0396-4c3f-9188-ad035a770cfb|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / 98572878-d3a9-4f5f-b20e-341df42d15cd|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -524,7 +524,7 @@
   {
    "name": "[Mudhorn] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T1189939|beast_ph_02|tamed|starter|1"
+   "detail": "Vs1T1474911|beast_ph_02|tamed|starter|1"
   },
   {
    "name": "[Mudhorn] the first forest encounter is the guided fight: beast_ph_03 at level 2",
@@ -574,7 +574,7 @@
   {
    "name": "[Sprigdeer] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T2230224|beast_ph_01|tamed|starter|1"
+   "detail": "Vs1T2512901|beast_ph_01|tamed|starter|1"
   },
   {
    "name": "[Sprigdeer] the first forest encounter is the guided fight: beast_ph_02 at level 2",
@@ -624,7 +624,7 @@
   {
    "name": "[Hoodfang] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T3269638|beast_ph_03|tamed|starter|1"
+   "detail": "Vs1T3548215|beast_ph_03|tamed|starter|1"
   },
   {
    "name": "[Hoodfang] the first forest encounter is the guided fight: beast_ph_01 at level 2",
@@ -665,7 +665,6 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -687,12 +686,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 POST /beasts/583432a6-d492-4a2c-8bbb-6b0557ca3d54/demo-tame",
+  "200 POST /beasts/a3fc15a7-bc02-436e-811c-66c1de2fbdb6/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
@@ -704,13 +698,6 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -727,7 +714,20 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
-  "200 GET /beasts"
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 PUT /beasts/b792aa2c-492a-4147-9441-21c7ad0df135/cards"
  ],
  "framesSeen": [
   "auth_ok",
