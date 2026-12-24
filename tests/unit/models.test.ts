@@ -146,3 +146,11 @@ describe("WorldController (server-confirmed movement)", () => {
     c.onWorldState(snap(48, 25, { npcs: [{ id: "npc_ph_04", x: 47, y: 26, facing: "up", available: false, reason: "done" }] })); tick(1000); expect(c.step("up")).toBe("sent");
   });
 });
+
+import { isTestData } from "../../src/collection/anomaly";
+describe("test-data guard (Collection / Formation screens)", () => {
+  it("flags only an impossible HP above the maximum", () => {
+    expect(isTestData({ hp: 9999, maxHp: 114 })).toBe(true);
+    expect(isTestData({ hp: 114, maxHp: 114 })).toBe(false); expect(isTestData({ hp: 0, maxHp: 114 })).toBe(false); expect(isTestData({ hp: 60, maxHp: 114 })).toBe(false);
+  });
+});

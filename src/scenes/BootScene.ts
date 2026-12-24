@@ -59,7 +59,7 @@ export class BootScene extends Phaser.Scene {
 
   async create(): Promise<void> {
     const q = new URLSearchParams(location.search);
-    if (q.get('scene') === 'battle') {
+    if (import.meta.env.DEV && q.get('scene') === 'battle') {      // sample data: development builds only, never reachable in production
       // Presentation demo route (SAMPLE data, no server): ?scene=battle&demo=1 plays the sample event script. Used for ART captures only.
       this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;

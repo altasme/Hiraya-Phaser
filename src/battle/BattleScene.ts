@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
-import { BEAST_SET, beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
+import { beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
 import { layoutBattle, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
@@ -45,7 +45,7 @@ export class BattleScene extends Phaser.Scene {
 
   preload(): void {
     const A = 'assets/';
-    if (!this.textures.exists(SPECIES[0] + '_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', A + `${BEAST_SET}/bbox.json`);
+    loadBeasts(this);        // approved artwork only; a species without it gets a neutral placeholder drawn in readBeastBoxes
     for (const v of VFX) if (!this.textures.exists('vfx_' + v)) this.load.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
     if (!this.cache.json.exists('display_names')) this.load.json('display_names', A + 'game/display_names.json');
@@ -163,7 +163,7 @@ export class BattleScene extends Phaser.Scene {
   private layout(): void {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
-    const dockH = Math.round(Phaser.Math.Clamp(H * 0.27, 120, 300));
+    const dockH = Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));      // short (phone) screens get a taller dock so cards stay readable
     this.stage.setTo(0, 0, W, H - dockH);
     if (this.bg) { const s = Math.max(W / this.bg.width, H / this.bg.height); this.bg.setScale(s).setPosition(W / 2, H / 2); }
     // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
@@ -215,12 +215,21 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(c.playable ? 0x2a2018 : 0x1a1612, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 12);
     g.lineStyle(3, accent, c.playable ? 1 : 0.4).strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
     g.fillStyle(accent, c.playable ? 0.9 : 0.35).fillRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h * 0.2, 8);
-    g.fillStyle(0x120d0a, 1).fillCircle(-w / 2 + 22, -h / 2 + 22, 17).lineStyle(2, 0xf0c84a).strokeCircle(-w / 2 + 22, -h / 2 + 22, 17);
-    const fs = Math.max(10, Math.round(w * 0.1));
-    const cost = this.add.text(-w / 2 + 22, -h / 2 + 22, String(c.cost), { fontFamily: FONT, fontSize: Math.round(fs * 1.6) + 'px', color: '#f0c84a', fontStyle: 'bold' }).setOrigin(0.5);
-    const name = this.add.text(-w / 2 + 46, -h / 2 + 22, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(fs * 1.15) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 3, wordWrap: { width: w - 56 } }).setOrigin(0, 0.5);
-    const kind = this.add.text(0, -h / 2 + h * 0.37, `${c.category}${c.power ? ' · ' + c.power : ''}`, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#e8dcb0' }).setOrigin(0.5);
-    const desc = this.add.text(0, h * 0.14, c.desc, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.95) + 'px', color: '#d8d0b8', align: 'center', wordWrap: { width: w - 20 } }).setOrigin(0.5, 0);
+    // Every text is fitted into its own band (font shrinks until it fits, never overflows the card), and the bands do not overlap: header | kind | description.
+    const u = Math.min(w / 120, h / 170);                                   // card scale: 1 at 120 x 170
+    const fs = Math.max(8, Math.round(13 * u));
+    const fit = (tx: Phaser.GameObjects.Text, maxW: number, maxH: number, min = 7): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while ((tx.width > maxW || tx.height > maxH) && s > min) { s -= 1; tx.setFontSize(s); } return tx; };
+    const headH = h * 0.2, bandX = -w / 2 + 6, bandY = -h / 2 + 6, rr = Math.max(7, 17 * u);
+    g.fillStyle(0x120d0a, 1).fillCircle(bandX + rr, bandY + headH / 2, rr).lineStyle(2, 0xf0c84a).strokeCircle(bandX + rr, bandY + headH / 2, rr);
+    const cost = this.add.text(bandX + rr, bandY + headH / 2, String(c.cost), { fontFamily: FONT, fontSize: Math.round(rr * 1.2) + 'px', color: '#f0c84a', fontStyle: 'bold' }).setOrigin(0.5);
+    // header band: cost badge on the left, kind/power on the right; the name has its own full-width row below, then the description.
+    const kindW = w - 12 - rr * 2 - 12;
+    const kind = fit(this.add.text(w / 2 - 8, bandY + headH / 2, c.power ? `Power ${c.power}` : c.category, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 1 }).setOrigin(1, 0.5), kindW, headH - 2);
+    const nameY = bandY + headH + h * 0.03, nameH = h * 0.15;
+    const name = fit(this.add.text(0, nameY, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(fs * 1.35) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 2, align: 'center' }).setOrigin(0.5, 0), w - 14, nameH);
+    const descY = nameY + nameH + h * 0.03, descH = h / 2 - 8 - descY;
+    const desc = fit(this.add.text(0, descY, c.desc, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.95) + 'px', color: '#d8d0b8', align: 'center', wordWrap: { width: w - 20 } }).setOrigin(0.5, 0), w - 16, descH, 6);
+    ct.setData('size', [w, h]); ct.setData('bands', { head: [name.getBounds().y, name.getBounds().bottom], kind: [kind.getBounds().y, kind.getBounds().bottom], desc: [desc.getBounds().y, desc.getBounds().bottom] });
     ct.add([g, cost, name, kind, desc]);
     if (!c.playable) ct.setAlpha(0.65);
     return ct;
@@ -493,6 +502,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** What the screen is really showing, read from the drawn objects (not from the data the scene was given). Test and evidence hook. */
+  /** Geometry of the drawn dock for tests: each card's rectangle and the bounds of every text on it, plus the action buttons and the stage/dock boundary (screen pixels). */
+  dockAudit(): { screen: [number, number]; stageBottom: number; cards: Array<{ id: string; rect: number[]; texts: Array<{ t: string; b: number[] }> }>; actions: number[][] } {
+    const bb = (b: Phaser.Geom.Rectangle): number[] => [Math.round(b.x), Math.round(b.y), Math.round(b.right), Math.round(b.bottom)];
+    const cards = this.cardObjs.map(c => { const g = c.list[0] as Phaser.GameObjects.Graphics; void g; const texts = c.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text).map(o => ({ t: o.text, b: bb(o.getBounds()) }));
+      const [cw, ch] = c.getData('size') as [number, number]; const r = [Math.round(c.x - cw / 2), Math.round(c.y - ch / 2), Math.round(c.x + cw / 2), Math.round(c.y + ch / 2)];
+      return { id: c.name.replace('card-', ''), rect: r, texts }; });
+    return { screen: [this.scale.width, this.scale.height], stageBottom: Math.round(this.stage.height), cards, actions: this.actionObjs.map(a => bb(a.getBounds())) };
+  }
   rendered(): { units: Array<{ id: string; side: string; row: string; name: string; hpText: string; hpRatio: number; x: number; y: number; scaleX: number; visible: boolean }>; round: string; actions: string[]; cards: number; ticker: string } {
     return {
       units: [...this.units.values()].map(o => ({ id: o.view.id, side: o.view.side, row: o.view.row, name: o.nameT.text, hpText: o.hpText.text, hpRatio: o.hpFill.scaleX, x: Math.round(o.feet.x), y: Math.round(o.feet.y), scaleX: o.img.scaleX, visible: o.img.alpha > 0 })),
