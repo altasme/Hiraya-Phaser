@@ -1,0 +1,513 @@
+{
+ "assets": [
+  {
+   "id": "wsp_tree_family__broad",
+   "file": "assets/wsp_tree_family__broad.png",
+   "game_size_px": [
+    193,
+    224
+   ],
+   "native_size_px": [
+    707,
+    822
+   ],
+   "anchor_px": [
+    96,
+    220
+   ]
+  },
+  {
+   "id": "wsp_tree_family__conifer",
+   "file": "assets/wsp_tree_family__conifer.png",
+   "game_size_px": [
+    108,
+    256
+   ],
+   "native_size_px": [
+    356,
+    843
+   ],
+   "anchor_px": [
+    54,
+    252
+   ]
+  },
+  {
+   "id": "wsp_tree_family__slender",
+   "file": "assets/wsp_tree_family__slender.png",
+   "game_size_px": [
+    95,
+    192
+   ],
+   "native_size_px": [
+    342,
+    694
+   ],
+   "anchor_px": [
+    47,
+    188
+   ]
+  },
+  {
+   "id": "wsp_rock_formation__small_a",
+   "file": "assets/wsp_rock_formation__small_a.png",
+   "game_size_px": [
+    56,
+    50
+   ],
+   "native_size_px": [
+    270,
+    239
+   ],
+   "anchor_px": [
+    28,
+    46
+   ]
+  },
+  {
+   "id": "wsp_rock_formation__hero",
+   "file": "assets/wsp_rock_formation__hero.png",
+   "game_size_px": [
+    160,
+    153
+   ],
+   "native_size_px": [
+    824,
+    790
+   ],
+   "anchor_px": [
+    80,
+    149
+   ]
+  },
+  {
+   "id": "wsp_rock_formation__small_b",
+   "file": "assets/wsp_rock_formation__small_b.png",
+   "game_size_px": [
+    64,
+    79
+   ],
+   "native_size_px": [
+    264,
+    325
+   ],
+   "anchor_px": [
+    32,
+    75
+   ]
+  },
+  {
+   "id": "wsp_signpost__single",
+   "file": "assets/wsp_signpost__single.png",
+   "game_size_px": [
+    51,
+    96
+   ],
+   "native_size_px": [
+    400,
+    746
+   ],
+   "anchor_px": [
+    25,
+    92
+   ]
+  },
+  {
+   "id": "wsp_signpost__double",
+   "file": "assets/wsp_signpost__double.png",
+   "game_size_px": [
+    64,
+    112
+   ],
+   "native_size_px": [
+    504,
+    888
+   ],
+   "anchor_px": [
+    32,
+    108
+   ]
+  },
+  {
+   "id": "wsp_bench__plain",
+   "file": "assets/wsp_bench__plain.png",
+   "game_size_px": [
+    96,
+    69
+   ],
+   "native_size_px": [
+    624,
+    450
+   ],
+   "anchor_px": [
+    48,
+    65
+   ]
+  },
+  {
+   "id": "wsp_bench__cushion",
+   "file": "assets/wsp_bench__cushion.png",
+   "game_size_px": [
+    96,
+    69
+   ],
+   "native_size_px": [
+    624,
+    449
+   ],
+   "anchor_px": [
+    48,
+    65
+   ]
+  },
+  {
+   "id": "wsp_crystal__blue",
+   "file": "assets/wsp_crystal__blue.png",
+   "game_size_px": [
+    86,
+    112
+   ],
+   "native_size_px": [
+    441,
+    573
+   ],
+   "anchor_px": [
+    43,
+    108
+   ]
+  },
+  {
+   "id": "wsp_crystal__teal",
+   "file": "assets/wsp_crystal__teal.png",
+   "game_size_px": [
+    86,
+    112
+   ],
+   "native_size_px": [
+    444,
+    578
+   ],
+   "anchor_px": [
+    43,
+    108
+   ]
+  },
+  {
+   "id": "wsp_crystal__violet",
+   "file": "assets/wsp_crystal__violet.png",
+   "game_size_px": [
+    87,
+    112
+   ],
+   "native_size_px": [
+    445,
+    572
+   ],
+   "anchor_px": [
+    43,
+    108
+   ]
+  },
+  {
+   "id": "wsp_vegetation__fern_a",
+   "file": "assets/wsp_vegetation__fern_a.png",
+   "game_size_px": [
+    64,
+    57
+   ],
+   "native_size_px": [
+    479,
+    426
+   ],
+   "anchor_px": [
+    32,
+    53
+   ]
+  },
+  {
+   "id": "wsp_vegetation__fern_b",
+   "file": "assets/wsp_vegetation__fern_b.png",
+   "game_size_px": [
+    64,
+    59
+   ],
+   "native_size_px": [
+    436,
+    400
+   ],
+   "anchor_px": [
+    32,
+    55
+   ]
+  },
+  {
+   "id": "wsp_vegetation__bush_flowering",
+   "file": "assets/wsp_vegetation__bush_flowering.png",
+   "game_size_px": [
+    96,
+    88
+   ],
+   "native_size_px": [
+    417,
+    384
+   ],
+   "anchor_px": [
+    48,
+    84
+   ]
+  },
+  {
+   "id": "wsp_vegetation__moss",
+   "file": "assets/wsp_vegetation__moss.png",
+   "game_size_px": [
+    72,
+    38
+   ],
+   "native_size_px": [
+    454,
+    241
+   ],
+   "anchor_px": [
+    36,
+    34
+   ]
+  },
+  {
+   "id": "wsp_vegetation__flowers_blue",
+   "file": "assets/wsp_vegetation__flowers_blue.png",
+   "game_size_px": [
+    40,
+    42
+   ],
+   "native_size_px": [
+    209,
+    220
+   ],
+   "anchor_px": [
+    20,
+    38
+   ]
+  },
+  {
+   "id": "wsp_vegetation__flowers_orange",
+   "file": "assets/wsp_vegetation__flowers_orange.png",
+   "game_size_px": [
+    40,
+    45
+   ],
+   "native_size_px": [
+    204,
+    227
+   ],
+   "anchor_px": [
+    20,
+    41
+   ]
+  },
+  {
+   "id": "wsp_vegetation__flowers_white",
+   "file": "assets/wsp_vegetation__flowers_white.png",
+   "game_size_px": [
+    40,
+    42
+   ],
+   "native_size_px": [
+    211,
+    224
+   ],
+   "anchor_px": [
+    20,
+    38
+   ]
+  },
+  {
+   "id": "wsp_vegetation__tuft_a",
+   "file": "assets/wsp_vegetation__tuft_a.png",
+   "game_size_px": [
+    40,
+    29
+   ],
+   "native_size_px": [
+    293,
+    212
+   ],
+   "anchor_px": [
+    20,
+    25
+   ]
+  },
+  {
+   "id": "wsp_vegetation__tuft_b",
+   "file": "assets/wsp_vegetation__tuft_b.png",
+   "game_size_px": [
+    40,
+    38
+   ],
+   "native_size_px": [
+    270,
+    257
+   ],
+   "anchor_px": [
+    20,
+    34
+   ]
+  },
+  {
+   "id": "wsp_vegetation__leaf_a",
+   "file": "assets/wsp_vegetation__leaf_a.png",
+   "game_size_px": [
+    28,
+    26
+   ],
+   "native_size_px": [
+    149,
+    137
+   ],
+   "anchor_px": [
+    14,
+    22
+   ]
+  },
+  {
+   "id": "wsp_vegetation__leaf_b",
+   "file": "assets/wsp_vegetation__leaf_b.png",
+   "game_size_px": [
+    28,
+    26
+   ],
+   "native_size_px": [
+    114,
+    104
+   ],
+   "anchor_px": [
+    14,
+    22
+   ]
+  },
+  {
+   "id": "wsp_vegetation__leaf_c",
+   "file": "assets/wsp_vegetation__leaf_c.png",
+   "game_size_px": [
+    28,
+    21
+   ],
+   "native_size_px": [
+    143,
+    109
+   ],
+   "anchor_px": [
+    14,
+    17
+   ]
+  },
+  {
+   "id": "wsp_vegetation__leaf_d",
+   "file": "assets/wsp_vegetation__leaf_d.png",
+   "game_size_px": [
+    28,
+    24
+   ],
+   "native_size_px": [
+    106,
+    92
+   ],
+   "anchor_px": [
+    14,
+    20
+   ]
+  },
+  {
+   "id": "wsp_river_prop__reeds_a",
+   "file": "assets/wsp_river_prop__reeds_a.png",
+   "game_size_px": [
+    76,
+    96
+   ],
+   "native_size_px": [
+    430,
+    544
+   ],
+   "anchor_px": [
+    38,
+    92
+   ]
+  },
+  {
+   "id": "wsp_river_prop__reeds_b",
+   "file": "assets/wsp_river_prop__reeds_b.png",
+   "game_size_px": [
+    54,
+    72
+   ],
+   "native_size_px": [
+    317,
+    423
+   ],
+   "anchor_px": [
+    27,
+    68
+   ]
+  },
+  {
+   "id": "wsp_river_prop__lily_pads",
+   "file": "assets/wsp_river_prop__lily_pads.png",
+   "game_size_px": [
+    80,
+    46
+   ],
+   "native_size_px": [
+    486,
+    282
+   ],
+   "anchor_px": [
+    40,
+    42
+   ]
+  },
+  {
+   "id": "wsp_river_prop__stepping_stones",
+   "file": "assets/wsp_river_prop__stepping_stones.png",
+   "game_size_px": [
+    88,
+    64
+   ],
+   "native_size_px": [
+    402,
+    293
+   ],
+   "anchor_px": [
+    44,
+    60
+   ]
+  },
+  {
+   "id": "wsp_river_prop__driftwood",
+   "file": "assets/wsp_river_prop__driftwood.png",
+   "game_size_px": [
+    96,
+    51
+   ],
+   "native_size_px": [
+    395,
+    209
+   ],
+   "anchor_px": [
+    48,
+    47
+   ]
+  },
+  {
+   "id": "wsp_cave_floor__tile",
+   "file": "assets/wsp_cave_floor__tile512.png",
+   "game_size_px": [
+    64,
+    64
+   ],
+   "native_size_px": [
+    512,
+    512
+   ],
+   "note": "seamless by half-offset blend (post-processing, no credit)"
+  }
+ ]
+}
