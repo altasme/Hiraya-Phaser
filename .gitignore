@@ -9,3 +9,4 @@ release
 .env
 test-results
 dist-e2e/
+dist-test/

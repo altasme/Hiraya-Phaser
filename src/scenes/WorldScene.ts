@@ -7,7 +7,8 @@ import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter } from '../world/tamercenter';
 import { nameOf } from '../data/names';
 import { str } from '../data/gamedata';
-import { objectiveKey } from '../world/objective';
+import { inferProgress, objectiveKey } from '../world/objective';
+import { habitatAt } from '../world/region';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
 
 const T = 64;
@@ -355,10 +356,19 @@ export class WorldScene extends Phaser.Scene {
     services.ctl.status = 'Battle over.'; services.rt.worldResume('world'); this.nearbyKey = ''; this.refreshHud();
   }
 
+  private beastCache: import('../net/protocol').Beast[] = []; private beastAt = 0; private riverSeen = false;
+  /** The objective strip needs the player's Beasts (progress). Read from the server at most every 4 s, then redraw the strip. */
+  private refreshBeasts(): void {
+    if (Date.now() - this.beastAt < 4000) return; this.beastAt = Date.now();
+    void services.api.beasts().then((r) => { if (r.ok && r.data) { this.beastCache = r.data.beasts; if (this.objectiveT?.active) this.objectiveT.setText(services.allowProposed ? str(services.data, objectiveKey({ beasts: this.beastCache, npcs: services.ctl.npcs, pois: services.ctl.pois, ...inferProgress(this.beastCache, services.ctl.npcs, services.ctl.pois), riverReached: this.riverSeen }), true) : ''); } });
+  }
+
   private refreshHud(): void {
     if (!this.status) return;
     const ctl = services.ctl; this.status.setText(ctl.status);
-    const key = objectiveKey({ beasts: [], npcs: ctl.npcs, pois: ctl.pois });
+    if (habitatAt(services.data.region, ctl.x, ctl.y) === 'hab_river_lake') this.riverSeen = true;
+    this.refreshBeasts();
+    const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });
     this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
     this.syncGate();
     const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? nameOf(hab) : '').setVisible(!!hab);
@@ -380,7 +390,7 @@ export class WorldScene extends Phaser.Scene {
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
     const n = ctl.nearby(); let y = height - 44 * k; const x = width / 2;
     const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, Math.min(420 * k, width * 0.6), 44 * k, fn, 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
-    for (const o of n.npcs) add(`Talk: ${nameOf(o.id)}`, `npc-${o.id}`, true, () => this.openUi('dialogue', { npcId: o.id }));
+    for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${nameOf(o.id)}: defeated` : `Talk: ${nameOf(o.id)}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
     for (const o of n.pois) add(`Investigate: ${nameOf(o.id)}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
     if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => this.openUi('tamercenter'));
     if (this.waiting) add('Resume the waiting encounter', 'resume-encounter', true, () => { ctl.locked = true; this.waiting = false; services.rt.resume('resume'); });

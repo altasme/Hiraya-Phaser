@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FormationModel, type FBeast } from "../../src/collection/formation_model";
 import { actionGroups, BattleModel, effectiveness, endText } from "../../src/battle/model";
 import { errorText, remainingText } from "../../src/world/reasons";
-import { objectiveKey } from "../../src/world/objective";
+import { inferProgress, objectiveKey } from "../../src/world/objective";
 import { WorldController, STEP_GAP_MS } from "../../src/world/controller";
 import { gameData } from "./helpers";
 import { matchup, str } from "../../src/data/gamedata";
@@ -103,6 +103,14 @@ describe("data and approval boundary", () => {
 });
 
 describe("objective strip derives from server state only", () => {
+  it("moves past the early steps once the Warden is done (the strip never says go to the forest after the gate opened)", () => {
+    const warden = { id: "npc_ph_04", x: 0, y: 0, facing: "up", available: false, reason: "done" };
+    expect(objectiveKey({ beasts: [], npcs: [warden], pois: [] })).toBe("ui.objective.gate_open");
+    expect(objectiveKey({ beasts: [], npcs: [warden], pois: [{ id: "poi_ph_02", x: 0, y: 0, available: false, reason: "done" }] })).toBe("ui.objective.done");
+  });
+  it("infers progress from what the server reports", () => {
+    expect(inferProgress([], [], [])).toEqual({ wildWins: 0, guidedWon: false });
+  });
   const beast = (o: Partial<Beast>): Beast => ({ id: "x", speciesId: "s", state: "tamed", level: 1, exp: 0, hp: 1, maxHp: 1, nickname: null, obtainedVia: "starter", equippedCards: [], unlockedCards: [], expToNext: 1, tamingPriceCentavos: null, name: "", element: "", rarity: "", atk: 1, def: 1, spd: 1, apMax: 6, recovering: false, ready: true, ...o });
   it("walks the approved order", () => {
     const base = { beasts: [beast({})], npcs: [], pois: [] };

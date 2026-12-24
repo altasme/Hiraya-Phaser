@@ -259,7 +259,8 @@ export class UIScene extends Phaser.Scene {
       chip.on('pointerup', () => { this.selected = id === sel ? '' : id; this.build(); });
       p.add([chip, text(this, x, py + 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 12 * k, b.ready ? COL.cream : COL.dim).setOrigin(0.5), text(this, x, py + 28 * k, b.ready ? (this.odd(b) ? 'TEST DATA' : `HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${inRes ? ' · reserve' : ''}`) : 'cannot fight', 11 * k, b.ready ? COL.dim : COL.danger).setOrigin(0.5)]);
     });
-    const by = h * 0.36;
+    // The Beast-moving buttons sit in their own row ABOVE the Save/Cancel (and Fight/Not now) row: the old fixed 0.36h put them under Cancel at 1280x720 (and on narrow screens). Regression: e2e/journey.mjs (formation audit at 5 sizes).
+    const by = Math.min(h * 0.36, h / 2 - 111 * k);
     p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, 36 * k, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
     p.add(button(this, cx0 - areaW * 0.3 + 140 * k, by, 'Remove', 110 * k, 36 * k, () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
     if (confirm && s) {
@@ -276,7 +277,7 @@ export class UIScene extends Phaser.Scene {
         const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);
         if (r.ok) { toast(this, 'Formation saved.', 1800, 'ok'); this.back(); } else { this.say(errorText(r.code), 'error'); if (r.code === 'version_conflict') await this.show('formation'); }
       }, 'primary').setName('save'));
-      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, 40 * k, () => this.back(), 'secondary'));
+      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, 40 * k, () => this.back(), 'secondary').setName('cancel'));
     }
   }
 
