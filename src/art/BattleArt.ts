@@ -299,7 +299,7 @@ export class BattleArt {
 
   private async finish(outcome: string): Promise<void> {
     if (outcome === 'victory' || outcome === 'captured') {
-      for (const o of this.units.values()) if (o.u.side === 'player' && this.visible(o)) { o.idle?.stop(); this.scene.tweens.add({ targets: o.img, scaleY: o.k * 1.07, scaleX: o.k * 0.97, duration: 260, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' }); /* grounded triumph: stretch tall on the spot, feet never leave the ground */ const c = this.centre(o); this.sparkles(c.x, c.y, 0xf6dc8a, 'vfx_speck'); }
+      for (const o of this.units.values()) if (o.u.side === 'player' && this.visible(o)) { o.idle?.stop(); this.scene.tweens.add({ targets: o.root, y: o.foot.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); const c = this.centre(o); this.sparkles(c.x, c.y, 0xf6dc8a, 'vfx_speck'); }
       this.pop('vfx_burst', this.scene.scale.width / 2, this.stageH * 0.4, 0xf6dc8a, 3, 900);
       await this.showBanner(outcome === 'captured' ? 'Captured!' : 'Victory!', 700);
     } else if (outcome === 'defeat') await this.showBanner('Defeat', 700);

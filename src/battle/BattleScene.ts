@@ -3,7 +3,7 @@ import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, t
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
 import { BEAST_SET, beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
-import { layoutBattle, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
+import { layoutBattle, fitBackdrop, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
 const VFX = ['burst', 'slash', 'spark', 'glow', 'ring', 'streak', 'leaf', 'shield', 'speck', 'dust', 'ringground'];
@@ -166,11 +166,13 @@ export class BattleScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const dockH = Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));      // short (phone) screens get a taller dock so cards stay readable
     this.stage.setTo(0, 0, W, H - dockH);
-    if (this.bg) { const s = Math.max(W / this.bg.width, H / this.bg.height); this.bg.setScale(s).setPosition(W / 2, H / 2); }
+    // The backdrop is fitted to the STAGE with its horizon high, so there is a deep ground plane for all three rows to stand on (the old full-screen fit left the upper wing above the horizon, in the trees).
+    const bd = this.bg ? fitBackdrop({ width: W, stageHeight: this.stage.height, texW: this.bg.width, texH: this.bg.height }) : null;
+    if (this.bg && bd) this.bg.setScale(bd.scale).setPosition(bd.x, bd.y);
     // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
     const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
-    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds }); const ps = L.plateScale ?? 1;
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
       const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
       const x = slot.footX, y = slot.footY;
@@ -311,14 +313,14 @@ export class BattleScene extends Phaser.Scene {
     const melee = ['physical', 'standard', 'bypass'].includes(e.category) || e.category === 'elemental';
     if (melee && tgt[0] && tgt[0].view.side !== a.view.side) {
       const dx = (tgt[0].feet.x - a.feet.x) * 0.55;
-      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y + (tgt[0].feet.y - a.feet.y) * 0.3, duration: 170, ease: 'Cubic.easeIn' });                         // lunge
+      await this.tween({ targets: a.root, x: a.feet.x + dx, y: a.feet.y - 12, duration: 170, ease: 'Cubic.easeIn' });                         // lunge
       this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 90 });
       for (const t of tgt) this.cardFx(e.element, e.category, t);
       await this.wait(120);
       this.tweens.add({ targets: a.root, x: a.feet.x, y: a.feet.y, duration: 260, ease: 'Cubic.easeOut' });
     } else {
       this.tweens.add({ targets: a.img, scaleX: a.baseScale, scaleY: a.baseScale, duration: 120 });
-      await this.tween({ targets: a.img, scaleY: a.baseScale * 1.1, scaleX: a.baseScale * 0.95, duration: 160, yoyo: true, ease: 'Sine.easeOut' });      // grounded cast: rear up on the spot, feet stay on the ground
+      await this.tween({ targets: a.root, y: a.feet.y - 18 * dir * dir, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
       for (const t of tgt) this.cardFx(e.element, e.category, t);
     }
     await this.wait(160);
@@ -438,7 +440,7 @@ export class BattleScene extends Phaser.Scene {
       this.onEnd?.(result);
       return;
     }
-    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.img, scaleY: u.baseScale * 1.07, scaleX: u.baseScale * 0.97, duration: 260, yoyo: true, repeat: 2, ease: 'Sine.easeInOut' });   /* grounded triumph: no hop */ this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
+    for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.root, y: u.feet.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
     this.pop('vfx_burst', this.scale.width / 2, this.stage.height * 0.4, 0xf6dc8a, 3, 900);
     await this.showBanner(result === 'captured' ? 'Captured!' : 'Victory!');
     this.onEnd?.(result);
