@@ -68,7 +68,10 @@ export class ApiClient {
   sandboxPay(purchaseId: string) { return this.call("POST", "/sandbox/pay", { purchaseId }, true); }
   purchase(id: string) { return this.call("GET", `/purchases/${id}`, null, true); }
 
-  async refresh(): Promise<boolean> {
+  /** SINGLE-FLIGHT: the server rotates the refresh token on every use and revokes the session when an old one is replayed, so concurrent 401s MUST share one refresh call (integration finding I-1). */
+  private inflight: Promise<boolean> | null = null;
+  refresh(): Promise<boolean> { return (this.inflight ??= this.doRefresh().finally(() => { this.inflight = null; })); }
+  private async doRefresh(): Promise<boolean> {
     if (!this.refreshToken) return false;
     const r = await this.call<TokenPair>("POST", "/auth/refresh", { refreshToken: this.refreshToken }, false);
     if (r.ok && r.data) { this.setTokens(r.data); return true; }
@@ -77,9 +80,11 @@ export class ApiClient {
   }
 
   async call<T = unknown>(method: string, path: string, body: unknown, auth: boolean): Promise<ApiResult<T>> {
+    const used = this.accessToken;
     let r = await this.send<T>(method, path, body, auth);
     if (auth && r.status === 401 && this.refreshToken) {
-      if (await this.refresh()) r = await this.send<T>(method, path, body, auth);
+      // another request may already have refreshed while this one was in flight: retry with the new token instead of rotating again
+      if ((this.accessToken && this.accessToken !== used) || await this.refresh()) r = await this.send<T>(method, path, body, auth);
       else this.onSessionExpired?.();
     }
     return r;

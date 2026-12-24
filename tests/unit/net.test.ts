@@ -85,3 +85,17 @@ describe("makeCommand builds only what the legal action allows", () => {
     expect(makeCommand({ type: "defend" }, "u", 6)).toEqual({ type: "defend", seq: 6, uid: "u" }); expect(makeCommand({ type: "flee" }, "u", 7)).toEqual({ type: "flee", seq: 7, uid: "u" });
   });
 });
+
+describe("ApiClient refresh is single-flight (integration finding I-1)", () => {
+  it("three concurrent 401s cause exactly ONE /auth/refresh; every call retries with the new token", async () => {
+    const calls: string[] = []; let refreshed = 0;
+    const transport = async (_m: string, url: string, headers: Record<string, string>) => {
+      calls.push(url.replace(/^.*\/\/[^/]+/, "")); await new Promise((r) => setTimeout(r, 5));
+      if (url.endsWith("/auth/refresh")) { refreshed++; return { status: 200, text: JSON.stringify({ accessToken: "new", refreshToken: "r2" }) }; }
+      return headers["authorization"] === "Bearer new" ? { status: 200, text: "{}" } : { status: 401, text: "{}" };
+    };
+    const api = new ApiClient("/api", transport as never); api.setTokens({ accessToken: "old", refreshToken: "r1" });
+    const rs = await Promise.all([api.me(), api.beasts(), api.wallet()]);
+    expect(rs.every((r) => r.ok)).toBe(true); expect(refreshed).toBe(1); expect(api.refreshToken).toBe("r2");
+  });
+});

@@ -1,0 +1,46 @@
+# CI for the Phaser client. NOT YET RUN on GitHub (it was written in a cloud session with no Actions runner): the same commands were run locally, see docs/TESTING.md.
+# Needs ONE repository secret: BACKEND_TOKEN = a read-only token for altasme/Hiraya-Wildlands (the pinned backend is checked out from there; see backend.lock).
+name: ci
+on: { push: { branches: ["**"] }, pull_request: {} }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REQUIRE_DB: "1"
+      BACKEND_URL: https://github.com/altasme/Hiraya-Wildlands.git
+      BACKEND_TOKEN: ${{ secrets.BACKEND_TOKEN }}
+      WILDLANDS_DIR: ${{ github.workspace }}/.backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "26", cache: npm }
+      - run: npm ci
+      - run: node tools/fetch_backend.ts
+      - run: npm --prefix .backend ci
+      - name: Game data must match the pinned backend (no drift in the tracked public/data copy)
+        run: node scripts/sync_data.mjs && git diff --exit-code -- public/data
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:integration
+      - name: Browser journey (production build, Chromium, real server stack)
+        run: node e2e/journey.mjs --out e2e/out
+      - name: Production build served with the CSP (entry + world only; fails on any CSP violation or console error)
+        run: npm run build && node e2e/csp_check.mjs
+      - run: node tools/package_release.ts release
+      - uses: actions/upload-artifact@v4
+        with: { name: release, path: release/ }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-evidence, path: e2e/out/ }

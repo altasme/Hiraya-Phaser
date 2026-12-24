@@ -1,0 +1,63 @@
+{
+  "at": "2026-12-24T02:35:02.522Z",
+  "renderer": "chromium + SwiftShader (software GL)",
+  "loads": [
+    {
+      "profile": "unthrottled",
+      "warm": false,
+      "msToInteractiveWorld": 1795,
+      "domContentLoaded": 253,
+      "load": 312,
+      "transferredKB": 5819,
+      "requests": 70,
+      "servedFromCache": 5
+    },
+    {
+      "profile": "4g",
+      "warm": false,
+      "msToInteractiveWorld": 6700,
+      "domContentLoaded": 569,
+      "load": 619,
+      "transferredKB": 5819,
+      "requests": 70,
+      "servedFromCache": 5
+    },
+    {
+      "profile": "3g",
+      "warm": false,
+      "msToInteractiveWorld": 32073,
+      "domContentLoaded": 2436,
+      "load": 2490,
+      "transferredKB": 5819,
+      "requests": 70,
+      "servedFromCache": 5
+    },
+    {
+      "profile": "4g",
+      "warm": false,
+      "msToInteractiveWorld": 6840,
+      "domContentLoaded": 570,
+      "load": 631,
+      "transferredKB": 5819,
+      "requests": 70,
+      "servedFromCache": 5
+    },
+    {
+      "profile": "4g",
+      "warm": true,
+      "msToInteractiveWorld": 1851,
+      "domContentLoaded": 234,
+      "load": 298,
+      "transferredKB": 7,
+      "requests": 68,
+      "servedFromCache": 5
+    }
+  ],
+  "worldFps": {
+    "avg": 10.7,
+    "p5": 8.6,
+    "worstFrameMs": 116.7
+  },
+  "heapMB": 28.8,
+  "gpuTextures": 38
+}
