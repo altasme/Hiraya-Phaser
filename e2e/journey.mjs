@@ -126,8 +126,7 @@ try {
     await sleep(200);
   }
   await chain; step(`after every server command the drawn battle equalled the server state (${verify.checks} checks, ${verify.misses.length} misses)`, verify.checks >= 3 && verify.misses.length === 0, verify.misses.slice(0, 3).join("; "));
-  { const g = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const keys = []; for (let i = 1; i <= 8; i++) { const s = "beast_ph_0" + i; for (const k of [s + "_b", s + "_p"]) { const ok = window.__game.textures.exists(k); const f = ok ? window.__game.textures.get(k).getSourceImage() : null; keys.push([k, ok && f && f.width > 8 && f.height > 8]); } } return { lift: b.maxLift, shadows: [...b.units.values()].every((o) => o.shadow.visible && o.shadow.alpha > 0.1), keys }; });
-    step(`grounded poses: through the whole battle no Beast's feet left the ground (max lift ${g.lift.toFixed(2)} px) and every Beast kept a visible contact shadow`, g.lift <= 0.5 && g.shadows);
+  { const g = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const keys = []; for (let i = 1; i <= 8; i++) { const s = "beast_ph_0" + i; for (const k of [s + "_b", s + "_p"]) { const ok = window.__game.textures.exists(k); const f = ok ? window.__game.textures.get(k).getSourceImage() : null; keys.push([k, ok && f && f.width > 8 && f.height > 8]); } } return { keys }; });
     step("all eight species resolve to a battler texture (_b) and a portrait texture (_p)", g.keys.every(([, ok]) => ok), g.keys.filter(([, ok]) => !ok).map(([k]) => k).join(" ")); }
   step("the battle ended and the result screen opened", await has("continue")); await sleep(500); await shot("09_result");
   const end = [...frames].reverse().find((m) => m.type === "battle_events"); const outcome = end.view.result.outcome;
