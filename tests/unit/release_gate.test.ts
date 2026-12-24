@@ -23,5 +23,8 @@ describe("release gate", () => {
   it("rejects the demo-taming call and button", () => {
     const bad = checkDist(dist({ ...clean, "app/index-a.js": 'fetch(`/beasts/${id}/demo-tame`);label="Demo tame (test build)"' })).join("\n"); expect(bad).toMatch(/\/demo-tame/); expect(bad).toMatch(/button label/);
   });
+  it("rejects the VS-1 test-build label (a test build must never be mistaken for, or shipped as, production)", () => {
+    expect(checkDist(dist({ ...clean, "app/index-a.js": 'document.title="Hiraya Wildlands - VS-1 TEST BUILD"' })).join("\n")).toMatch(/test-build label/);
+  });
   it("refuses a directory that is not a build", () => { expect(checkDist(dist({ "a.txt": "x" }))[0]).toMatch(/not a build output/); });
 });

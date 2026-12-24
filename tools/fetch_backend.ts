@@ -16,7 +16,9 @@ const url = process.env["BACKEND_TOKEN"] ? base.replace("https://", `https://x-a
 if (!existsSync(join(dir, ".git"))) { run(["init", "-q", dir]); run(["remote", "add", "origin", url], dir); run(["sparse-checkout", "init", "--cone"], dir); run(["sparse-checkout", "set", ...PATHS], dir); }
 else { run(["remote", "set-url", "origin", url], dir); run(["sparse-checkout", "set", ...PATHS], dir); }
 try { execFileSync("git", ["cat-file", "-e", `${lock["commit"]}^{commit}`], { cwd: dir, stdio: "ignore" }); }
-catch { run(["fetch", "-q", "--filter=blob:none", "origin", process.env["BACKEND_REF"] ?? "main"], dir); }
+catch {   // GitHub serves a fetch of the pinned commit itself (also when it is only on a branch, as with a reviewed-but-unmerged backend change); a plain git path needs BACKEND_REF.
+  try { run(["fetch", "-q", "--filter=blob:none", "origin", lock["commit"]!], dir); } catch { run(["fetch", "-q", "--filter=blob:none", "origin", process.env["BACKEND_REF"] ?? "main"], dir); }
+}
 run(["checkout", "-q", "--detach", lock["commit"]!], dir);
 run(["remote", "set-url", "origin", base], dir);    // never leave the token in .git/config
 console.log(`backend at ${lock["commit"]} in .backend/`);

@@ -12,6 +12,7 @@ export const FORBIDDEN_TEXT: Array<[string, RegExp]> = [
   ["sample battle data (DEMO_VIEW hand text)", /Venom bite that applies Poison\./],
   ["demo-taming API call (/demo-tame)", /\/demo-tame/],
   ["demo-taming button label", /Demo tame/],
+  ["test-build label (VS-1 TEST BUILD)", /VS-1 TEST BUILD/],
 ];
 function walk(d: string, out: string[] = []): string[] { for (const e of readdirSync(d)) { const p = join(d, e); statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; }
 

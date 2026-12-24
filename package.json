@@ -17,7 +17,9 @@
     "backend:fetch": "node tools/fetch_backend.ts",
     "check": "npm run typecheck && npm test && npm run build",
     "e2e:csp": "node e2e/csp_check.mjs",
-    "gate": "node tools/release_gate.ts dist"
+    "gate": "node tools/release_gate.ts dist",
+    "build:playtest": "node tools/build_playtest.ts",
+    "playtest": "node tools/playtest.ts"
   },
   "dependencies": {
     "phaser": "^3.90.0"

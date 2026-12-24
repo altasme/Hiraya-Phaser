@@ -1,4 +1,4 @@
-# CI for the Phaser client. NOT YET RUN on GitHub (it was written in a cloud session with no Actions runner): the same commands were run locally, see docs/TESTING.md.
+# CI for the Phaser client. Runs on every push and pull request (results: GitHub Actions tab; history in docs/RECONCILIATION_REPORT.md section 6).
 # Needs ONE repository secret: BACKEND_TOKEN = a read-only token for altasme/Hiraya-Wildlands (the pinned backend is checked out from there; see backend.lock).
 name: ci
 on: { push: { branches: ["**"] }, pull_request: {} }
@@ -42,6 +42,8 @@ jobs:
       - name: Production build served with the CSP (entry + world only; fails on any CSP violation or console error)
         run: npm run build && node e2e/csp_check.mjs
       - run: node tools/package_release.ts release
+      - name: VS-1 test build still builds (dist-playtest, labelled, never packaged; production dist is untouched)
+        run: npm run build:playtest && npm run gate
       - uses: actions/upload-artifact@v4
         with: { name: release, path: release/ }
       - uses: actions/upload-artifact@v4
