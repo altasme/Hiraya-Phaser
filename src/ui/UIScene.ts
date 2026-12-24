@@ -1,21 +1,50 @@
 import Phaser from 'phaser';
-import { ACCENT } from '../battle/model';
+import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
-import { SAMPLE_BEASTS, STARTERS } from './data';
+import { services } from '../services';
+import { nameOf, prettyId } from '../data/names';
+import { str } from '../data/gamedata';
+import { errorText } from '../world/reasons';
+import { objectiveKey } from '../world/objective';
+import { FormationModel } from '../collection/formation_model';
+import { newIdemKey } from '../net/api';
+import type { ApiResult, Beast, BattleResult, BattleView, RecoveryCenter, RowName, Wallet } from '../net/protocol';
 
-const ELEM_KEY: Record<string, string> = { Flora: 'elem_flora', Terra: 'elem_terra', Venom: 'elem_venom', Aqua: 'elem_aqua', Volt: 'elem_volt', Mecha: 'elem_mecha', Arcane: 'elem_arcane' };
+// UI screens: ART's look (kit.ts, layouts) driven by LIVE server data. Every value on these screens was read from the server when the screen opened (or re-read after an action);
+// the scene keeps no game state of its own beyond the selection. Buttons only send commands; the server decides.
 export type ScreenName = 'login' | 'register' | 'creation' | 'starter' | 'collection' | 'formation' | 'tamercenter' | 'wallet' | 'harvest' | 'result' | 'dialogue' | 'quest' | 'hub';
 export const SCREENS: ScreenName[] = ['login', 'register', 'creation', 'starter', 'collection', 'formation', 'tamercenter', 'wallet', 'harvest', 'result', 'dialogue', 'quest', 'hub'];
 
-/** Visual UI screens (ART). Presentation only: callbacks (`on`) are where ENG's client/server adapter plugs in. Wording is the Godot client's, owned by ENG/DES. */
+interface Init { screen?: ScreenName; overlay?: boolean; npcId?: string; setup?: BattleView; source?: string; result?: ResultData; beastId?: string }
+export interface ResultData { view: BattleView; beastsBefore: Record<string, number>; npcName?: string }
+
+/** Starter one-liners are ART's/Godot's shipped wording (not server data). */
+const BLURB: Record<string, string> = { beast_ph_01: 'Quick and light on its feet.', beast_ph_02: 'Sturdy and hard to knock down.', beast_ph_03: 'Poisons what it bites.' };
+const rarityText = (r: string): string => r.charAt(0).toUpperCase() + r.slice(1);
+const elemText = (e: string): string => { const n = nameOf(e); return n === e ? prettyId(e.replace('elem_', '')) : n; };
+const accentOf = (e: string): number => ACCENT[e] ?? COL.gold;
+const stateText = (b: Beast): string => b.state === 'captured' ? "Captured - can't battle yet" : b.recovering ? 'Resting' : b.hp <= 0 ? 'Fainted' : b.hp < b.maxHp ? 'Damaged' : b.state === 'tamed' ? 'Ready' : b.state;
+const fail = (r: ApiResult<unknown>): string => { const t = errorText(r.code); return t === 'That did not work. Try again.' && r.message ? r.message : t; };
+
 export class UIScene extends Phaser.Scene {
   private screenName: ScreenName = 'login';
   private root!: Phaser.GameObjects.Container;
-  on: Record<string, (...a: unknown[]) => void> = {};
-  private selected = 0;
+  private overlay = false;
+  private init0: Init = {};
+  private selected = '';
+  private building = 0;
+  private statusMsg = '';
+  private statusObj?: Phaser.GameObjects.Text;
+  private timers: Phaser.Time.TimerEvent[] = [];
+  // live data of the open screen
+  private beasts: Beast[] = [];
+  private fm?: FormationModel; private fm0?: FormationModel; private fcorr = false;
+  private center?: RecoveryCenter; private wallet?: Wallet; private starters: Array<{ speciesId: string; rarity: string; element: string; maxHp: number; apMax: number }> = [];
+  private harvestPv?: { eligible: boolean; reason: string | null; level: number; beMicro: number | null; phpReferenceCentavos: number | null; next: { levelsRemaining: number } | null };
+  private resultLines: string[] = []; private resultTitle = '';
 
   constructor() { super('UI'); }
-  init(d: { screen?: ScreenName }): void { this.screenName = d.screen ?? 'login'; this.selected = 0; }
+  init(d: Init): void { this.init0 = d; this.screenName = d.screen ?? 'login'; this.overlay = d.overlay ?? false; this.selected = d.beastId ?? ''; this.statusMsg = ''; this.fm = undefined; }
 
   preload(): void {
     for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (!this.textures.exists(id + '_p')) this.load.image(id + '_p', `assets/beasts/${id}/${id}__portrait.png`); }
@@ -23,187 +52,344 @@ export class UIScene extends Phaser.Scene {
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', 'assets/environments/battle_bg__hab_forest_v0.png');
   }
 
-  create(): void { this.scale.on('resize', () => this.build()); this.build(); }
-  show(s: ScreenName): void { this.screenName = s; this.selected = 0; this.build(); }
+  create(): void {
+    this.scale.on('resize', () => this.build(), this);
+    this.events.once('shutdown', () => { this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
+    this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
+    (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
+    void this.show(this.screenName);
+  }
+
+  /** Every string currently drawn on this screen (evidence hook for tests: what the player can read). */
+  texts(): string[] { const out: string[] = []; const walk = (c: Phaser.GameObjects.GameObject): void => { if (c instanceof Phaser.GameObjects.Text) out.push(c.text); else if (c instanceof Phaser.GameObjects.Container) c.list.forEach(walk); }; if (this.root) walk(this.root); return out; }
+
+  close(): void {
+    this.timers.forEach(t => t.remove()); this.timers = [];
+    if (this.overlay) { this.game.events.emit('ui-closed'); this.scene.stop(); } else this.game.events.emit('ui-done', this.screenName);
+  }
+  private say(msg: string, kind: 'info' | 'ok' | 'error' = 'info'): void { this.statusMsg = msg; this.statusObj?.setText(msg).setColor(kind === 'error' ? COL.danger : kind === 'ok' ? COL.ok : COL.dim); }
+
+  /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
+  async show(s: ScreenName): Promise<void> {
+    const ticket = ++this.building; this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
+    const api = services.api;
+    try {
+      if (s === 'collection' || s === 'harvest') { const r = await api.beasts(); this.beasts = r.ok ? r.data!.beasts : []; if (!this.selected || !this.beasts.some(b => b.id === this.selected)) this.selected = this.beasts[0]?.id ?? ''; }
+      if (s === 'harvest') { const b = this.beasts.find(x => x.id === this.selected); if (b) { const r = await api.harvestPreview(b.id); this.harvestPv = (r.data as { preview?: UIScene['harvestPv'] } | null)?.preview; } }
+      if (s === 'formation') {
+        const r = await api.formation();
+        if (r.ok) { const f = r.data!.formation; this.fm = FormationModel.create(f.beasts, f.positions, f.reserve, f.version); this.fcorr = f.corrections.length > 0; for (const c of f.corrections) this.fm.highlighted[c.position] = true; }
+        const su = this.init0.setup?.setup;
+        if (su && this.fm) { this.fm = FormationModel.create([...this.fm.beasts.values()], su.formation.positions, su.formation.reserve, this.fm.version); this.fcorr = su.corrections.length > 0; for (const c of su.corrections) this.fm.highlighted[c.position] = true; }
+        this.fm0 = this.fm?.clone(); this.selected = '';
+      }
+      if (s === 'tamercenter') { const r = await api.recoveryCenter(); this.center = r.ok ? r.data!.center : undefined; }
+      if (s === 'wallet') { const r = await api.wallet(); this.wallet = r.ok ? r.data!.wallet : undefined; }
+      if (s === 'starter') { const r = await api.starters(); this.starters = r.ok ? r.data!.starters.filter(x => services.data.species[x.speciesId]?.starter) : []; if (!this.selected || !this.starters.some(x => x.speciesId === this.selected)) this.selected = this.starters[0]?.speciesId ?? ''; }
+      if (s === 'result') await this.prepareResult();
+    } catch { this.say(errorText('network'), 'error'); }
+    if (ticket !== this.building) return;
+    this.build();
+    if (s === 'tamercenter') this.timers.push(this.time.addEvent({ delay: 2000, loop: true, callback: () => { if (this.screenName === 'tamercenter') void this.refreshCenter(); } }));
+  }
+  private async refreshCenter(): Promise<void> { const r = await services.api.recoveryCenter(); if (r.ok && this.screenName === 'tamercenter') { this.center = r.data!.center; this.build(); } }
 
   private build(): void {
     this.root?.destroy(true); this.children.list.filter(c => c instanceof Phaser.GameObjects.DOMElement).forEach(c => c.destroy());
     const { width: W, height: H } = this.scale, k = u(this);
     this.root = this.add.container(0, 0);
-    const bg = this.add.image(W / 2, H / 2, 'bg_forest'); bg.setScale(Math.max(W / bg.width, H / bg.height));
-    this.root.add([bg, this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.55)]);
+    if (this.overlay) this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.72).setInteractive());      // swallows clicks: nothing behind the screen can be pressed
+    else { const bg = this.add.image(W / 2, H / 2, 'bg_forest'); bg.setScale(Math.max(W / bg.width, H / bg.height)); this.root.add([bg, this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.55)]); }
+    this.statusObj = undefined;
     (this as unknown as Record<string, (W: number, H: number, k: number) => void>)['s_' + this.screenName](W, H, k);
+    if (this.statusMsg) (this.statusObj as Phaser.GameObjects.Text | undefined)?.setText(this.statusMsg);
   }
 
   private card(w: number, h: number, title: string, k: number): Phaser.GameObjects.Container {
     const { width: W, height: H } = this.scale;
     const p = panel(this, w, h); p.setPosition(W / 2, H / 2);
     p.add(heading(this, 0, -h / 2 + 34 * k, title, 30 * k));
+    this.statusObj = text(this, 0, h / 2 - 14 * k, this.statusMsg, 14 * k, COL.dim, { align: 'center', wordWrap: { width: w - 40 * k } }).setOrigin(0.5, 1); p.add(this.statusObj);
     this.root.add(p);
     return p;
   }
-  private fieldRow(p: Phaser.GameObjects.Container, y: number, w: number, k: number, ph: string, pw = false): void {
-    const { width: W, height: H } = this.scale;
-    field(this, W / 2, H / 2 + y, w, 46 * k, ph, pw);
-    void p;
+  private fieldRow(y: number, w: number, k: number, ph: string, pw = false, value = ''): { value: () => string } {
+    const { width: W, height: H } = this.scale; return field(this, W / 2, H / 2 + y, w, 46 * k, ph, pw, value);
   }
+  private closeBtn(p: Phaser.GameObjects.Container, w: number, h: number, k: number, label = 'Close', fn: () => void = () => this.close()): void { p.add(button(this, w / 2 - 70 * k, -h / 2 + 34 * k, label, 100 * k, 38 * k, fn, 'secondary').setName('close')); }
+  private back(): void { if (this.overlay && this.init0.screen === 'hub') void this.show('hub'); else this.close(); }
 
-  // ---- account ----
+  // ---- account ------------------------------------------------------------------------------------------------------------------------------------------------
   s_login(W: number, H: number, k: number): void {
-    const logo = this.add.image(W / 2, H / 2 - 270 * k, 'logo').setScale(Math.min(0.22 * k, (H * 0.2) / this.textures.get('logo').getSourceImage().height * 1.0));
-    this.root.add(logo);
+    const logo = this.add.image(W / 2, H / 2 - 270 * k, 'logo').setScale(Math.min(0.22 * k, (H * 0.2) / this.textures.get('logo').getSourceImage().height * 1.0)); this.root.add(logo);
     const w = Math.min(W * 0.92, 460 * k), h = 330 * k, p = this.card(w, h, 'Sign in', k);
-    this.fieldRow(p, -36 * k, w - 60 * k, k, 'Email'); this.fieldRow(p, 24 * k, w - 60 * k, k, 'Password', true);
-    p.add(button(this, 0, 92 * k, 'Sign in', w - 60 * k, 48 * k, () => toast(this, 'Wrong email or password.', 2400, 'error')));
-    p.add(button(this, 0, 148 * k, 'New here? Create an account', w - 60 * k, 40 * k, () => this.show('register'), 'ghost'));
+    const em = this.fieldRow(-36 * k, w - 60 * k, k, 'Email'), pw = this.fieldRow(24 * k, w - 60 * k, k, 'Password', true);
+    p.add(button(this, 0, 92 * k, 'Sign in', w - 60 * k, 48 * k, async () => { const r = await services.api.login(em.value(), pw.value()); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'login'); } else { this.say(r.message || fail(r), 'error'); toast(this, 'Wrong email or password.', 2400, 'error'); } }).setName('login'));
+    p.add(button(this, 0, 148 * k, 'New here? Create an account', w - 60 * k, 40 * k, () => void this.show('register'), 'ghost'));
+    this.statusObj?.setPosition(0, h / 2 + 30 * k);
   }
   s_register(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.92, 460 * k), h = 400 * k, p = this.card(w, h, 'Create account', k);
-    this.fieldRow(p, -70 * k, w - 60 * k, k, 'Email'); this.fieldRow(p, -10 * k, w - 60 * k, k, 'Password', true); this.fieldRow(p, 50 * k, w - 60 * k, k, 'Repeat password', true);
-    p.add(button(this, 0, 118 * k, 'Create account', w - 60 * k, 48 * k, () => this.show('creation')));
-    p.add(button(this, 0, 172 * k, 'I already have an account', w - 60 * k, 40 * k, () => this.show('login'), 'ghost'));
+    const em = this.fieldRow(-70 * k, w - 60 * k, k, 'Email'), pw = this.fieldRow(-10 * k, w - 60 * k, k, 'Password', true), pw2 = this.fieldRow(50 * k, w - 60 * k, k, 'Repeat password', true);
+    p.add(button(this, 0, 118 * k, 'Create account', w - 60 * k, 48 * k, async () => {
+      if (pw.value() !== pw2.value()) { this.say("The two passwords don't match.", 'error'); return; }
+      const r = await services.api.register(em.value(), pw.value()); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'register'); } else this.say(r.message || fail(r), 'error');
+    }).setName('register'));
+    p.add(button(this, 0, 172 * k, 'I already have an account', w - 60 * k, 40 * k, () => void this.show('login'), 'ghost'));
+    this.statusObj?.setPosition(0, h / 2 + 30 * k);
   }
   s_creation(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.95, 820 * k), h = Math.min(H * 0.92, 520 * k), p = this.card(w, h, 'Create your Tamer', k);
-    this.fieldRow(p, -h / 2 + 100 * k, w * 0.5, k, 'Tamer name');
-    const rows = ['Body type', 'Skin tone', 'Hair style', 'Hair colour', 'Starting outfit'];
-    rows.forEach((r, i) => {
-      const y = -h / 2 + 160 * k + i * 44 * k;
-      p.add(text(this, -w / 2 + 40 * k, y - 10 * k, r, 17 * k, COL.dim));
-      ['◀', 'Option 1', '▶'].forEach((s, j) => p.add(button(this, w * 0.05 + (j - 1) * 130 * k, y, s, j === 1 ? 140 * k : 46 * k, 36 * k, () => undefined, 'secondary')));
-    });
-    p.add(button(this, w * 0.2, h / 2 - 44 * k, 'Start adventure', 240 * k, 48 * k, () => this.show('starter')));
-    p.add(button(this, -w * 0.28, h / 2 - 44 * k, 'Sign out', 140 * k, 40 * k, () => this.show('login'), 'ghost'));
+    const w = Math.min(W * 0.95, 640 * k), h = Math.min(H * 0.8, 380 * k), p = this.card(w, h, 'Create your Tamer', k);
+    const name = this.fieldRow(-30 * k, w * 0.6, k, 'Tamer name');
+    p.add(text(this, 0, 20 * k, 'Pick a name other Tamers will see.', 15 * k, COL.dim).setOrigin(0.5));
+    p.add(button(this, w * 0.2, h / 2 - 60 * k, 'Start adventure', 240 * k, 48 * k, async () => {
+      const n = name.value().trim(); const a = await services.api.nameAvailable(n); if (a.ok && !a.data!.available) { this.say('That name is taken.', 'error'); return; }
+      const r = await services.api.createTamer(n, { body_type: 'body_ph_01', skin_tone: 'skin_ph_01', hair_style: 'hair_ph_01', hair_color: 'color_ph_01', outfit: 'outfit_ph_01' });
+      if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); } else this.say(r.message || fail(r), 'error');
+    }).setName('create-tamer'));
+    p.add(button(this, -w * 0.28, h / 2 - 60 * k, 'Sign out', 140 * k, 40 * k, async () => { await services.api.logout(); this.game.events.emit('ui-done', 'logout'); }, 'ghost'));
   }
   s_starter(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.9, 600 * k), p = this.card(w, h, 'Choose your first Beast', k);
-    p.add(text(this, 0, -h / 2 + 70 * k, "You can't change the choice later.", 16 * k, COL.dim).setOrigin(0.5));
+    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.9, 600 * k), p = this.card(w, h, str(services.data, 'ui.starter.title', true) || 'Choose your first Beast', k);
+    p.add(text(this, 0, -h / 2 + 70 * k, str(services.data, 'ui.starter.cant_change', true) || "You can't change this choice later.", 16 * k, COL.dim).setOrigin(0.5));
+    if (!this.starters.length) { p.add(text(this, 0, 0, str(services.data, 'ui.starter.not_configured', true) || 'Starter Beasts are not available yet.', 18 * k, COL.cream).setOrigin(0.5)); return; }
     const cw = (w - 100 * k) / 3;
-    STARTERS.forEach((s, i) => {
-      const x = (i - 1) * (cw + 16 * k), sel = i === this.selected, acc = ACCENT[ELEM_KEY[s.element]] ?? COL.gold;
-      const cardBg = this.add.rectangle(x, -8 * k, cw, h * 0.64, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.7).setInteractive({ useHandCursor: true });
-      cardBg.on('pointerup', () => { this.selected = i; this.build(); });
-      const portrait = this.add.image(x, -h * 0.14, s.id + '_p'); portrait.setScale(Math.min(cw * 0.8 / portrait.width, h * 0.3 / portrait.height));
-      p.add([cardBg, portrait, text(this, x, h * 0.06, s.name, 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, h * 0.06 + 28 * k, s.element, 15 * k, '#' + acc.toString(16).padStart(6, '0')).setOrigin(0.5), text(this, x, h * 0.06 + 54 * k, s.blurb, 14 * k, COL.cream, { align: 'center', wordWrap: { width: cw - 20 * k } }).setOrigin(0.5, 0)]);
+    this.starters.forEach((s, i) => {
+      const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element);
+      const cardBg = this.add.rectangle(x, -8 * k, cw, h * 0.64, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.7).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
+      cardBg.on('pointerup', () => { this.selected = s.speciesId; this.build(); });
+      const portrait = this.add.image(x, -h * 0.14, s.speciesId + '_p'); portrait.setScale(Math.min(cw * 0.8 / portrait.width, h * 0.3 / portrait.height));
+      p.add([cardBg, portrait, text(this, x, h * 0.06, nameOf(s.speciesId), 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, h * 0.06 + 28 * k, elemText(s.element), 15 * k, '#' + acc.toString(16).padStart(6, '0')).setOrigin(0.5),
+        text(this, x, h * 0.06 + 54 * k, `${BLURB[s.speciesId] ?? ''}\nHP ${s.maxHp} · AP ${s.apMax}`, 14 * k, COL.cream, { align: 'center', wordWrap: { width: cw - 20 * k } }).setOrigin(0.5, 0)]);
     });
-    p.add(text(this, 0, h / 2 - 84 * k, 'Your first Beast is free.', 16 * k, COL.ok).setOrigin(0.5));
-    p.add(button(this, 0, h / 2 - 40 * k, `Choose ${STARTERS[this.selected].name}`, 300 * k, 48 * k, () => toast(this, 'Your first Beast joined you.', 2000, 'ok')));
+    p.add(text(this, 0, h / 2 - 84 * k, str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.', 16 * k, COL.ok).setOrigin(0.5));
+    const chosen = this.selected;
+    p.add(button(this, 0, h / 2 - 40 * k, `Choose ${nameOf(chosen)}`, 300 * k, 48 * k, async () => {
+      const r = await services.api.claimStarter(chosen); if (!r.ok) { this.say(fail(r), 'error'); return; }
+      if (r.data?.kit) services.kit = r.data.kit; this.statusMsg = ''; this.game.events.emit('ui-done', 'starter');
+    }).setName('choose-starter'));
   }
 
-  // ---- beasts ----
+  // ---- beasts ---------------------------------------------------------------------------------------------------------------------------------------------------
   s_collection(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.97, 1100 * k), h = Math.min(H * 0.94, 640 * k), p = this.card(w, h, 'Your Beasts', k);
-    const lw = w * 0.52, x0 = -w / 2 + 28 * k + lw / 2, rowH = 82 * k;
-    SAMPLE_BEASTS.forEach((b, i) => {
-      const y = -h / 2 + 96 * k + i * (rowH + 8 * k), sel = i === this.selected, acc = ACCENT[ELEM_KEY[b.element]] ?? COL.gold;
-      const r = this.add.rectangle(x0, y, lw, rowH, sel ? 0x33261a : COL.panel2).setStrokeStyle(sel ? 3 : 1, sel ? COL.goldHi : 0x5a4d38).setInteractive({ useHandCursor: true });
-      r.on('pointerup', () => { this.selected = i; this.build(); });
-      const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.id + '_p').setScale((rowH - 10 * k) / 512);
+    const lw = w * 0.52, x0 = -w / 2 + 28 * k + lw / 2, rowH = 70 * k, maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
+    this.closeBtn(p, w, h, k, 'Close', () => this.back());
+    if (!this.beasts.length) { p.add(text(this, 0, 0, 'No Beasts yet.', 20 * k, COL.dim).setOrigin(0.5)); return; }
+    const idx = Math.max(0, this.beasts.findIndex(b => b.id === this.selected)), first = Math.min(Math.max(0, idx - maxRows + 1), Math.max(0, this.beasts.length - maxRows));
+    this.beasts.slice(first, first + maxRows).forEach((b, i) => {
+      const y = -h / 2 + 90 * k + i * (rowH + 6 * k), sel = b.id === this.selected, acc = accentOf(b.element);
+      const r = this.add.rectangle(x0, y, lw, rowH, sel ? 0x33261a : COL.panel2).setStrokeStyle(sel ? 3 : 1, sel ? COL.goldHi : 0x5a4d38).setInteractive({ useHandCursor: true }); r.setName('beast-' + b.id);
+      r.on('pointerup', () => { this.selected = b.id; this.build(); });
+      const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.speciesId + '_p').setScale((rowH - 10 * k) / 512);
       const chip = this.add.rectangle(x0 - lw / 2 + 3, y, 6, rowH - 8, acc);
-      p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 28 * k, `${b.name}   L${b.level}   ${b.rarity}`, 19 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y + 4 * k, b.state, 14 * k, b.state === 'Damaged' ? '#f0c070' : COL.dim)]);
-      p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 28 * k, lw - rowH - 30 * k, 8 * k, b.hp / b.hpMax, b.hp / b.hpMax > 0.5 ? 0x6fc25a : 0xd9b13b));
+      p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, stateText(b), 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
+      p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? b.hp / b.maxHp : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
     });
-    const b = SAMPLE_BEASTS[this.selected], dx = w / 2 - w * 0.22, acc = ACCENT[ELEM_KEY[b.element]] ?? COL.gold;
-    const big = this.add.image(dx, -h / 2 + 150 * k, b.id + '_p'); big.setScale(Math.min(w * 0.34 / big.width, h * 0.3 / big.height));
-    p.add([this.add.rectangle(dx, -h / 2 + 150 * k, w * 0.36, h * 0.32, COL.panel2).setStrokeStyle(2, acc), big]);
-    p.add(text(this, dx, -h / 2 + 150 * k + h * 0.18 + 10 * k, `${b.name}  L${b.level}`, 24 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5, 0));
-    p.add(text(this, dx, -h / 2 + 150 * k + h * 0.18 + 44 * k, `${b.element} · ${b.rarity}\n${b.state}\n${b.stats}`, 14 * k, COL.cream, { align: 'center', wordWrap: { width: w * 0.36 }, lineSpacing: 4 }).setOrigin(0.5, 0));
-    p.add(button(this, dx - 80 * k, h / 2 - 90 * k, 'Add to party', 150 * k, 42 * k, () => toast(this, 'Added to your party.', 1800, 'ok'), 'primary', !b.starter));
-    p.add(button(this, dx + 80 * k, h / 2 - 90 * k, 'Harvest', 140 * k, 42 * k, () => this.show('harvest'), 'danger', !b.starter));
-    if (b.starter) p.add(text(this, dx, h / 2 - 50 * k, 'Starter Beast: it can never be harvested.', 13 * k, COL.dim).setOrigin(0.5));
-    p.add(button(this, w / 2 - 70 * k, -h / 2 + 34 * k, 'Close', 100 * k, 38 * k, () => this.show('hub'), 'secondary'));
-  }
-  s_formation(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.92, 580 * k), p = this.card(w, h, 'Your formation', k);
-    p.add(text(this, 0, -h / 2 + 68 * k, 'Positions cannot change once the battle starts.', 15 * k, COL.dim).setOrigin(0.5));
-    const rows: ('Back' | 'Mid' | 'Front')[] = ['Back', 'Mid', 'Front'];
-    const cellW = (w * 0.55) / 3 - 10 * k;
-    rows.forEach((r, i) => {
-      const x = -w * 0.2 + (i - 1) * (cellW + 12 * k), b = SAMPLE_BEASTS[i];
-      p.add(this.add.rectangle(x, 0, cellW, h * 0.44, COL.panel2).setStrokeStyle(2, COL.gold, 0.8));
-      p.add(text(this, x, -h * 0.22 - 22 * k, r, 16 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
-      const im = this.add.image(x, -4 * k, b.id + '_p'); im.setScale(Math.min((cellW - 16 * k) / im.width, h * 0.26 / im.height)); p.add(im);
-      p.add(text(this, x, h * 0.14, `${b.name} L${b.level}`, 15 * k, COL.cream).setOrigin(0.5));
-    });
-    const ex = w * 0.33;
-    p.add(this.add.rectangle(ex, -h * 0.02, w * 0.28, h * 0.62, 0x1d1510).setStrokeStyle(2, 0xe07a5f, 0.8));
-    p.add(text(this, ex, -h * 0.3, 'Wild Beast ahead', 16 * k, '#f2b5a0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
-    const eb = this.add.image(ex, -h * 0.06, 'beast_ph_02_p'); eb.setScale(Math.min(w * 0.22 / eb.width, h * 0.34 / eb.height)); p.add(eb);
-    p.add(text(this, ex, h * 0.18, 'Mudhorn · L6', 15 * k, COL.cream).setOrigin(0.5));
-    p.add(text(this, ex, h * 0.24, 'The Beast will still be here.', 13 * k, COL.dim).setOrigin(0.5));
-    p.add(button(this, w * 0.15, h / 2 - 44 * k, 'Start battle', 220 * k, 48 * k, () => this.on.start?.()));
-    p.add(button(this, -w * 0.15, h / 2 - 44 * k, 'Cancel', 140 * k, 40 * k, () => this.show('hub'), 'secondary'));
-  }
-  s_tamercenter(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.96, 900 * k), h = Math.min(H * 0.92, 560 * k), p = this.card(w, h, 'Tamer Center', k);
-    p.add(button(this, 0, -h / 2 + 90 * k, 'Recover all', w - 80 * k, 44 * k, () => toast(this, 'Recovery started.', 1800, 'ok')));
-    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 128 * k, 'Recovery takes 00:30 for a damaged Beast and 02:00 for a fainted one.', 14 * k, COL.dim));
-    SAMPLE_BEASTS.slice(0, 2).forEach((b, i) => {
-      const y = -h / 2 + 190 * k + i * 74 * k;
-      p.add(this.add.rectangle(0, y, w - 80 * k, 64 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(this.add.image(-w / 2 + 70 * k, y, b.id + '_p').setScale(54 * k / 512));
-      p.add(text(this, -w / 2 + 110 * k, y - 20 * k, `${b.name}  L${b.level}   HP ${b.hp} / ${b.hpMax}`, 17 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }));
-      p.add(text(this, -w / 2 + 110 * k, y + 6 * k, i === 0 ? 'Damaged' : 'Recovering... 00:21', 14 * k, i === 0 ? '#f0c070' : COL.ok));
-      p.add(button(this, w / 2 - 250 * k, y, 'Recover', 110 * k, 38 * k, () => undefined, 'secondary', i === 0));
-      p.add(button(this, w / 2 - 120 * k, y, 'Use Healing Potion', 170 * k, 38 * k, () => undefined, 'secondary', i === 0));
-    });
-    p.add(text(this, -w / 2 + 40 * k, h / 2 - 90 * k, 'Healing Potions: 1\nBeast Candy: purchases are not available yet.', 14 * k, COL.dim, { lineSpacing: 4 }));
-    p.add(button(this, w / 2 - 80 * k, h / 2 - 44 * k, 'Close', 110 * k, 40 * k, () => this.show('hub'), 'secondary'));
-  }
-  s_wallet(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 520 * k), h = 440 * k, p = this.card(w, h, 'Wallet', k);
-    [['Gained in play', 'BC 1,250'], ['From harvesting', 'BE 0']].forEach((r, i) => {
-      const y = -50 * k + i * 90 * k;
-      p.add(this.add.rectangle(0, y, w - 60 * k, 72 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 22 * k, r[0], 14 * k, COL.dim)); p.add(text(this, -w / 2 + 50 * k, y - 2 * k, r[1], 28 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }));
-    });
-    p.add(text(this, 0, 130 * k, 'Reference values are not payouts.', 13 * k, COL.dim).setOrigin(0.5));
-    p.add(button(this, 0, 170 * k, 'Withdraw – soon', w - 100 * k, 42 * k, () => undefined, 'secondary', false));
-    p.add(text(this, 0, 200 * k, 'Withdrawals open later.', 12 * k, COL.dim).setOrigin(0.5));
-  }
-  s_harvest(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.94, 560 * k), h = 440 * k, p = this.card(w, h, 'Harvest Stinkbloom?', k);
-    p.add(text(this, 0, -80 * k, '⚠ Harvesting is PERMANENT.', 22 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
-    p.add(text(this, 0, -40 * k, '⚠ This Beast cannot be recovered, traded back or re-tamed.', 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
-    const ring = this.add.graphics(); ring.lineStyle(8 * k, 0x3a2d20).strokeCircle(0, 70 * k, 42 * k); ring.lineStyle(8 * k, 0xe0836a).beginPath().arc(0, 70 * k, 42 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.1).strokePath(); p.add(ring);
-    p.add(text(this, 0, 70 * k, '55%', 18 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0.5));
-    p.add(button(this, 0, 150 * k, 'Hold to harvest permanently', w - 100 * k, 48 * k, () => undefined, 'danger'));
-    p.add(button(this, 0, 196 * k, 'Keep my Beast', 200 * k, 36 * k, () => this.show('collection'), 'ghost'));
+    p.add(text(this, x0, h / 2 - 36 * k, `${this.beasts.length} Beasts`, 13 * k, COL.dim).setOrigin(0.5));
+    const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
+    const dx = w / 2 - w * 0.22, acc = accentOf(b.element), top = -h / 2 + 100 * k;
+    const big = this.add.image(dx, top, b.speciesId + '_p'); big.setScale(Math.min(w * 0.2 / big.width, h * 0.22 / big.height));
+    p.add([this.add.rectangle(dx, top, w * 0.22, h * 0.24, COL.panel2).setStrokeStyle(2, acc), big]);
+    let y = top + h * 0.13 + 8 * k;
+    p.add(text(this, dx, y, `${nameOf(b.speciesId)}  L${b.level}`, 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 30 * k;
+    p.add(text(this, dx, y, `${elemText(b.element)} · ${rarityText(b.rarity)}\n${stateText(b)}\nHP ${b.hp}/${b.maxHp}${b.expToNext != null ? ` · EXP ${b.exp}/${b.expToNext}` : ''}\nAP max ${b.apMax} · Attack ${b.atk} · Defense ${b.def} · Speed ${b.spd}`, 13 * k, COL.cream, { align: 'center', wordWrap: { width: w * 0.4 }, lineSpacing: 3 }).setName('beast-detail').setOrigin(0.5, 0)); y += 86 * k;
+    const sp = services.data.species[b.speciesId]; const slots = Number(services.data.params['card_slots'] ?? 4);
+    const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
+    p.add(text(this, dx, y, `Cards (${eq.size}/${slots} equipped)`, 14 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 20 * k;
+    for (const c of sp?.cards ?? []) {
+      const locked = !b.unlockedCards.includes(c.id); const cd = services.data.cards[c.id]; const on = eq.has(c.id);
+      const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP · ${cd ? elemText(cd.element) : ''}${locked ? ` · Lv ${c.unlock_level}` : ''}`;
+      const t = text(this, dx - w * 0.2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
+      if (!locked && b.state === 'tamed') t.setInteractive({ useHandCursor: true }).on('pointerup', async () => {
+        const next = new Set(eq); if (next.has(c.id)) next.delete(c.id); else next.add(c.id);
+        if (next.size > slots) { this.say(`A Beast carries up to ${slots} cards.`, 'error'); return; }
+        const r = await services.api.equipCards(b.id, [...next]); if (r.ok) { this.say('Saved.', 'ok'); await this.show('collection'); } else this.say(fail(r), 'error');
+      });
+      p.add(t); y += 18 * k;
+    }
+    const by = h / 2 - 80 * k;
+    if (b.state === 'captured') {
+      const price = b.tamingPriceCentavos; p.add(text(this, dx, by - 44 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
+      p.add(button(this, dx - 80 * k, by, 'Tame', 140 * k, 42 * k, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
+      p.add(button(this, dx + 80 * k, by, 'Demo tame', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
+    } else if (b.state === 'tamed') {
+      p.add(button(this, dx - 80 * k, by, 'Add to party', 150 * k, 42 * k, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
+      const starter = b.obtainedVia === 'starter';
+      p.add(button(this, dx + 80 * k, by, 'Harvest', 140 * k, 42 * k, () => { this.selected = b.id; void this.show('harvest'); }, 'danger', !starter).setName('harvest'));
+      if (starter) p.add(text(this, dx, by + 34 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
+    }
   }
 
-  // ---- play ----
+  s_formation(W: number, H: number, k: number): void {
+    const confirm = !!this.init0.setup, s = this.init0.setup?.setup;
+    const w = Math.min(W * 0.96, 1020 * k), h = Math.min(H * 0.94, 620 * k), p = this.card(w, h, confirm ? (s?.npcId ? `Challenge: ${nameOf(s.npcId)}` : 'A wild Beast appeared!') : 'Your formation', k);
+    const m = this.fm; if (!m) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); this.closeBtn(p, w, h, k, 'Close', () => this.back()); return; }
+    p.add(text(this, -w * (confirm ? 0.1 : 0), -h / 2 + 66 * k, confirm ? 'Check your formation, then press Fight.' : 'Positions cannot change once the battle starts.', 15 * k, COL.dim).setOrigin(0.5));
+    const sel = this.selected; const rowsX: Array<'Back' | 'Mid' | 'Front'> = ['Back', 'Mid', 'Front'];
+    const areaW = w * (confirm ? 0.62 : 0.9), cellW = areaW / 3 - 10 * k, cx0 = confirm ? -w * 0.17 : 0;
+    rowsX.forEach((label, i) => {
+      const pos = label.toLowerCase() as RowName, x = cx0 + (i - 1) * (cellW + 12 * k), id = m.positions[pos], b = id ? m.beasts.get(id) : undefined;
+      const bg = this.add.rectangle(x, -h * 0.12, cellW, h * 0.34, COL.panel2).setStrokeStyle(id && id === sel ? 4 : 2, id && id === sel ? COL.goldHi : COL.gold, 0.9).setInteractive({ useHandCursor: true }); bg.setName('slot-' + pos);
+      bg.on('pointerup', () => { if (sel && sel !== id) { const e = m.assign(sel, pos); this.say(e ? errorText(e, { speciesName: nameOf(m.beasts.get(sel)?.speciesId ?? '') }) : '', 'error'); this.selected = e ? sel : ''; } else this.selected = id === sel ? '' : id; this.build(); });
+      p.add([bg, text(this, x, -h * 0.12 - h * 0.17 - 14 * k, label + (m.highlighted[pos] ? ' (changed by the server)' : ''), 15 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
+      if (b) { const im = this.add.image(x, -h * 0.15, b.speciesId + '_p'); im.setScale(Math.min((cellW - 16 * k) / im.width, h * 0.2 / im.height)); p.add(im); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}`, 13 * k, COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
+      else p.add(text(this, x, -h * 0.12, '(empty)', 14 * k, COL.dim).setOrigin(0.5));
+    });
+    const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(pool.length, 1) - 8 * k);
+    p.add(text(this, cx0 - areaW / 2, py - 24 * k, `Reserve (${m.reserve.length}/3) and collection`, 13 * k, COL.dim));
+    pool.slice(0, 8).forEach((id, i) => {
+      const b = m.beasts.get(id)!; const x = cx0 - areaW / 2 + chipW / 2 + i * (chipW + 8 * k), inRes = m.reserve.includes(id);
+      const chip = this.add.rectangle(x, py + 22 * k, chipW, 56 * k, id === sel ? 0x33261a : COL.panel2).setStrokeStyle(id === sel ? 3 : 1, id === sel ? COL.goldHi : inRes ? COL.gold : 0x5a4d38).setInteractive({ useHandCursor: true }); chip.setName('pool-' + id);
+      chip.on('pointerup', () => { this.selected = id === sel ? '' : id; this.build(); });
+      p.add([chip, text(this, x, py + 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 12 * k, b.ready ? COL.cream : COL.dim).setOrigin(0.5), text(this, x, py + 28 * k, b.ready ? `HP ${b.hp}${inRes ? ' · reserve' : ''}` : 'cannot fight', 11 * k, b.ready ? COL.dim : COL.danger).setOrigin(0.5)]);
+    });
+    const by = h * 0.36;
+    p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, 36 * k, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
+    p.add(button(this, cx0 - areaW * 0.3 + 140 * k, by, 'Remove', 110 * k, 36 * k, () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
+    if (confirm && s) {
+      const ex = w * 0.33; const enemy = this.add.container(0, 0); enemy.setName('enemy-side'); p.add(enemy);
+      enemy.add(this.add.rectangle(ex, -h * 0.02, w * 0.28, h * 0.62, 0x1d1510).setStrokeStyle(2, 0xe07a5f, 0.8));
+      enemy.add(text(this, ex, -h * 0.3, s.npcId ? 'Opponent' : 'Wild Beast ahead', 16 * k, '#f2b5a0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
+      s.enemy.slice(0, 3).forEach((e, i) => { const im = this.add.image(ex - (s.enemy.length - 1) * 40 * k + i * 80 * k, -h * 0.12, e.speciesId + '_p'); im.setScale(Math.min(w * 0.08 / im.width, h * 0.2 / im.height)); enemy.add(im); enemy.add(text(this, im.x, -h * 0.04, `${nameOf(e.speciesId)}\nL${e.level}`, 13 * k, COL.cream, { align: 'center' }).setOrigin(0.5, 0)); });
+      enemy.add(text(this, ex, h * 0.17, s.npcId ? '' : 'The Beast will still be here.', 13 * k, COL.dim).setOrigin(0.5));
+      if (this.fcorr) enemy.add(text(this, ex, h * 0.24, 'Some positions were changed: a Beast was fainted or resting.', 12 * k, COL.danger, { align: 'center', wordWrap: { width: w * 0.26 } }).setOrigin(0.5));
+      p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Fight', 220 * k, 48 * k, () => { const custom = this.fm0 && m.differsFrom(this.fm0); this.game.events.emit('ui-fight', custom ? m.toConfirmFormation() : undefined); }, 'primary').setName('fight'));
+      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Not now', 140 * k, 40 * k, () => { this.game.events.emit('ui-not-now'); }, 'secondary').setName('not-now'));
+    } else {
+      p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Save', 200 * k, 46 * k, async () => {
+        const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);
+        if (r.ok) { toast(this, 'Formation saved.', 1800, 'ok'); this.back(); } else { this.say(errorText(r.code), 'error'); if (r.code === 'version_conflict') await this.show('formation'); }
+      }, 'primary').setName('save'));
+      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, 40 * k, () => this.back(), 'secondary'));
+    }
+  }
+
+  s_tamercenter(W: number, H: number, k: number): void {
+    const w = Math.min(W * 0.96, 900 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Tamer Center', k), c = this.center;
+    this.closeBtn(p, w, h, k, 'Close', () => this.back());
+    if (!c) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
+    p.add(button(this, 0, -h / 2 + 90 * k, 'Recover all', w - 80 * k, 44 * k, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }).setName('rest-all'));
+    const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 124 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 14 * k, COL.dim).setName('recovery-times'));
+    const rows = Math.max(1, Math.floor((h - 300 * k) / (70 * k)));
+    c.beasts.slice(0, rows).forEach((b, i) => {
+      const y = -h / 2 + 176 * k + i * 70 * k, need = b.hp < b.maxHp, busy = b.state === 'recovering';
+      p.add(this.add.rectangle(0, y, w - 80 * k, 62 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
+      p.add(this.add.image(-w / 2 + 70 * k, y, b.speciesId + '_p').setScale(50 * k / 512));
+      p.add(text(this, -w / 2 + 108 * k, y - 20 * k, `${nameOf(b.speciesId)}  L${b.level}   HP ${b.hp} / ${b.maxHp}`, 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }));
+      p.add(text(this, -w / 2 + 108 * k, y + 6 * k, busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', 14 * k, busy ? COL.ok : need ? '#f0c070' : COL.dim));
+      p.add(button(this, w / 2 - 250 * k, y, 'Recover', 100 * k, 36 * k, async () => { const r = await services.api.startRecovery([b.beastId]); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy).setName('rest-' + b.beastId));
+      const pot = c.items.find(i2 => i2.itemId === 'item_healing_potion');
+      p.add(button(this, w / 2 - 110 * k, y, `Use Potion (${pot?.qty ?? 0})`, 170 * k, 36 * k, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (pot?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
+    });
+    const caps = c.items.find(i2 => i2.itemId === 'item_essence_capsule'), pot = c.items.find(i2 => i2.itemId === 'item_healing_potion'), candy = c.items.find(i2 => i2.itemId === 'item_beast_candy');
+    p.add(text(this, -w / 2 + 40 * k, h / 2 - 96 * k, `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));
+    if (pot?.priceBc) p.add(button(this, w / 2 - 190 * k, h / 2 - 70 * k, `Buy Potion (${pot.priceBc} BC)`, 220 * k, 40 * k, async () => { const r = await services.api.buyHealingPotion(newIdemKey()); this.say(r.ok ? 'Bought.' : r.code === 'not_enough_bc' ? 'Not enough BC.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary').setName('buy-potion'));
+  }
+
+  s_wallet(W: number, H: number, k: number): void {
+    const w = Math.min(W * 0.92, 620 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Wallet', k), wl = this.wallet;
+    this.closeBtn(p, w, h, k, 'Close', () => this.back());
+    if (!wl) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
+    const num = (n: number): string => n.toLocaleString('en-US');
+    const rowsData: Array<[string, string, string]> = [['Gained in play', `BC ${num(wl.bc)}`, 'wallet-bc'], ['From harvesting', `BE ${wl.be.availableMicro / 1e6}${wl.be.holdMicro ? ` (+${wl.be.holdMicro / 1e6} on hold)` : ''}`, 'wallet-be']];
+    rowsData.forEach((r, i) => {
+      const y = -h / 2 + 100 * k + i * 82 * k;
+      p.add(this.add.rectangle(0, y, w - 60 * k, 70 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
+      p.add(text(this, -w / 2 + 50 * k, y - 24 * k, r[0], 14 * k, COL.dim)); p.add(text(this, -w / 2 + 50 * k, y - 4 * k, r[1], 26 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(r[2]));
+    });
+    const act = (title: string, list: unknown[], x: number, scale: number): void => {
+      p.add(text(this, x, -h / 2 + 200 * k, title, 14 * k, '#f0dca0', { fontStyle: 'bold' }));
+      (list as Array<{ amount: number; reason: string; at: string }>).slice(0, 6).forEach((a, i) => p.add(text(this, x, -h / 2 + 224 * k + i * 20 * k, `${a.amount > 0 ? '+' : ''}${a.amount / scale}  ${prettyId(a.reason)}`, 12 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
+      if (!list.length) p.add(text(this, x, -h / 2 + 224 * k, 'No activity yet.', 12 * k, COL.dim));
+    };
+    act('BC activity', wl.bcActivity, -w / 2 + 40 * k, 1); act('BE activity', wl.beActivity, 10 * k, 1e6);
+    p.add(text(this, 0, h / 2 - 110 * k, 'Reference values are not payouts.', 13 * k, COL.dim).setOrigin(0.5));
+    p.add(button(this, 0, h / 2 - 70 * k, 'Withdraw – soon', w - 100 * k, 42 * k, () => undefined, 'secondary', false));
+    p.add(text(this, 0, h / 2 - 40 * k, 'Withdrawals open later.', 12 * k, COL.dim).setOrigin(0.5));
+  }
+
+  s_harvest(W: number, H: number, k: number): void {
+    const b = this.beasts.find(x => x.id === this.selected), pv = this.harvestPv;
+    const w = Math.min(W * 0.94, 600 * k), h = 480 * k, p = this.card(w, h, `Harvest ${b ? nameOf(b.speciesId) : ''}?`, k);
+    if (!b || !pv) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); p.add(button(this, 0, 120 * k, 'Back', 160 * k, 40 * k, () => void this.show('collection'), 'secondary')); return; }
+    if (!pv.eligible) {
+      const why = pv.reason === 'starter' ? str(services.data, 'ui.reason.starter_not_harvestable', true) || "Your starter Beast can't be harvested." : pv.reason === 'demo_tamed' ? 'A Beast tamed in this test build can never be harvested.' : pv.reason === 'too_low' ? `It reaches a harvest level in ${pv.next?.levelsRemaining ?? '?'} levels.` : 'Not available.';
+      p.add(text(this, 0, -30 * k, why, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5)); p.add(button(this, 0, 90 * k, 'Keep my Beast', 220 * k, 42 * k, () => void this.show('collection'), 'secondary')); return;
+    }
+    const be = (pv.beMicro ?? 0) / 1e6;
+    p.add(text(this, 0, -90 * k, '⚠ Harvesting is PERMANENT.', 22 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
+    p.add(text(this, 0, -52 * k, `⚠ ${nameOf(b.speciesId)} (Lv ${pv.level}) cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k }, lineSpacing: 4 }).setOrigin(0.5, 0));
+    const ring = this.add.graphics(); p.add(ring); const cy = 80 * k, rad = 38 * k; const lab = text(this, 0, cy, '', 16 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0.5); p.add(lab);
+    const draw = (f: number): void => { ring.clear().lineStyle(8 * k, 0x3a2d20).strokeCircle(0, cy, rad); if (f > 0) ring.lineStyle(8 * k, 0xe0836a).beginPath().arc(0, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath(); lab.setText(f > 0 ? `${Math.round(f * 100)}%` : ''); }; draw(0);
+    const key = newIdemKey(); let t0 = 0, holding = false, done = false;
+    const hold = button(this, 0, 156 * k, 'Hold to harvest permanently', w - 100 * k, 48 * k, () => undefined, 'danger'); hold.setName('harvest-hold'); p.add(hold);
+    const hit = hold.list[hold.list.length - 1] as Phaser.GameObjects.Rectangle;
+    const stop = (): void => { holding = false; if (!done) draw(0); };
+    hit.on('pointerdown', () => { holding = true; t0 = this.time.now; }); hit.on('pointerup', stop); hit.on('pointerout', stop);
+    this.timers.push(this.time.addEvent({ delay: 30, loop: true, callback: async () => {
+      if (!holding || done) return; const f = Math.min(1, (this.time.now - t0) / 2000); draw(f);
+      if (f >= 1) { done = true; const r = await services.api.harvest(b.id, key, pv.beMicro ?? 0); if (r.ok) { toast(this, 'Harvested.', 2200, 'ok'); this.selected = ''; await this.show('collection'); } else { this.say(r.code === 'reward_changed' ? 'The Beast changed. Open it again.' : fail(r), 'error'); done = false; draw(0); holding = false; } }
+    } }));
+    p.add(button(this, 0, 210 * k, 'Keep my Beast', 200 * k, 36 * k, () => void this.show('collection'), 'ghost').setName('harvest-cancel'));
+  }
+
+  // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
+  private async prepareResult(): Promise<void> {
+    const rd = this.init0.result; if (!rd) return; const v = rd.view, r = v.result as BattleResult; const lines: string[] = [];
+    const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => { const ref = v.state.units[uid]?.ref; return beasts.find(b => b.id === ref); };
+    const npcName = rd.npcName ?? '';
+    switch (r.outcome) {
+      case 'victory': this.resultTitle = 'Victory!'; lines.push(v.state.kind === 'npc' ? str(d, 'ui.result.npc_win', true, { npc_name: npcName }) || `You defeated ${npcName}!` : 'You won the battle.'); break;
+      case 'defeat': this.resultTitle = 'Defeat'; lines.push(v.state.kind === 'npc' ? str(d, 'ui.result.npc_loss', true, { npc_name: npcName }) || `${npcName} wins this time. Train and try again.` : 'All your Beasts have fainted.', 'Fainted Beasts recover at the Tamer Center. It is free.'); break;
+      case 'fled': this.resultTitle = 'You fled.'; lines.push('You got away safely. No EXP earned.'); break;
+      case 'captured': this.resultTitle = 'Captured!'; break;
+      case 'draw': this.resultTitle = 'Stalemate.'; lines.push('The fight was a stalemate. No EXP earned.'); break;
+    }
+    if (r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) lines.push(`${nameOf(b.speciesId)} gained ${r.rewards.expEach} EXP.`); }
+    for (const b of beasts) { const was = rd.beastsBefore[b.id]; if (was !== undefined && b.level > was) lines.push(`${nameOf(b.speciesId)} reached Level ${b.level}.`); }
+    if (r.outcome === 'captured' && r.captured) lines.push(`Captured ${nameOf(r.captured.speciesId)}! It must be tamed before it can join a battle.`);
+    if (r.outcome === 'victory' && v.state.kind === 'npc' && this.init0.npcId === 'npc_ph_04') lines.push(str(d, 'ui.result.gate_opened', true) || 'The Cave Gate is open.');
+    this.resultLines = lines.filter(Boolean);
+  }
   s_result(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 560 * k), h = 400 * k, p = this.card(w, h, 'Victory!', k);
-    ['You defeated the wild Mudhorn.', 'Hoodfang gained 100 EXP.', 'Hoodfang reached Level 6!'].forEach((l, i) => p.add(text(this, 0, -70 * k + i * 36 * k, l, 19 * k, COL.cream).setOrigin(0.5)));
-    p.add(text(this, 0, 70 * k, 'Next: Win more battles in the forest to grow stronger.', 15 * k, COL.dim, { align: 'center', wordWrap: { width: w - 60 * k } }).setOrigin(0.5));
-    p.add(button(this, 0, 140 * k, 'Continue', 220 * k, 48 * k, () => this.show('hub')));
+    const w = Math.min(W * 0.92, 600 * k), h = Math.min(H * 0.9, 120 * k + 36 * k * Math.max(3, this.resultLines.length) + 100 * k), p = this.card(w, h, this.resultTitle, k);
+    this.resultLines.forEach((l, i) => p.add(text(this, 0, -h / 2 + 100 * k + i * 34 * k, l, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 60 * k } }).setOrigin(0.5).setName('result-line')));
+    p.add(button(this, 0, h / 2 - 70 * k, 'Continue', 220 * k, 48 * k, () => { this.game.events.emit('ui-result-continue'); }, 'primary').setName('continue'));
   }
   s_dialogue(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.94, 900 * k), h = 190 * k;
+    const ctl = services.ctl; const npc = ctl.npcs.find(n => n.id === this.init0.npcId); const w = Math.min(W * 0.94, 900 * k), h = 190 * k;
+    this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.0).setInteractive());
     const p = panel(this, w, h); p.setPosition(W / 2, H - h / 2 - 28 * k); this.root.add(p);
-    const nameTag = this.add.rectangle(-w / 2 + 130 * k, -h / 2, 220 * k, 38 * k, COL.panel2).setStrokeStyle(2, COL.gold);
-    p.add([nameTag, text(this, -w / 2 + 130 * k, -h / 2, 'Trail Scout', 19 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
-    const por = this.add.image(-w / 2 + 90 * k, 0, 'beast_ph_03_p').setScale(0); p.add(por);
-    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 36 * k, 'Sample copy: DES owns NPC text. The box types out line by line,\nshows the speaker, and waits for a tap or key.', 20 * k, COL.cream, { wordWrap: { width: w - 80 * k }, lineSpacing: 6 }));
-    p.add(button(this, w / 2 - 190 * k, h / 2 - 34 * k, 'Battle', 140 * k, 40 * k, () => undefined)); p.add(button(this, w / 2 - 60 * k, h / 2 - 34 * k, 'Not now', 110 * k, 40 * k, () => undefined, 'secondary'));
-    p.add(text(this, w / 2 - 30 * k, h / 2 - 76 * k, '▼', 20 * k, '#f0c84a').setOrigin(0.5));
+    const id = this.init0.npcId ?? '';
+    p.add([this.add.rectangle(-w / 2 + 130 * k, -h / 2, 220 * k, 38 * k, COL.panel2).setStrokeStyle(2, COL.gold), text(this, -w / 2 + 130 * k, -h / 2, nameOf(id), 19 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
+    const line = !npc ? errorText('unknown_npc') : !npc.available ? ctl.npcWhy(npc) : (str(services.data, `npc.${id}.challenge`, services.allowProposed) || 'Do you want to battle this Tamer?');
+    const role = str(services.data, `npc.${id}.role`, services.allowProposed);
+    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 36 * k, (role ? role + '\n' : '') + line, 20 * k, COL.cream, { wordWrap: { width: w - 80 * k }, lineSpacing: 6 }).setName('dialogue-line'));
+    p.add(button(this, w / 2 - 190 * k, h / 2 - 34 * k, 'Battle', 140 * k, 40 * k, () => { this.game.events.emit('ui-closed'); this.scene.stop(); ctl.interactNpc(id); }, 'primary', !!npc?.available).setName('dialogue-battle'));
+    p.add(button(this, w / 2 - 60 * k, h / 2 - 34 * k, 'Not now', 110 * k, 40 * k, () => this.close(), 'secondary').setName('dialogue-close'));
   }
   s_quest(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.94, 560 * k), h = 380 * k, p = this.card(w, h, 'Discovery', k);
-    [['Eel Pool', 'Found', true], ['Footbridge', 'Found', true], ['Glimmer Hollow', 'Beyond the Cave Gate', false]].forEach((r, i) => {
-      const y = -70 * k + i * 62 * k;
+    const ctl = services.ctl; const w = Math.min(W * 0.94, 600 * k), h = 400 * k, p = this.card(w, h, 'Discovery', k);
+    this.closeBtn(p, w, h, k, 'Close', () => this.back());
+    ctl.pois.forEach((o, i) => {
+      const y = -70 * k + i * 62 * k, found = !o.available && o.reason === 'done';
       p.add(this.add.rectangle(0, y, w - 60 * k, 52 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 16 * k, String(r[0]), 18 * k, r[2] ? '#f0dca0' : COL.dim, { fontFamily: FONT, fontStyle: 'bold' })); p.add(text(this, -w / 2 + 50 * k, y + 6 * k, String(r[1]), 13 * k, COL.dim));
-      p.add(text(this, w / 2 - 50 * k, y, r[2] ? '✓' : '•', 24 * k, r[2] ? COL.ok : COL.dim).setOrigin(0.5));
+      p.add(text(this, -w / 2 + 50 * k, y - 16 * k, nameOf(o.id), 18 * k, found ? '#f0dca0' : COL.cream, { fontFamily: FONT, fontStyle: 'bold' }));
+      const sub = found ? 'Found' : o.available ? 'Not found yet' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
+      p.add(text(this, -w / 2 + 50 * k, y + 6 * k, sub, 13 * k, COL.dim)); p.add(text(this, w / 2 - 50 * k, y, found ? '✓' : '•', 24 * k, found ? COL.ok : COL.dim).setOrigin(0.5));
     });
-    p.add(text(this, 0, 120 * k, 'Head to the forest north-west of town. Wild Beasts live there.', 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
+    p.add(text(this, 0, 90 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
+    if (services.allowProposed) p.add(text(this, 0, 140 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 15 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
   }
   s_hub(W: number, H: number, k: number): void {
-    const logo = this.add.image(W / 2, H * 0.22, 'logo'); logo.setScale(Math.min((H * 0.3) / logo.height, (W * 0.6) / logo.width)); this.root.add(logo);
+    const logo = this.add.image(W / 2, H * 0.2, 'logo'); logo.setScale(Math.min((H * 0.26) / logo.height, (W * 0.6) / logo.width)); this.root.add(logo);
     const labels: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
-    labels.forEach(([l, s], i) => this.root.add(button(this, W / 2, H * 0.46 + i * 58 * k, l, 320 * k, 46 * k, () => this.show(s), i === 0 ? 'primary' : 'secondary')));
-    const tip = this.add.rectangle(W / 2 + 190 * k, H * 0.46, 30 * k, 30 * k, 0, 0).setInteractive();
-    tip.on('pointerover', () => { const t = tooltip(this, W / 2 + 200 * k, H * 0.46, 'Recovery', 'Fainted Beasts recover at the Tamer Center.'); tip.once('pointerout', () => t.destroy()); });
+    labels.forEach(([l, s], i) => { const b = button(this, W / 2, H * 0.42 + i * 58 * k, l, 320 * k, 46 * k, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
+    this.root.add(button(this, W / 2, H * 0.42 + labels.length * 58 * k + 10 * k, 'Back to the world', 320 * k, 44 * k, () => this.close(), 'ghost').setName('hub-close'));
+    const tip = this.add.rectangle(W / 2 + 190 * k, H * 0.42 + 2 * 58 * k, 30 * k, 30 * k, 0, 0).setInteractive();
+    tip.on('pointerover', () => { const t = tooltip(this, W / 2 + 200 * k, H * 0.42 + 2 * 58 * k, 'Recovery', 'Fainted Beasts recover at the Tamer Center.'); tip.once('pointerout', () => t.destroy()); });
     this.root.add(tip);
   }
 }

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T02:20:15.124Z",
+ "at": "2026-12-24T02:59:02.827Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -7,32 +7,72 @@
    "detail": ""
   },
   {
-   "name": "the world loads from the server's snapshot (world_state: spawn tile, 4 NPCs, 2 discovery points)",
+   "name": "the world loads from the server's snapshot (world_state)",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "snapshot matches the approved region (spawn 48,51; Scout, Angler, Prospector, Warden; Eel Pool and Glimmer Hollow)",
+   "name": "snapshot matches the approved region (spawn 48,51; 4 NPCs; 2 discovery points)",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "a key press sends one step and the server confirms it (move_ok at 48,52)",
+   "name": "the Tamer is drawn on the server's tile (48,51) and the cave gate is shown closed",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "the free starter and kit are on the server (1 Beast tamed; Capsules and a Healing Potion)",
+   "name": "a key press sends one step and the server confirms it (move_ok 48,52); the Tamer then stands there",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "walking in the forest triggers a server-rolled encounter (encounter_start, source habitat, setup view)",
+   "name": "the free starter and kit are on the server (1 Beast tamed; capsules and a potion)",
+   "ok": true,
+   "detail": "capsules 5"
+  },
+  {
+   "name": "Menu opens the hub screen",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "the pre-battle confirmation shows the opponent and the formation",
+   "name": "Wallet screen shows the server's BC and BE",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Tamer Center shows the server's recovery times, Beasts and inventory",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Collection lists every Beast the server holds, with live level, HP and state",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a starter Beast cannot be harvested: the button is disabled and the starter note is shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Formation screen shows the starter in the server's position",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the party of three is saved by the server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "walking in the forest triggers a server-rolled encounter (encounter_start, source habitat)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the pre-battle screen shows the server's opponent (species and level) and my three Beasts",
    "ok": true,
    "detail": ""
   },
@@ -42,7 +82,27 @@
    "detail": ""
   },
   {
-   "name": "the battle ends and the result panel shows the server's outcome",
+   "name": "battle display == server snapshot (rows, names, levels, HP text of every Beast)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "wide V formation: the front Beast is the point of the V, mid and back open out above and below it",
+   "ok": true,
+   "detail": "{\"tip\":true,\"arms\":true}"
+  },
+  {
+   "name": "the card dock shows the cards of the Beast whose turn it is, as the server lists them",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the battle ended and the result screen opened",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "result screen states the server's outcome (captured) and its rewards",
    "ok": true,
    "detail": ""
   },
@@ -52,52 +112,32 @@
    "detail": ""
   },
   {
-   "name": "capsule throws (if any) carry the server's chance and roll",
-   "ok": true,
-   "detail": ""
-  },
-  {
    "name": "Continue returns to the world (world_state re-read from the server)",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "Collection lists the Beasts the server holds",
+   "name": "next to the Trail Scout the world offers the Talk button",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "Party panel opens with the server's formation",
+   "name": "the dialogue box shows the Tamer's name and Battle / Not now",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "Tamer Center shows recovery times 30 s / 120 s and the potion price",
+   "name": "Battle sends the challenge and the server opens a Tamer encounter (source npc)",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "Wallet shows the server's BC and BE",
+   "name": "the Tamer battle ends with the server's result on screen",
    "ok": true,
    "detail": ""
   },
   {
-   "name": "next to the Trail Scout the world offers the interaction",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "name": "talking to the Scout opens the Tamer-battle confirmation (encounter_start source npc)",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "name": "the Tamer battle ends with the server's result",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "name": "the Scout is now unavailable because the server marked the win",
+   "name": "the Scout is now marked defeated by the server",
    "ok": true,
    "detail": ""
   },
@@ -114,10 +154,10 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": ""
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/35138ac2-9199-4215-b8e6-102f45659532/demo-tame\"]]"
   },
   {
-   "name": "after a dropped connection the client reconnects, re-authenticates and resumes (new auth_ok + world_state)",
+   "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
    "ok": true,
    "detail": ""
   },
@@ -135,6 +175,11 @@
    "name": "no uncaught page errors",
    "ok": true,
    "detail": ""
+  },
+  {
+   "name": "on a phone-size touch screen the on-screen D-pad is shown and a tap sends a server-confirmed step",
+   "ok": true,
+   "detail": ""
   }
  ],
  "http": [
@@ -143,21 +188,21 @@
   "201 POST /starters/claim",
   "200 GET /me",
   "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /recovery",
   "200 GET /wallet",
+  "200 GET /recovery",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
+  "200 GET /formation",
   "200 GET /beasts",
-  "200 POST /beasts/ffba653b-0fcf-4faa-8b4b-ba1fe404b5ce/demo-tame",
+  "200 GET /beasts",
+  "200 POST /beasts/35138ac2-9199-4215-b8e6-102f45659532/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",

@@ -10,7 +10,7 @@ export interface FlowHooks { onSetup(view: BattleView, source: EncounterStart["s
 export class BattleFlow {
   phase: FlowPhase = "idle"; model = new BattleModel(); battleId = ""; source: EncounterStart["source"] | "resume" = "resume"; lastKind = "";
   private offs: Array<() => void> = [];
-  constructor(private rt: RealtimeClient, private hooks: FlowHooks) {
+  constructor(private rt: RealtimeClient, public hooks: FlowHooks) {
     const on = rt.on.bind(rt);
     this.offs.push(
       on("encounterStarted", (m) => { this.begin(m.view, m.source); }),

@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
+import { services } from '../services';
+import { toast } from '../ui/kit';
+import { nameOf } from '../data/names';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
@@ -54,14 +57,36 @@ export class BootScene extends Phaser.Scene {
     for (const v of VFX) L.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
   }
 
-  create(): void {
+  async create(): Promise<void> {
     const q = new URLSearchParams(location.search);
     if (q.get('scene') === 'battle') {
-      // Presentation demo route (sample data): ?scene=battle&demo=1 plays the sample event script.
+      // Presentation demo route (SAMPLE data, no server): ?scene=battle&demo=1 plays the sample event script. Used for ART captures only.
       this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;
     }
-    if (q.get('scene') === 'ui') { this.scene.start('UI', { screen: q.get('screen') ?? 'login' }); return; }
-    this.scene.start('World');
+    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
+    try { await services.init(); } catch { note.setText("Can't load the game data. Reload to try again."); return; }
+    const ge = this.game.events;
+    const step = async (): Promise<void> => {
+      this.scene.stop('UI');
+      const me = await services.api.me();
+      if (!me.ok) { this.openUi('login'); return; }
+      if (!me.data!.tamer) { this.openUi('creation'); return; }
+      const beasts = await services.api.beasts();
+      if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }
+      try { await services.connectRealtime(); } catch { note.setText("Can't reach the game server. Reload to try again."); return; }
+      const kit = services.kit; services.kit = [];
+      this.scene.start('World');
+      if (kit.length) this.time.delayedCall(800, () => { const w = this.scene.get('World'); if (w) toast(w, `Starter kit: ${kit.map(i => `${i.qty} ${nameOf(i.itemId)}`).join(', ')}.`, 6000, 'ok'); });
+    };
+    ge.on('ui-done', (what: string) => { if (what === 'logout') { void this.entry(q); return; } void step(); });
+    if (await services.restore()) { void step(); return; }
+    await this.entry(q, step);
+  }
+  private openUi(screen: string): void { this.scene.launch('UI', { screen }); }
+  private async entry(q: URLSearchParams, then?: () => Promise<void>): Promise<void> {
+    // ?guest=1 enters with a throwaway guest account through the NORMAL public endpoints (test and demo builds); otherwise the login screen.
+    if (q.get('guest') === '1') { const r = await services.guestEntry('beast_ph_01'); if (r === 'ready') { await (then ?? (async () => this.openUi('login')))(); return; } }
+    this.openUi('login');
   }
 }

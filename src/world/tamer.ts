@@ -1,5 +1,5 @@
 // Tamer presentation (ART). Ports the accepted Godot behaviour (sheet v3, walk v5): the walk phase is distance travelled, not a clock; start pose, contact frame, stop pose, idle.
-// Rules (who may walk where) are NOT here: the scene asks a `canWalk` callback; the server stays authoritative in the real game.
+// Rules (who may walk where) are NOT here. The scene asks `requestStep`, which sends one step to the server; the Tamer only slides AFTER the server confirmed it (slideTo).
 export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
@@ -16,9 +16,17 @@ export class Tamer {
   private phase = 0; private wasWalking = false; private walkBegan = 0; private stoppedAt = -1e9; private slideEnd = -1e9;
   held: Dir | '' = '';
 
-  constructor(x: number, y: number, private canWalk: (x: number, y: number) => boolean) { this.cx = this.fx = x; this.cy = this.fy = y; }
+  /** `requestStep(dir)` returns true when a step request was sent (the server answers with move_ok -> slideTo, or move_reject -> teleport back). */
+  constructor(x: number, y: number, private requestStep: (d: Dir) => boolean) { this.cx = this.fx = x; this.cy = this.fy = y; }
 
   teleport(x: number, y: number): void { this.cx = this.fx = x; this.cy = this.fy = y; this.moving = false; this.phase = 0; }
+
+  /** The server confirmed a step to (x, y): slide there (a longer jump, e.g. a resume, snaps instead). */
+  slideTo(x: number, y: number, now: number): void {
+    if (Math.abs(x - this.cx) + Math.abs(y - this.cy) !== 1) { this.teleport(x, y); return; }
+    this.moving = true; this.fromX = this.cx; this.fromY = this.cy; this.toX = x; this.toY = y; this.t0 = now;
+  }
+  get isMoving(): boolean { return this.moving; }
 
   update(now: number, dtMs: number): void {
     if (this.moving) {
@@ -31,10 +39,7 @@ export class Tamer {
     if (!this.moving && this.held) {
       const d = this.held;
       this.facing = d;
-      const dx = d === 'left' ? -1 : d === 'right' ? 1 : 0, dy = d === 'up' ? -1 : d === 'down' ? 1 : 0;
-      if (this.canWalk(this.cx + dx, this.cy + dy)) {
-        this.moving = true; this.fromX = this.cx; this.fromY = this.cy; this.toX = this.cx + dx; this.toY = this.cy + dy; this.t0 = now;
-      }
+      this.requestStep(d);
     }
   }
 

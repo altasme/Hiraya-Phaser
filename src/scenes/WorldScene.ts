@@ -1,10 +1,15 @@
 import Phaser from 'phaser';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { Tamer, FRAME, type Dir } from '../world/tamer';
+import { services } from '../services';
+import { findPath } from '../world/region';
+import { nameOf } from '../data/names';
+import { str } from '../data/gamedata';
+import { objectiveKey } from '../world/objective';
+import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
 
 const T = 64;
 const WATER_FPS = 5;
-const BLOCKED = '#T~CG';                                  // DES collision letters (art layer collision_note)
 // Town v2 constants, ported 1:1 from the approved Godot TownArt (frozen baseline).
 const K = T / 100.07;                                      // the Tamer Center sprite's native px per tile
 const BASE_TOPLEFT = new Phaser.Math.Vector2(38.65 * T, 41.3 * T);
@@ -27,6 +32,18 @@ export class WorldScene extends Phaser.Scene {
   private tileScale = 1;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private touchDir: Dir | '' = '';
+  private tapDir: Dir | '' = '';   // a very short tap still moves one step: remembered until the next frame reads it
+  private route: Dir[] = [];
+  private gateClosed: Phaser.GameObjects.Image[] = [];
+  private gateOpenImgs: Phaser.GameObjects.Image[] = [];
+  private status!: Phaser.GameObjects.Text;
+  private objectiveT!: Phaser.GameObjects.Text;
+  private nearbyBox?: Phaser.GameObjects.Container;
+  private nearbyKey = '';
+  private menuBtn?: Phaser.GameObjects.Container;
+  private hudRoot!: Phaser.GameObjects.Container;
+  private offs: Array<() => void> = [];
+  panelOpen = false;
 
   constructor() { super('World'); }
 
@@ -36,37 +53,38 @@ export class WorldScene extends Phaser.Scene {
     const ov = this.cache.json.get('town_overrides') as TownOverrides;
     const [mw, mh] = this.art.size_tiles;
     const q = new URLSearchParams(location.search);
-    const at = (q.get('at') ?? '45,53').split(',').map(Number);
-    const gateOpen = q.get('gate') === 'open';
+    const ctl = services.ctl;
     const hideHud = q.get('hud') === '0';
+    this.panelOpen = false;
 
     this.addFrames();
     this.buildGround(mw, mh);
     this.buildTownGround(ov);
-    this.buildSorted(ov, gateOpen);
+    this.buildSorted(ov, ctl.gateOpen());
 
-    this.tamer = new Tamer(at[0], at[1], (x, y) => this.walkable(x, y));
+    this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
 
     this.buildAmbient();
     this.buildOverBand();
     this.cameras.main.setBounds(-T * 4, -T * 4, mw * T + T * 8, mh * T + T * 8);
+    this.buildLiveHud(hideHud);
     if (!hideHud) this.buildHud();
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,M,ESC') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.attachLive();
     this.scale.on('resize', () => this.fit());
     this.fit();
     this.time.addEvent({ delay: 1000 / WATER_FPS, loop: true, callback: () => this.stepWater() });
-    // Test/QA hook (browser capture and automation): not used by the game.
+    // Test/QA hook: READ-ONLY views of what is drawn plus the controller (the server stays the only authority; nothing here moves the Tamer).
     (window as unknown as { __hiraya: unknown }).__hiraya = {
+      scene: this, ctl, services,
       tamer: () => ({ x: this.tamer.cx, y: this.tamer.cy, facing: this.tamer.facing }),
-      teleport: (x: number, y: number) => this.tamer.teleport(x, y),
       hold: (d: Dir | '') => { this.touchDir = d; },
       tile: () => this.tileScale * T,
+      screen: () => ({ status: this.status.text, objective: this.objectiveT.text, nearby: this.nearbyKey, panelOpen: this.panelOpen, gateOpenShown: this.gateOpenImgs.some(g => g.visible), npcMarkers: this.markers.length }),
     };
   }
-
-  private letter(x: number, y: number): string { return this.rows[y]?.[x] ?? '#'; }
-  private walkable(x: number, y: number): boolean { return !BLOCKED.includes(this.letter(x, y)); }
+  private markers: Phaser.GameObjects.Text[] = [];
 
   private addFrames(): void {
     const terrain = this.textures.get('terrain'), over = this.textures.get('overlays'), props = this.textures.get('props');
@@ -134,9 +152,9 @@ export class WorldScene extends Phaser.Scene {
     });
     for (const l of this.art.landmarks) {
       if (l.id === 'tamer_center') continue;                       // replaced by the painted Town v2 building
-      if (l.id === 'cave_gate_closed' && gateOpen) continue;
-      if (l.id === 'cave_gate_open' && !gateOpen) continue;
-      this.add.image(l.x, l.y, 'lm_' + l.id).setOrigin(0).setDisplaySize(l.w, l.h).setDepth(l.layer === 'decal' ? 3.5 : (l.sort_y ?? l.y + l.h));
+      const im = this.add.image(l.x, l.y, 'lm_' + l.id).setOrigin(0).setDisplaySize(l.w, l.h).setDepth(l.layer === 'decal' ? 3.5 : (l.sort_y ?? l.y + l.h));
+      if (l.id === 'cave_gate_closed') { this.gateClosed.push(im); im.setVisible(!gateOpen); }
+      if (l.id === 'cave_gate_open') { this.gateOpenImgs.push(im); im.setVisible(gateOpen); }
     }
     for (const c of this.art.characters) {
       if (c.id === 'player_placeholder') continue;
@@ -173,32 +191,46 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Status line, objective strip (PROPOSED text only with ?proposed=1) and the menu button: fed by the server snapshot. */
+  private buildLiveHud(hide: boolean): void {
+    const shadow = { offsetX: 0, offsetY: 1, color: '#000', blur: 3, fill: true, stroke: true };
+    // One container holds every fixed HUD object. The world camera zooms, and a zoom also scales fixed objects around the screen centre, so the container undoes it.
+    this.hudRoot = this.add.container(0, 0).setScrollFactor(0).setDepth(200002);
+    this.status = this.add.text(0, 0, '', { fontFamily: 'system-ui, sans-serif', color: '#f4ead0', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setShadow(shadow.offsetX, shadow.offsetY, shadow.color, shadow.blur, true, true);
+    this.objectiveT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#f0dca0', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } });
+    const k = uiScale(this);
+    this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), 'secondary').setName('menu');
+    this.hudRoot.add([this.status, this.objectiveT, this.menuBtn]);
+    if (hide) this.hudRoot.setVisible(false);
+    this.fixHud();
+  }
+
   private buildHud(): void {
-    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(200000);
+    const c = this.add.container(0, 0); this.hudRoot.add(c);
     this.hud = c;
-    const label = this.add.text(12, 8, 'PLACEHOLDER WORLD (PH_ art) — Phaser build', { fontFamily: 'sans-serif', fontSize: '12px', color: '#fff' }).setAlpha(0.7).setShadow(0, 1, '#000', 3, true, true);
-    c.add(label);
+
     // On-screen D-pad for touch (shown when a touch device is detected or on narrow screens).
     const mk = (dx: number, dy: number, d: Dir, glyph: string): Phaser.GameObjects.Container => {
-      const bg = this.add.rectangle(0, 0, 64, 64, 0x10211a, 0.55).setStrokeStyle(2, 0xc9a94a, 0.6).setInteractive();
+      const bg = this.add.rectangle(0, 0, 64, 64, 0x10211a, 0.55).setStrokeStyle(2, 0xc9a94a, 0.6).setInteractive().setName('pad-' + d);
       const t = this.add.text(0, 0, glyph, { fontSize: '26px', color: '#e8dcb0' }).setOrigin(0.5);
       const b = this.add.container(dx, dy, [bg, t]);
-      bg.on('pointerdown', () => { this.touchDir = d; bg.setFillStyle(0x2f5a3c, 0.7); });
+      bg.on('pointerdown', () => { this.touchDir = d; this.tapDir = d; bg.setFillStyle(0x2f5a3c, 0.7); });
       const up = () => { if (this.touchDir === d) this.touchDir = ''; bg.setFillStyle(0x10211a, 0.55); };
       bg.on('pointerup', up); bg.on('pointerout', up); bg.on('pointerupoutside', up);
       return b;
     };
     const pad = this.add.container(0, 0, [mk(0, -66, 'up', '▲'), mk(0, 66, 'down', '▼'), mk(-66, 0, 'left', '◀'), mk(66, 0, 'right', '▶')]).setName('dpad');
     c.add(pad);
-    this.layoutHud();
+    this.layoutPad();
   }
 
-  private layoutHud(): void {
+  private layoutPad(): void {
     if (!this.hud) return;
     const { width, height } = this.scale;
     const pad = this.hud.getByName('dpad') as Phaser.GameObjects.Container;
     const touch = this.sys.game.device.input.touch || width < 900;
     pad.setVisible(touch).setPosition(110, height - 120).setScale(Math.min(1.2, Math.max(0.8, height / 720)));
+    this.fixHud();
   }
 
   private fit(): void {
@@ -207,7 +239,8 @@ export class WorldScene extends Phaser.Scene {
     const tile = qz > 0 ? qz : Phaser.Math.Clamp(Math.round(height / 11.25), 40, 160);   // 64 px at 720 p, like the Godot client
     this.tileScale = tile / T;
     this.cameras.main.setZoom(this.tileScale);
-    this.layoutHud();
+    const z = this.tileScale; this.hudRoot.setScale(1 / z).setPosition(this.scale.width / 2 * (1 - 1 / z), this.scale.height / 2 * (1 - 1 / z));
+    this.layoutPad(); this.nearbyKey = ''; this.layoutHud();
   }
 
   private stepWater(): void {
@@ -217,10 +250,129 @@ export class WorldScene extends Phaser.Scene {
     for (const w of this.water) w.img.setFrame('t' + ((w.idx + f) & 3));
   }
 
-  update(time: number, delta: number): void {
+  // ---- live server connection ---------------------------------------------------------------------------------------------------------------------
+
+  /** One step request. True only when the controller actually sent it; every step is confirmed by the server before the Tamer moves. */
+  private requestStep(d: Dir): boolean {
+    if (this.panelOpen || services.ctl.locked) return false;
+    this.tamer.facing = d;
+    return services.ctl.step(d) === 'sent';
+  }
+
+  private attachLive(): void {
+    const s = services, rt = s.rt, ctl = s.ctl, flow = s.flow;
+    ctl.onChange = () => this.refreshHud();
+    this.offs.push(
+      rt.on('moveOk', (x, y) => { this.tamer.slideTo(x, y, this.time.now); }),
+      rt.on('moveReject', (_r, x, y) => { this.tamer.teleport(x, y); this.route = []; }),
+      rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
+      rt.on('serverError', (_c, _m, ref) => { if (['step', 'npc', 'poi'].includes(ref)) this.route = []; }),
+      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.touchDir = ''; }),
+      rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
+      rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
+    );
+    flow.hooks = {
+      onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
+      onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
+      onLeft: (persisted) => { ctl.locked = false; this.panelOpen = false; this.waiting = persisted; ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud(); },
+      onError: (c) => { ctl.status = c; this.refreshHud(); },
+    };
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
+      if (this.panelOpen || ctl.locked || over.length) return;
+      const w = this.cameras.main.getWorldPoint(p.x, p.y); this.walkTo(Math.floor(w.x / T), Math.floor(w.y / T));
+    });
+    const ge = this.game.events;
+    const fight = (formation?: Partial<Record<'front' | 'mid' | 'back', string>>): void => { this.scene.stop('UI'); flow.confirm(formation); };
+    const notNow = (): void => { this.scene.stop('UI'); flow.cancel(); };
+    const resultDone = (): void => this.endBattle();
+    ge.on('ui-closed', this.onUiClosed, this); ge.on('ui-fight', fight); ge.on('ui-not-now', notNow); ge.on('ui-result-continue', resultDone);
+    this.events.once('shutdown', () => { this.offs.forEach(o => o()); ge.off('ui-closed', this.onUiClosed, this); ge.off('ui-fight', fight); ge.off('ui-not-now', notNow); ge.off('ui-result-continue', resultDone); ctl.onChange = () => {}; });
+    rt.worldResume('world'); rt.resume('resume');                // position, NPC state and any battle that is already running
+    this.refreshHud(); this.syncGate();
+  }
+  waiting = false;
+  private onUiClosed = (): void => { if (!services.ctl.locked) this.panelOpen = false; };
+
+  private syncGate(): void { const open = services.ctl.gateOpen(); this.gateClosed.forEach(g => g.setVisible(!open)); this.gateOpenImgs.forEach(g => g.setVisible(open)); }
+
+  walkTo(x: number, y: number): void {
+    const ctl = services.ctl; const flags = new Set<string>(ctl.gateOpen() ? [services.data.region.gates[0]!.requires_flag] : []);
+    const path = findPath(services.data.region, { x: ctl.x, y: ctl.y }, { x, y }, flags, ctl.occupied());
+    if (!path) { ctl.status = "You can't go that way."; this.refreshHud(); return; }
+    this.route = path;
+  }
+
+  openUi(screen: string, extra: Record<string, unknown> = {}): void {
+    if (this.panelOpen || services.ctl.locked) return;
+    this.panelOpen = true; this.tamer.held = ''; this.touchDir = ''; this.route = [];
+    this.scene.launch('UI', { screen, overlay: true, ...extra });
+  }
+
+  /** The pre-battle screen (formation + opponent) is a UI screen; the server's setup view fills it. */
+  private openEncounterSetup(v: import('../net/protocol').BattleView, src: string): void {
+    if (v.phase === 'pending') { services.flow.open(); return; }          // the server shows the same encounter again whenever it is opened
+    this.encNpc = v.setup?.npcId ?? ''; this.beastsBefore = {};
+    void services.api.beasts().then(r => { for (const b of r.data?.beasts ?? []) this.beastsBefore[b.id] = b.level; });
+    this.scene.stop('UI'); this.scene.launch('UI', { screen: 'formation', overlay: true, setup: v, source: src });
+  }
+  private encNpc = ''; private beastsBefore: Record<string, number> = {};
+  private startBattle(v: import('../net/protocol').BattleView): void {
+    this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
+    this.cameras.main.fadeOut(180, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.sleep();
+      this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
+    });
+  }
+  private endBattle(): void {
+    this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
+    this.cameras.main.fadeIn(200, 0, 0, 0);
+    this.panelOpen = false; services.ctl.locked = false; services.flow.phase = 'idle'; services.flow.battleId = ''; this.encNpc = '';
+    services.ctl.status = 'Battle over.'; services.rt.worldResume('world'); this.nearbyKey = ''; this.refreshHud();
+  }
+
+  private refreshHud(): void {
+    if (!this.status) return;
+    const ctl = services.ctl; this.status.setText(ctl.status);
+    const key = objectiveKey({ beasts: [], npcs: ctl.npcs, pois: ctl.pois });
+    this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
+    this.syncGate();
+    const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), this.waiting, this.panelOpen || ctl.locked]);
+    if (sig === this.nearbyKey) return; this.nearbyKey = sig; this.layoutHud();
+  }
+
+  /** Fixed HUD objects: every descendant needs scroll factor 0, or its click area drifts with the camera (Phaser reads the child's own factor for hit tests). */
+  private fixHud(): void { const walk = (o: Phaser.GameObjects.GameObject): void => { (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor?.(0); if (o instanceof Phaser.GameObjects.Container) o.list.forEach(walk); }; walk(this.hudRoot); }
+
+  private layoutHud(): void {
+    const { width, height } = this.scale, k = uiScale(this), ctl = services.ctl;
+    this.status?.setPosition(14 * k, 10 * k).setFontSize(Math.round(16 * k));
+    this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
+    this.menuBtn?.setPosition(width - 70 * k, 34 * k);
+    this.nearbyBox?.destroy(); this.nearbyBox = undefined;
+    if (this.panelOpen || ctl.locked) return;
+    const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
+    const n = ctl.nearby(); let y = height - 44 * k; const x = width / 2;
+    const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, Math.min(420 * k, width * 0.6), 44 * k, fn, 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
+    for (const o of n.npcs) add(`Talk: ${nameOf(o.id)}`, `npc-${o.id}`, true, () => this.openUi('dialogue', { npcId: o.id }));
+    for (const o of n.pois) add(`Investigate: ${nameOf(o.id)}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
+    if (this.waiting) add('Resume the waiting encounter', 'resume-encounter', true, () => { ctl.locked = true; this.waiting = false; services.rt.resume('resume'); });
+    this.fixHud();
+  }
+
+  interactFirst(): void {
+    const n = services.ctl.nearby(); const npc = n.npcs[0]; if (npc) { this.openUi('dialogue', { npcId: npc.id }); return; }
+    const poi = n.pois.find(o => o.available); if (poi) services.ctl.interactPoi(poi.id);
+  }
+
+  override update(time: number, delta: number): void {
     const k = this.keys;
-    let d: Dir | '' = this.touchDir;
-    if (!d) d = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
+    if (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE)) { if (!this.panelOpen && !services.ctl.locked) this.interactFirst(); }
+    if (Phaser.Input.Keyboard.JustDown(k.M)) this.openUi('hub');
+    let d: Dir | '' = this.panelOpen ? '' : (this.touchDir || this.tapDir); this.tapDir = '';
+    if (!d && !this.panelOpen) d = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
+    if (d) this.route = [];
+    if (!d && this.route.length && !this.panelOpen) { d = this.route[0]!; if (!this.tamer.isMoving && services.ctl.step(d) === 'sent') { this.tamer.facing = d; this.route.shift(); } d = ''; }
     this.tamer.held = d;
     this.tamer.update(time, delta);
     const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;

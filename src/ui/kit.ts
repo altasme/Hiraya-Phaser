@@ -77,8 +77,10 @@ export function toast(scene: Phaser.Scene, msg: string, ms = 2600, kind: 'info' 
   const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: Math.round(16 * k) + 'px', color: COL.cream, align: 'center', wordWrap: { width: Math.min(width * 0.4, 520 * k) } }).setOrigin(0.5);
   const w = t.width + 36 * k, h = t.height + 20 * k;
   const bg = scene.add.rectangle(0, 0, w, h, COL.panel, 0.95).setStrokeStyle(2, edge);
-  const c = scene.add.container(width / 2, height - 72 * k - h / 2, [bg, t]).setScrollFactor(0).setDepth(300000).setAlpha(0);
-  scene.tweens.add({ targets: c, alpha: 1, y: c.y - 8, duration: 200 });
+  const z = scene.cameras.main.zoom;                                       // a zoomed camera also scales fixed (scroll-factor 0) objects around the screen centre: undo that so the toast is where it says
+  const sx = width / 2, sy = height - 72 * k - h / 2;
+  const c = scene.add.container(width / 2 + (sx - width / 2) / z, height / 2 + (sy - height / 2) / z, [bg, t]).setScrollFactor(0).setScale(1 / z).setDepth(300000).setAlpha(0);
+  scene.tweens.add({ targets: c, alpha: 1, y: c.y - 8 / z, duration: 200 });
   scene.time.delayedCall(ms, () => scene.tweens.add({ targets: c, alpha: 0, duration: 260, onComplete: () => c.destroy() }));
 }
 

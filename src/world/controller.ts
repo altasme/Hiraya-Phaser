@@ -24,6 +24,7 @@ export class WorldController {
     const warden = this.npcs.find((n) => n.id === "npc_ph_04");
     if (warden && !warden.available && warden.reason === "done") this.flags.add(GATE_FLAG); else this.flags.delete(GATE_FLAG);
   }
+  gateOpen(): boolean { return this.flags.has(GATE_FLAG); }
   onWorldState(s: WorldSnapshot): void { this.x = s.x; this.y = s.y; this.npcs = s.npcs; this.pois = s.pois; this.serverTimeMs = s.serverTimeMs; this.stepping = false; this.syncFlags(); this.status = `At (${this.x}, ${this.y}).`; this.onChange(); }
   onMoveOk(x: number, y: number): void { this.x = x; this.y = y; this.stepping = false; this.status = `At (${x}, ${y}).`; this.onChange(); }
   onMoveReject(reason: string, x: number, y: number): void { this.x = x; this.y = y; this.stepping = false; this.status = errorText(reason); this.onChange(); }   // snap back to the server's position

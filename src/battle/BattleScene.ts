@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { ACCENT, EFFECT_MARK, GROUND_X, LAYOUT, ROW_SCALE, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
+import { button as kitButton, u as uiScale } from '../ui/kit';
+import { LiveBattle } from './live';
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
 const VFX = ['burst', 'slash', 'spark', 'glow', 'ring', 'streak', 'leaf', 'shield', 'speck', 'dust', 'ringground'];
 const FONT = 'Georgia, "Times New Roman", serif';
 
-interface UnitObj { view: UnitView; root: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; plate: Phaser.GameObjects.Container; hpFill: Phaser.GameObjects.Rectangle; hpText: Phaser.GameObjects.Text; badges: Phaser.GameObjects.Container; baseScale: number; feet: Phaser.Math.Vector2; idle: Phaser.Tweens.Tween }
+interface UnitObj { view: UnitView; root: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; plate: Phaser.GameObjects.Container; hpFill: Phaser.GameObjects.Rectangle; hpText: Phaser.GameObjects.Text; nameT: Phaser.GameObjects.Text; badges: Phaser.GameObjects.Container; baseScale: number; feet: Phaser.Math.Vector2; idle: Phaser.Tweens.Tween }
 
 /** Battle presentation (ART). Renders a BattleView and plays BattleEvents; it decides nothing. Beast motion is procedural (tweens on the approved static battlers): no rigged Beast animation is part of the approved migrated assets. */
 export class BattleScene extends Phaser.Scene {
@@ -21,13 +23,23 @@ export class BattleScene extends Phaser.Scene {
   private busy = false;
   private names: Record<string, string> = {};
   onCard?: (card: CardView) => void;
-  onEnd?: () => void;
+  onEnd?: (result: string) => void;
+  /** Live mode: the buttons that are not cards (Basic Attack, Defend, Capsule, Switch, Move, Flee). The owner passes ONLY what the server listed as legal. */
+  onAction?: (id: string) => void;
+  private actions: { id: string; label: string; kind?: 'primary' | 'secondary' | 'danger' }[] = [];
+  private actionObjs: Phaser.GameObjects.Container[] = [];
+  private ticker!: Phaser.GameObjects.Text;
+  private roundText!: Phaser.GameObjects.Text;
+  private targetLayer: Phaser.GameObjects.Container | null = null;
+  private busyHint!: Phaser.GameObjects.Text;
   private pending: BattleView | null = null;
 
   constructor() { super('Battle'); }
 
   private demo: { events: BattleEvent[]; delay: number } | null = null;
-  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; }
+  private liveData: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } | null = null;
+  live: LiveBattle | null = null;
+  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null; live?: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; this.liveData = data.live ?? null; this.live = null; this.cardObjs = []; this.units = new Map(); this.queue = []; this.busy = false; }
 
   preload(): void {
     const A = 'assets/';
@@ -38,13 +50,18 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (new URLSearchParams(location.search).get('fast') === '1') { this.tweens.timeScale = 6; this.time.timeScale = 6; }     // test builds: same sequence, shorter
     this.names = (this.cache.json.get('display_names') as { names: Record<string, string> }).names;
     this.makeTextures();
     this.banner = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '40px', color: '#f6e7b4', fontStyle: 'bold', stroke: '#000', strokeThickness: 6 }).setOrigin(0.5).setDepth(900).setAlpha(0);
     this.dock = this.add.container(0, 0).setDepth(500);
     this.apBar = this.add.container(0, 0).setDepth(510);
+    this.ticker = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '18px', color: '#f4ead0', stroke: '#000', strokeThickness: 4, align: 'center' }).setOrigin(0.5, 0).setDepth(880);
+    this.roundText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '20px', color: '#f0dca0', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(880);
+    this.busyHint = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#b9ad90' }).setOrigin(1, 0.5).setDepth(520);
     this.scale.on('resize', () => this.layout());
     if (this.pending) this.setView(this.pending);
+    if (this.liveData) { this.live = new LiveBattle(this, this.liveData.view, this.liveData.done); this.input.keyboard?.on('keydown-D', () => void this.live?.action('defend')); }
     if (this.demo) { const d = this.demo; this.time.delayedCall(d.delay, () => { void this.play(d.events); }); }
   }
 
@@ -98,7 +115,7 @@ export class BattleScene extends Phaser.Scene {
     const badges = this.add.container(0, 34);
     plate.add([bgp, chip, name, hpBack, hpFill, hpText, badges]);
     root.add([shadow, img, plate]);
-    const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
+    const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, nameT: name, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
     this.units.set(v.id, o);
     this.refreshUnit(o);
   }
@@ -149,7 +166,7 @@ export class BattleScene extends Phaser.Scene {
       const v = o.view, dir = v.side === 'player' ? -1 : 1;
       const x = W / 2 + dir * LAYOUT.col[v.row] * W, y = this.stage.height * LAYOUT.ground[v.row];
       o.baseScale = ROW_SCALE[v.row] * k;
-      o.root.setPosition(x, y);
+      o.root.setPosition(x, y).setDepth(100 + y / 100);
       o.img.setScale(o.baseScale);
       o.shadow.setSize(o.img.displayWidth * 0.7, o.img.displayWidth * 0.14).setPosition(0, -2);
       const ps = Math.max(0.7, Math.min(1.15, H / 1000));
@@ -161,6 +178,8 @@ export class BattleScene extends Phaser.Scene {
       if (!v.down) o.idle = this.tweens.add({ targets: o.img, scaleY: o.baseScale * 1.025, duration: 900 + (v.row === 'mid' ? 120 : 0) + (v.side === 'enemy' ? 90 : 0), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     this.banner.setPosition(W / 2, this.stage.height * 0.3).setFontSize(Math.round(Math.max(26, H * 0.045)));
+    this.ticker.setPosition(W / 2, 40 * uiScale(this)).setFontSize(Math.round(18 * uiScale(this))).setWordWrapWidth(W * 0.8);
+    this.roundText.setPosition(W / 2, 8).setFontSize(Math.round(20 * uiScale(this))).setText(this.view.units.length ? `Round ${this.view.turn}${this.view.capsules !== undefined ? '  ·  Capsules ' + this.view.capsules : ''}` : '');
     this.renderDock();
     this.renderAp();
   }
@@ -173,7 +192,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
     const n = this.view.apMax, r = Math.max(9, H * 0.014), gap = r * 2.7;
-    const x0 = W / 2 - ((n - 1) * gap) / 2, y = this.stage.height + 18 + r;
+    const x0 = (this.actions.length ? W - 330 * uiScale(this) : W) / 2 - ((n - 1) * gap) / 2, y = this.stage.height + 18 + r;
     this.apBar.add(this.add.text(x0 - r * 3.2, y, 'AP', { fontFamily: FONT, fontSize: Math.round(r * 1.5) + 'px', color: '#e8dcb0' }).setOrigin(1, 0.5));
     for (let i = 0; i < n; i++) {
       const on = i < this.view.ap;
@@ -194,8 +213,8 @@ export class BattleScene extends Phaser.Scene {
     const fs = Math.max(10, Math.round(w * 0.1));
     const cost = this.add.text(-w / 2 + 22, -h / 2 + 22, String(c.cost), { fontFamily: FONT, fontSize: Math.round(fs * 1.6) + 'px', color: '#f0c84a', fontStyle: 'bold' }).setOrigin(0.5);
     const name = this.add.text(-w / 2 + 46, -h / 2 + 22, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(fs * 1.15) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 3, wordWrap: { width: w - 56 } }).setOrigin(0, 0.5);
-    const kind = this.add.text(0, -h / 2 + h * 0.3, `${c.category}${c.power ? ' · ' + c.power : ''}`, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#e8dcb0' }).setOrigin(0.5);
-    const desc = this.add.text(0, h * 0.08, c.desc, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.95) + 'px', color: '#d8d0b8', align: 'center', wordWrap: { width: w - 20 } }).setOrigin(0.5, 0);
+    const kind = this.add.text(0, -h / 2 + h * 0.37, `${c.category}${c.power ? ' · ' + c.power : ''}`, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#e8dcb0' }).setOrigin(0.5);
+    const desc = this.add.text(0, h * 0.14, c.desc, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.95) + 'px', color: '#d8d0b8', align: 'center', wordWrap: { width: w - 20 } }).setOrigin(0.5, 0);
     ct.add([g, cost, name, kind, desc]);
     if (!c.playable) ct.setAlpha(0.65);
     return ct;
@@ -211,8 +230,9 @@ export class BattleScene extends Phaser.Scene {
     this.dock.add(bar);
     this.dock.add(this.add.rectangle(W / 2, this.stage.height, W, 3, 0xc9a94a, 0.7));
     const hand = this.view.hand, n = hand.length;
-    const ch = dh * 0.66, cw = Math.min(ch * 0.72, (W * 0.92) / Math.max(n, 1) - 12);
-    const gap = cw + 12, x0 = W / 2 - ((n - 1) * gap) / 2, y = this.stage.height + dh * 0.58;
+    const areaW = this.actions.length ? W - 330 * uiScale(this) : W, cx = areaW / 2;
+    const ch = dh * 0.66, cw = Math.min(ch * 0.72, (areaW * 0.94) / Math.max(n, 1) - 12);
+    const gap = cw + 12, x0 = cx - ((n - 1) * gap) / 2, y = this.stage.height + dh * 0.58;
     hand.forEach((c, i) => {
       const obj = this.cardTexture(c, cw, ch).setPosition(x0 + i * gap, y).setDepth(520);
       if (c.playable) {
@@ -222,7 +242,7 @@ export class BattleScene extends Phaser.Scene {
         hit.on('pointerout', () => this.tweens.add({ targets: obj, y, scale: 1, duration: 120 }));
         hit.on('pointerdown', () => this.onCard?.(c));
       }
-      this.cardObjs.push(obj);
+      obj.setName('card-' + c.id); this.cardObjs.push(obj);
     });
   }
 
@@ -254,6 +274,7 @@ export class BattleScene extends Phaser.Scene {
       case 'down': return this.defeat(e.target);
       case 'capture': return this.capture(e);
       case 'end': return this.finish(e.result);
+      case 'log': this.ticker.setText(e.text); return this.wait(e.text.startsWith('Round') ? 120 : 260);
     }
   }
 
@@ -317,7 +338,7 @@ export class BattleScene extends Phaser.Scene {
   private async hit(e: Extract<BattleEvent, { t: 'damage' }>): Promise<void> {
     const u = this.units.get(e.target); if (!u) return;
     const strong = e.mod === 125, resisted = e.mod === 80;
-    u.view.hp = Math.max(0, u.view.hp - e.amount);
+    u.view.hp = e.hp ?? Math.max(0, u.view.hp - e.amount);
     const dir = u.view.side === 'player' ? -1 : 1;
     this.cameras.main.shake(strong ? 220 : 140, (strong ? 9 : 5) / this.scale.height * 2);
     u.img.setTintFill(0xffffff);
@@ -341,7 +362,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async heal(e: Extract<BattleEvent, { t: 'heal' }>): Promise<void> {
     const u = this.units.get(e.target); if (!u) return;
-    u.view.hp = Math.min(u.view.hpMax, u.view.hp + e.amount);
+    u.view.hp = e.hp ?? Math.min(u.view.hpMax, u.view.hp + e.amount);
     this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0x7fe08a, 'vfx_speck');
     const fs = Math.round(this.scale.height * 0.048);
     const t = this.add.text(u.feet.x, u.feet.y - u.img.displayHeight * 0.85, `+${e.amount}`, { fontFamily: FONT, fontSize: fs + 'px', color: '#8ff0a0', fontStyle: 'bold', stroke: '#0c2412', strokeThickness: 6 }).setOrigin(0.5).setDepth(800);
@@ -393,15 +414,87 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private async finish(result: 'victory' | 'defeat' | 'captured'): Promise<void> {
-    if (result === 'defeat') {
-      await this.showBanner('Defeat');
-      this.add.rectangle(this.scale.width / 2, this.scale.height / 2, this.scale.width, this.scale.height, 0x0a0606, 0.0).setDepth(850);
+  private async finish(result: 'victory' | 'defeat' | 'captured' | 'fled' | 'draw'): Promise<void> {
+    this.actions = []; this.renderActions();
+    if (result === 'defeat' || result === 'fled' || result === 'draw') {
+      await this.showBanner(result === 'defeat' ? 'Defeat' : result === 'fled' ? 'You fled.' : 'Stalemate.');
+      this.onEnd?.(result);
       return;
     }
     for (const u of this.units.values()) if (u.view.side === 'player' && !u.view.down) { u.idle?.stop(); this.tweens.add({ targets: u.root, y: u.feet.y - 26, duration: 220, yoyo: true, repeat: 2, ease: 'Quad.easeOut' }); this.sparkles(u.feet.x, u.feet.y - u.img.displayHeight * 0.5, 0xf6dc8a, 'vfx_spark'); }
     this.pop('vfx_burst', this.scale.width / 2, this.stage.height * 0.4, 0xf6dc8a, 3, 900);
     await this.showBanner(result === 'captured' ? 'Captured!' : 'Victory!');
-    this.onEnd?.();
+    this.onEnd?.(result);
   }
+
+  // ---- live mode: sync with the server snapshot, actions, targeting, test hook --------------------------------------------------------------------
+
+  /** Snap the display to the server's snapshot. Rows or units changed (switch, replacement, reposition) -> rebuild; otherwise update in place. */
+  sync(v: BattleView): void {
+    const sig = (x: BattleView) => x.units.map(u => `${u.id}:${u.side}:${u.row}`).sort().join('|');
+    if (!this.view || sig(v) !== sig(this.view)) { this.setView(v); return; }
+    this.view = v;
+    for (const nu of v.units) { const o = this.units.get(nu.id)!; o.view = nu; this.refreshUnit(o); }
+    this.layoutLabels(); this.renderDock(); this.renderAp();
+  }
+  private layoutLabels(): void { this.roundText.setText(`Round ${this.view.turn}${this.view.capsules !== undefined ? '  ·  Capsules ' + this.view.capsules : ''}`); }
+
+  /** The non-card actions offered right now. Empty while animations play or it is not the player's turn. */
+  setActions(a: { id: string; label: string; kind?: 'primary' | 'secondary' | 'danger' }[]): void { this.actions = a; this.renderActions(); this.busyHint.setText(a.length || this.view?.hand.length ? '' : '...'); }
+  private renderActions(): void {
+    this.actionObjs.forEach(o => o.destroy()); this.actionObjs = [];
+    if (!this.view) return;
+    const { width: W, height: H } = this.scale, k = uiScale(this), dh = H - this.stage.height;
+    const bw = 150 * k, bh = Math.min(40 * k, dh / 4.4), cols = this.actions.length > 3 ? 2 : 1;
+    this.actions.forEach((a, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = W - bw / 2 - 14 * k - (cols - 1 - col) * (bw + 10 * k), y = this.stage.height + 28 * k + bh / 2 + row * (bh + 8 * k);
+      const b = kitButton(this, x, y, a.label, bw, bh, () => this.onAction?.(a.id), a.kind ?? 'secondary'); b.setDepth(530); b.setName('action-' + a.id); this.actionObjs.push(b);
+    });
+    this.busyHint.setPosition(W - 20 * k, this.stage.height + 22 * k);
+  }
+
+  /** Let the player click one of the given units. Resolves with its id, or null when cancelled. */
+  pickTarget(candidates: string[], prompt: string): Promise<string | null> {
+    return new Promise(res => {
+      this.targetLayer?.destroy();
+      const { width: W } = this.scale, k = uiScale(this);
+      const layer = this.add.container(0, 0).setDepth(860); this.targetLayer = layer;
+      const done = (id: string | null) => { layer.destroy(); this.targetLayer = null; res(id); };
+      layer.add(this.add.text(W / 2, this.stage.height * 0.08, prompt, { fontFamily: FONT, fontSize: Math.round(22 * k) + 'px', color: '#f6e7b4', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5));
+      for (const id of candidates) {
+        const u = this.units.get(id); if (!u) continue;
+        const w = Math.max(120, u.img.displayWidth * 0.8), h = u.img.displayHeight + 20;
+        const ring = this.add.rectangle(u.feet.x, u.feet.y - h / 2, w, h, 0xf0c84a, 0.12).setStrokeStyle(3, 0xf0c84a, 0.95).setInteractive({ useHandCursor: true }); ring.setName('target-' + id);
+        ring.on('pointerover', () => ring.setFillStyle(0xf0c84a, 0.3)); ring.on('pointerout', () => ring.setFillStyle(0xf0c84a, 0.12));
+        ring.on('pointerup', () => done(id)); layer.add(ring);
+        this.tweens.add({ targets: ring, alpha: 0.6, duration: 450, yoyo: true, repeat: -1 });
+      }
+      layer.add(kitButton(this, W / 2, this.stage.height * 0.08 + 48 * k, 'Cancel', 120 * k, 36 * k, () => done(null), 'secondary'));
+    });
+  }
+  /** Pick one option from a short list (Switch / Move). */
+  pickOption(options: { id: string; label: string }[], prompt: string): Promise<string | null> {
+    return new Promise(res => {
+      this.targetLayer?.destroy();
+      const { width: W } = this.scale, k = uiScale(this);
+      const layer = this.add.container(0, 0).setDepth(860); this.targetLayer = layer;
+      const done = (id: string | null) => { layer.destroy(); this.targetLayer = null; res(id); };
+      layer.add(this.add.text(W / 2, this.stage.height * 0.12, prompt, { fontFamily: FONT, fontSize: Math.round(22 * k) + 'px', color: '#f6e7b4', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5));
+      options.forEach((o, i) => { const b = kitButton(this, W / 2, this.stage.height * 0.12 + 52 * k + i * 48 * k, o.label, 300 * k, 40 * k, () => done(o.id), 'primary'); b.setName('option-' + o.id); layer.add(b); });
+      layer.add(kitButton(this, W / 2, this.stage.height * 0.12 + 52 * k + options.length * 48 * k, 'Cancel', 140 * k, 36 * k, () => done(null), 'secondary'));
+    });
+  }
+
+  /** What the screen is really showing, read from the drawn objects (not from the data the scene was given). Test and evidence hook. */
+  rendered(): { units: Array<{ id: string; side: string; row: string; name: string; hpText: string; hpRatio: number; x: number; y: number; scaleX: number; visible: boolean }>; round: string; actions: string[]; cards: number; ticker: string } {
+    return {
+      units: [...this.units.values()].map(o => ({ id: o.view.id, side: o.view.side, row: o.view.row, name: o.nameT.text, hpText: o.hpText.text, hpRatio: o.hpFill.scaleX, x: Math.round(o.feet.x), y: Math.round(o.feet.y), scaleX: o.img.scaleX, visible: o.img.alpha > 0 })),
+      round: this.roundText.text, actions: this.actions.map(a => a.id), cards: this.cardObjs.length, ticker: this.ticker.text,
+    };
+  }
+  get presented(): BattleView { return this.view; }
+  setTicker(s: string): void { this.ticker.setText(s); }
+  /** After a command is sent the cards stay visible but cannot be pressed until the server answers. */
+  lockCards(): void { this.cardObjs.forEach(c => c.setAlpha(0.55)); this.cardObjs.forEach(c => c.each((o: Phaser.GameObjects.GameObject) => { if (o instanceof Phaser.GameObjects.Rectangle && o.input) o.disableInteractive(); })); }
 }
