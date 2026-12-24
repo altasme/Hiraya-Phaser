@@ -26,7 +26,7 @@ export class RealtimeClient {
   private inFlight: { battleId: string; command: Record<string, unknown>; ref: string } | null = null;
   private handlers: { [K in keyof RealtimeEvents]?: RealtimeEvents[K][] } = {};
 
-  constructor(public url: string, private factory: SocketFactory = (u) => new WebSocket(u) as unknown as SocketLike, private timers = { setTimeout, clearTimeout }) {}
+  constructor(public url: string, private factory: SocketFactory = (u) => new WebSocket(u) as unknown as SocketLike, private timers: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout } = { setTimeout: ((f: () => void, ms?: number) => globalThis.setTimeout(f, ms)) as typeof setTimeout, clearTimeout: ((h?: any) => globalThis.clearTimeout(h)) as typeof clearTimeout }) {}
 
   on<K extends keyof RealtimeEvents>(ev: K, fn: RealtimeEvents[K]): () => void {
     (this.handlers[ev] ??= [] as any).push(fn as any);

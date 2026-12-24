@@ -11,13 +11,13 @@ export class AuthScene extends Phaser.Scene {
   private mode: "login" | "register" = "login"; private busy = false;
   constructor() { super("Auth"); }
   init(d: { notice?: string }): void { this.notice = d?.notice ?? ""; }
-  private notice = "";
+  private notice = ""; private form: Phaser.GameObjects.DOMElement | null = null;
   create(): void { this.cameras.main.setBackgroundColor(C.bg); this.render(); }
   private render(): void {
-    this.children.removeAll(true);
+    this.form?.node?.remove(); this.form?.destroy(); this.children.removeAll(true);
     const logo = this.add.image(W / 2, 110, "logo"); logo.setScale(Math.min(1, 150 / logo.height));
     const reg = this.mode === "register";
-    const form = domForm(this, W / 2, 440, `
+    const form = this.form = domForm(this, W / 2, 440, `
       <label for="em">Email</label><input id="em" type="email" autocomplete="username" inputmode="email">
       <label for="pw">Password</label><input id="pw" type="password" autocomplete="${reg ? "new-password" : "current-password"}">
       <div class="err" id="err" role="alert">${this.notice}</div>

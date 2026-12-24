@@ -1,0 +1,13 @@
+import { chromium } from "playwright"; import { startStack } from "./stack.ts"; import { startServer } from "./serve.ts";
+const stack = await startStack(); const port = 30000 + Math.floor(Math.random() * 20000);
+const server = await startServer({ port, dist: "dist", apiOrigin: stack.api, wsOrigin: stack.ws.replace(/^ws/, "http").replace(/\/ws$/, "") });
+const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"], executablePath: "/opt/pw-browsers/chromium" });
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await page.goto(`http://127.0.0.1:${port}/?guest=1&debug=1`);
+await page.waitForFunction(() => (window as any).__game?.scene.isActive("World") && (window as any).__hiraya?.snap(), undefined, { timeout: 90000 }); await page.waitForTimeout(3000);
+const fps = (ms: number) => page.evaluate((dur) => new Promise<number>((res) => { let n = 0; const end = performance.now() + dur; const f = () => { n++; if (performance.now() < end) requestAnimationFrame(f); else res(+(n / (dur / 1000)).toFixed(1)); }; requestAnimationFrame(f); }), ms);
+console.log("baseline", await fps(4000));
+console.log("render counts", await page.evaluate(() => { const sc = (window as any).__hiraya.scene; const l = sc.children.list; return { total: l.length, images: l.filter((o: any) => o.type === "Image").length, layers: l.filter((o: any) => o.type === "TilemapLayer").length, visibleByCamera: sc.cameras.main.cull(l).length }; }));
+await page.evaluate(() => { for (const o of (window as any).__hiraya.scene.children.list) if (o.type === "TilemapLayer") o.setVisible(false); }); console.log("no tilemaps", await fps(4000));
+await page.evaluate(() => { for (const o of (window as any).__hiraya.scene.children.list) if (o.type === "Image") o.setVisible(false); }); console.log("no tilemaps, no images", await fps(4000));
+await page.evaluate(() => { for (const o of (window as any).__hiraya.scene.children.list) o.setVisible(false); }); console.log("nothing visible (engine floor under software GL)", await fps(4000));
+await browser.close(); server.close(); await stack.stop(); process.exit(0);

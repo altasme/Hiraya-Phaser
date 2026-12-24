@@ -18,7 +18,7 @@ import { log, installGlobalErrorHandlers } from "./util/log.ts";
 installGlobalErrorHandlers();
 const cfg = readConfig();
 const session = new Session(cfg);
-(window as any).__registry = (label: string) => { for (const b of registry) if (b.caption === label && b.enabled() && b.shown()) { b.press(); return true; } return false; };
+(window as any).__registry = (label: string) => { const prefix = label.endsWith("*") ? label.slice(0, -1) : null; for (const b of registry) if ((prefix !== null ? b.caption.startsWith(prefix) : b.caption === label) && b.enabled() && b.shown()) { b.press(); return true; } return false; };
 
 const game = new Phaser.Game({
   type: Phaser.AUTO, parent: "game", width: 1280, height: 720, backgroundColor: "#14202a", dom: { createContainer: true }, input: { activePointers: 3 },

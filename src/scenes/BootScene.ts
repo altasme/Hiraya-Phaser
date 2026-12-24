@@ -27,8 +27,8 @@ export class BootScene extends Phaser.Scene {
     const note = text(this, W / 2, H / 2 + 60, "Connecting...", 22, C.dim).setOrigin(0.5);
     let next = await ses.restore();
     if (next === "login" && ses.cfg.guest) { note.setText("Entering the demo..."); next = await ses.guestEntry(); }
-    ses.onSignedOut = () => { this.scene.manager.getScenes(true).forEach((s) => s.scene.stop()); this.scene.start("Auth"); };
-    ses.onFatalRealtime = () => { this.scene.manager.getScenes(true).forEach((s) => s.scene.stop()); this.scene.start("Auth", { notice: "Signed in somewhere else, or your session ended." }); };
+    const toAuth = (notice = "") => { const g = this.game; for (const sc of g.scene.getScenes(true)) g.scene.stop(sc.scene.key); g.scene.start("Auth", { notice }); };
+    ses.onSignedOut = () => toAuth(); ses.onFatalRealtime = () => toAuth("Signed in somewhere else, or your session ended.");
     await route(this, next);
   }
 }

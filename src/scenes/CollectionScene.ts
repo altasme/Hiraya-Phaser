@@ -10,7 +10,9 @@ export class CollectionScene extends Phaser.Scene {
   private beasts: BeastView[] = []; private demo = false; private sel = ""; private page = 0; private ui: Phaser.GameObjects.GameObject[] = []; private status!: Phaser.GameObjects.Text;
   constructor() { super("Collection"); }
   async create(): Promise<void> {
-    this.status = openOverlay(this, "Your Beasts", () => closeOverlay(this, "Collection")).status; await this.reload();
+    this.status = openOverlay(this, "Your Beasts", () => closeOverlay(this, "Collection")).status;
+    button(this, W - 360, 18, 150, 52, "Sign out", () => void sessionOf(this).signOut());
+    await this.reload();
   }
   private async reload(msg = ""): Promise<void> {
     this.status.setText("Loading your Beasts...");
@@ -44,10 +46,9 @@ export class CollectionScene extends Phaser.Scene {
     } else if (b.state === "tamed") {
       this.ui.push(button(this, 520, 566, 220, 40, "Add to party", async () => {
         const r = await sessionOf(this).api.addToParty(b.id);
-        const t: Record<string, string> = { party_too_large: "Your party is full.", beast_not_ready: "This Beast cannot join the party yet.", formation_locked: "Finish your battle first." };
+        const t: Record<string, string> = { already_in_party: "Already in your party.", party_too_large: "Your party is full.", beast_not_ready: "This Beast cannot join the party yet.", formation_locked: "Finish your battle first." };
         await this.reload(r.ok ? "Added to your party." : (t[r.code] ?? "Something went wrong. Try again."));
       }));
     }
   }
 }
-void W;
