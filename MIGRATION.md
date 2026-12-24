@@ -24,4 +24,13 @@ npm run dev                           # vite dev server, /api and /ws proxied to
 | `src/ui/panels.ts` | party, collection (cards, taming, harvest), Tamer Center, wallet, account entry, starter choice |
 | `tests/unit`, `tests/integration`, `e2e/` | the three test levels |
 
-See the end-of-session report for the parity table and known limitations (kept here so the repo carries it).
+## Parity (Godot to Phaser), proof level in brackets: U unit, I real-server integration, E real-browser e2e
+Free starter, one only, never harvestable [I]. Movement, collision, gate, NPC reach, throttle, persistence [U,I,E]. Wild encounters, confirm / not now / resume [I,E]. Combat: cards, AP, elements, defend, statuses, capsule, flee, switch, move, log, results incl. draw [U,I,E partly]. Capture, taming (demo + sandbox paid), harvest [I,E partly]. EXP/levels/cards/equip [U,I]. Formation and party [U,I,E]. Recovery and potions [I,E]. Wallet [I,E]. Reconnect, refresh restore [I,E].
+
+## Known limitations
+* No quest system exists in the approved Godot data or server; only the PROPOSED objective strip is built (behind `?proposed=1`), and two of its inputs are not exposed by the server.
+* Visuals are programmer placeholders (ART owns art). No audio.
+* Touch D-pad built, not verified on a device. Redmi 14C Android and human playtest are NOT done.
+* Referral genealogy has no client surface here (no player-facing server endpoint was found).
+* Round-40 draw is proven against the server (integration) and unit-tested in the display model; not reached in the browser. One intermittent failure of the stalemate integration test was seen in one of ~8 full runs (diagnostics added, cause not identified).
+* Paid taming / payments only against the sandbox provider.
