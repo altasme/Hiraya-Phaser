@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T05:32:41.602Z",
+ "at": "2026-12-24T05:46:50.829Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -112,7 +112,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (8 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -184,7 +184,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/5e25ee4b-1f2f-474e-958c-915e83effb6b/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/d277f500-83fa-46f3-a4c7-168f186a4dae/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -242,7 +242,7 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/5e25ee4b-1f2f-474e-958c-915e83effb6b/demo-tame",
+  "200 POST /beasts/d277f500-83fa-46f3-a4c7-168f186a4dae/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",

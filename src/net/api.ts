@@ -1,5 +1,6 @@
 // REST client (parity with client/src/net/api_client.gd). Every call returns {ok,status,data,code,message,field}; tokens live here.
 import type { ApiResult, Beast, FormationView, RecoveryCenter, RowName, Wallet } from "./protocol";
+import { TEST_TOOLS } from "../test_tools";
 
 export type Transport = (method: string, url: string, headers: Record<string, string>, body: string | null) => Promise<{ status: number; text: string }>;
 export const fetchTransport: Transport = async (method, url, headers, body) => {
@@ -62,7 +63,8 @@ export class ApiClient {
   useItem(beastId: string, itemId: string) { return this.call("POST", `/beasts/${beastId}/use-item`, { itemId }, true); }
   equipCards(beastId: string, cards: string[]) { return this.call("PUT", `/beasts/${beastId}/cards`, { cards }, true); }
   /** Demo-only taming (server switch DEMO_TAMING, never in production): tames a captured Beast without a purchase; it can never be harvested. */
-  demoTame(beastId: string) { return this.call<{ beast: Beast }>("POST", `/beasts/${beastId}/demo-tame`, null, true); }
+  /** Test tools only (dev server, e2e build, vitest). In the production build TEST_TOOLS is false, so this call and its URL are removed from the bundle (tools/release_gate.ts). */
+  demoTame(beastId: string) { if (!TEST_TOOLS) return Promise.resolve({ ok: false as const, status: 0, data: null, code: "demo_taming_disabled", message: "not available in this build", field: "" } as ApiResult<{ beast: Beast }>); return this.call<{ beast: Beast }>("POST", `/beasts/${beastId}/demo-tame`, null, true); }
   createPurchase(skuId: string, targetId: string, idemKey: string) { return this.call("POST", "/purchases", { skuId, targetId, idemKey }, true); }
   /** Test builds only: plays the sandbox provider's 'paid' confirmation for your own purchase (404 on any server without the sandbox). */
   sandboxPay(purchaseId: string) { return this.call("POST", "/sandbox/pay", { purchaseId }, true); }
