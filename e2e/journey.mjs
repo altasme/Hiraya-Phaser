@@ -31,6 +31,17 @@ const api = async (path) => { token = await page.evaluate(() => window.__hiraya.
 const click = (id) => page.locator(`[data-testid="${id}"]`).first().click();
 const has = (id) => page.locator(`[data-testid="${id}"]`).count().then((n) => n > 0);
 
+
+async function fightLoop(useCapsule) {
+  let guard = 0;
+  while (guard++ < 200 && !(await has("battle-result"))) {
+    const last = [...frames].reverse().find((m) => m.type === "battle_events" || m.type === "encounter_start"); const v = last?.view; const foe = v && Object.values(v.state.units).find((u) => u.side === "enemy" && !u.fainted);
+    if (useCapsule && foe && foe.hp / foe.maxHp <= 0.4 && await has("capsule")) { await click("capsule"); }
+    else if (await page.locator('[data-testid^="card-"]').count()) await page.locator('[data-testid^="card-"]').first().click(); else if (await has("basic-attack")) await click("basic-attack"); else { await sleep(200); continue; }
+    await sleep(150); const tg = page.locator('[data-testid^="target-"], [data-testid^="capsule-"]'); if (await tg.count()) await tg.first().click();
+  }
+}
+
 try {
   await page.goto(`${BASE}/?guest=1&fast=1&proposed=1`);
   step("guest entry creates an account, Tamer and the free starter through the public endpoints", await until(() => seen("auth_ok")) && http.some((h) => h.startsWith("201 POST /auth/register")) && http.some((h) => h.startsWith("201 POST /tamer")) && http.some((h) => h.startsWith("201 POST /starters/claim")));
@@ -50,14 +61,7 @@ try {
   step("the pre-battle confirmation shows the opponent and the formation", await until(() => has("enemy-side")) && await has("my-side")); await shot("02_confirmation");
   const cmark = frames.length; await click("fight");
   step("Fight confirms the formation and the server starts the battle (battle_events, active view)", await until(() => frames.slice(cmark).some((m) => m.type === "battle_events" && m.view.status === "active"))); await sleep(500); await shot("03_battle");
-  // fight: use only what the action bar offers; capsule when the foe is weak, otherwise the first card
-  let guard = 0; let captured = false; const bmark = frames.length;
-  while (guard++ < 150 && !(await has("battle-result"))) {
-    const last = [...frames].reverse().find((m) => m.type === "battle_events" || m.type === "encounter_start"); const v = last?.view; const foe = v && Object.values(v.state.units).find((u) => u.side === "enemy" && !u.fainted);
-    if (foe && foe.hp / foe.maxHp <= 0.4 && await has("capsule")) { await click("capsule"); }
-    else if (await page.locator('[data-testid^="card-"]').count()) await page.locator('[data-testid^="card-"]').first().click(); else if (await has("basic-attack")) await click("basic-attack"); else { await sleep(200); continue; }
-    await sleep(150); const t = page.locator('[data-testid^="target-"], [data-testid^="capsule-"]'); if (await t.count()) await t.first().click();
-  }
+  const bmark = frames.length; await fightLoop(true);
   step("the battle ends and the result panel shows the server's outcome", await has("battle-result")); await sleep(300); await shot("04_result");
   const end = frames.slice(bmark).filter((m) => m.type === "battle_events").at(-1); const outcome = end.view.result.outcome;
   step(`outcome ${outcome} is stored by the server as exactly one settlement`, ["victory", "defeat", "fled", "captured", "draw"].includes(outcome) && stack.sql(`SELECT count(*) FROM battle_settlements WHERE account_id = '${accountId}'`) === "1");
@@ -68,6 +72,28 @@ try {
   await click("menu-party"); step("Party panel opens with the server's formation", await until(() => has("formation"))); await shot("06_party"); await click("close-formation");
   await click("menu-center"); step("Tamer Center shows recovery times 30 s / 120 s and the potion price", await until(() => has("tamer-center")) && (await page.locator('[data-testid="panel-status"]').first().innerText()).includes("120s")); await shot("07_center"); await click("close-center");
   await click("menu-wallet"); step("Wallet shows the server's BC and BE", await until(() => has("wallet"))); await shot("08_wallet"); await click("close-wallet");
+
+
+  // ---- B: an NPC Tamer fight from the world (talk, confirm, fight), then capture and taming through the UI ------------------------------------------------------
+  stack.sql(`UPDATE tamers SET pos_x = 28, pos_y = 52 WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${accountId}'`);
+  await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); step("next to the Trail Scout the world offers the interaction", await until(() => has("npc-npc_ph_01"))); await shot("09_npc_nearby");
+  const nm = frames.length; await click("npc-npc_ph_01"); step("talking to the Scout opens the Tamer-battle confirmation (encounter_start source npc)", await until(() => frames.slice(nm).some((m) => m.type === "encounter_start" && m.source === "npc")) && await until(() => has("fight")));
+  await click("fight"); await until(() => has("action-bar")); const nb = frames.length; await fightLoop(false); step("the Tamer battle ends with the server's result", await has("battle-result") && frames.slice(nb).some((m) => m.type === "battle_events" && m.view.status === "ended"));
+  await click("continue"); await until(() => frames.slice(nb).some((m) => m.type === "world_state")); await sleep(400);
+  step("the Scout is now unavailable because the server marked the win", (() => { const w = [...frames].reverse().find((m) => m.type === "world_state"); const s = w?.npcs.find((n) => n.id === "npc_ph_01"); return !!s && !s.available; })()); await shot("10_after_npc");
+  // capture: forest encounters until a Beast is caught (server rolls); Beast Candy not needed
+  stack.sql(`UPDATE beasts SET level = 8 WHERE account_id = '${accountId}'`); let caught = false;
+  for (let round = 0; round < 10 && !caught; round++) {
+    stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = ${30 + (round % 3)} WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET hp = 9999 WHERE account_id = '${accountId}' AND state = 'tamed'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(500);
+    const m0 = frames.length; let d2 = "ArrowDown"; for (let i = 0; i < 120 && !seen("encounter_start", m0); i++) { await page.keyboard.down(d2); await sleep(300); await page.keyboard.up(d2); d2 = d2 === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
+    if (!(await until(() => has("fight"), 8000))) continue; await click("fight"); await until(() => has("action-bar")); await fightLoop(true);
+    const r = [...frames].reverse().find((m) => m.type === "battle_events"); caught = r.view.result.outcome === "captured"; await click("continue"); await until(() => !has("battle-result").then ? true : true); await sleep(600);
+  }
+  step("a capsule capture happened (server outcome captured) and the Beast is stored untamed", caught && (await api("/beasts")).beasts.some((b) => b.state === "captured"));
+  await click("menu-collection"); await until(() => has("collection")); const cap = (await api("/beasts")).beasts.find((b) => b.state === "captured"); await page.locator(`[data-testid="beast-${cap.id}"]`).click();
+  step("the Collection offers taming for the captured Beast with the server's price", await until(() => has("demo-tame")) && (await page.locator('[data-testid="beast-detail"]').innerText()).includes("Taming price")); await shot("11_taming");
+  await click("demo-tame"); step("taming (demo switch) turns it into a tamed Beast on the server", await until(async () => (await api("/beasts")).beasts.find((b) => b.id === cap.id)?.state === "tamed")); await sleep(500);
+  await page.locator(`[data-testid="beast-${cap.id}"]`).click().catch(() => {}); await click("close-collection").catch(() => {});
 
   // failure and reconnection: kill the socket, the client reconnects and re-reads position and battle
   const pos0 = (await page.evaluate(() => ({ x: window.__hiraya.ctl.x, y: window.__hiraya.ctl.y })));
