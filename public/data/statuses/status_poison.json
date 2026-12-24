@@ -1,0 +1,10 @@
+{
+  "id": "status_poison",
+  "name": "PH_Poison",
+  "kind": "dot",
+  "percent": 8,
+  "duration_turns": 3,
+  "tick_order": 2,
+  "description": "Lose 8% of max HP (minimum 1) at turn start, 3 turns.",
+  "comment": "PROPOSED (D-09, GDD \u00a78.9). Values from GDD \u00a78.9; tunable."
+}

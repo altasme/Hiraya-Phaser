@@ -1,0 +1,6 @@
+{
+  "comment": "CLIENT-APPROVED (GDD §10.5): 10% fee on the gross amount, PHP 1,000 minimum gross. Production use is behind the withdrawals_enabled flag. Whole-BE vs fractional BE: Q-E4.",
+  "fee_bps": 1000,
+  "min_gross_centavos": 100000,
+  "payout_currency": "PHP"
+}

@@ -1,0 +1,49 @@
+{
+  "comment": "CLIENT-APPROVED (GDD §6.4). BE in micro-BE. php_reference_centavos is a reference value only, never a payout (CA). Epic L30 kept exactly as written (12 BE, PHP 3,750) pending Q-E2: PHP reference / BE = 312.50 there, 300 in every other row.",
+  "tiers": {
+    "10": {
+      "common": {
+        "be_micro": 1000000,
+        "php_reference_centavos": 30000
+      },
+      "rare": {
+        "be_micro": 2000000,
+        "php_reference_centavos": 60000
+      },
+      "epic": {
+        "be_micro": 5000000,
+        "php_reference_centavos": 150000
+      },
+      "mythic": {
+        "be_micro": 15000000,
+        "php_reference_centavos": 450000
+      },
+      "legendary": {
+        "be_micro": 50000000,
+        "php_reference_centavos": 1500000
+      }
+    },
+    "30": {
+      "common": {
+        "be_micro": 2000000,
+        "php_reference_centavos": 60000
+      },
+      "rare": {
+        "be_micro": 4000000,
+        "php_reference_centavos": 120000
+      },
+      "epic": {
+        "be_micro": 12000000,
+        "php_reference_centavos": 375000
+      },
+      "mythic": {
+        "be_micro": 45000000,
+        "php_reference_centavos": 1350000
+      },
+      "legendary": {
+        "be_micro": 150000000,
+        "php_reference_centavos": 4500000
+      }
+    }
+  }
+}

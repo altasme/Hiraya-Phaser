@@ -1,0 +1,96 @@
+{
+ "source_commit": "98c8b8d02face4945c6eb972697b413626f384af",
+ "files": {
+  "beasts": [
+   "beast_ph_01.json",
+   "beast_ph_02.json",
+   "beast_ph_03.json",
+   "beast_ph_04.json",
+   "beast_ph_05.json",
+   "beast_ph_06.json",
+   "beast_ph_07.json",
+   "beast_ph_08.json"
+  ],
+  "cards": [
+   "card_basic_attack.json",
+   "card_bloom_haze.json",
+   "card_echo_plate.json",
+   "card_fang_strike.json",
+   "card_ground_stomp.json",
+   "card_horn_ram.json",
+   "card_iron_guard.json",
+   "card_leaf_dart.json",
+   "card_mud_guard.json",
+   "card_murk_charge.json",
+   "card_murk_spray.json",
+   "card_petal_slap.json",
+   "card_plate_bash.json",
+   "card_pollen_mend.json",
+   "card_rile_up.json",
+   "card_rune_boon.json",
+   "card_shock_coil.json",
+   "card_soft_bloom.json",
+   "card_splash_dash.json",
+   "card_sprout_guard.json",
+   "card_star_mote.json",
+   "card_static_bite.json",
+   "card_tail_lash.json",
+   "card_veil_pierce.json",
+   "card_venom_spit.json"
+  ],
+  "combat": [
+   "params.json"
+  ],
+  "economy": [
+   "conversion.json",
+   "harvest.json",
+   "recovery.json",
+   "referral.json",
+   "starter_kit.json",
+   "starter_kit_demo.json",
+   "taming.json",
+   "withdrawal.json"
+  ],
+  "elements": [
+   "attack_table.json"
+  ],
+  "habitats": [
+   "hab_cave.json",
+   "hab_dense_forest.json",
+   "hab_river_lake.json"
+  ],
+  "items": [
+   "item_beast_candy.json",
+   "item_essence_capsule.json",
+   "item_healing_potion.json"
+  ],
+  "npcs": [
+   "npc_ph_01.json",
+   "npc_ph_02.json",
+   "npc_ph_03.json",
+   "npc_ph_04.json"
+  ],
+  "onboarding": [
+   "onboarding_vs1.json"
+  ],
+  "pois": [
+   "poi_ph_01.json",
+   "poi_ph_02.json"
+  ],
+  "regions": [
+   "region_ph_01.json"
+  ],
+  "statuses": [
+   "status_burn.json",
+   "status_empower.json",
+   "status_guard.json",
+   "status_poison.json",
+   "status_slow.json",
+   "status_stun.json"
+  ],
+  "text": [
+   "display_names.json",
+   "prototype_strings_v1.json"
+  ]
+ }
+}

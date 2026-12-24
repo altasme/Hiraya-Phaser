@@ -1,0 +1,11 @@
+{
+  "id": "onboarding_vs1",
+  "comment": "PROPOSED (D-DES-041), values copied verbatim from documentation/design/guided_first_battle_spec.md section 3 by ENG (D-ENG-062) because DES asked for the schema first. Director-approved for the VS-1 playtest build (DD-2b, DD-2c); simulation-validated only; NOT client-approved. DES owns the values.",
+  "guided_fight": {
+    "habitat": "hab_dense_forest",
+    "level": 2,
+    "max_attempts": 3,
+    "by_starter": { "beast_ph_01": "beast_ph_02", "beast_ph_02": "beast_ph_03", "beast_ph_03": "beast_ph_01" }
+  },
+  "early_band": { "encounters": 6, "level_min": 2, "level_max": 3 }
+}

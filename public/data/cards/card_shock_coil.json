@@ -1,0 +1,18 @@
+{
+  "id": "card_shock_coil",
+  "name": "PH_Shock Coil",
+  "category": "elemental",
+  "cost": 3,
+  "element": "elem_volt",
+  "target": "priority",
+  "power": 8,
+  "cooldown": 2,
+  "description": "Volt shock that applies Stun.",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_stun"
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_05, unlock L5. Concept card; numbers tunable in DES-007."
+}

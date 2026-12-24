@@ -1,0 +1,903 @@
+{
+ "format": "hiraya_strings_v1",
+ "locale": "en",
+ "status_values": {
+  "PROPOSED": "DES text, not yet approved; the director may edit any line",
+  "DERIVED": "copied from a data file or a CLIENT-APPROVED name; change it at the source",
+  "APPROVED": "director-approved wording (the record is named in `source`)"
+ },
+ "owner": "DES",
+ "decision": "D-DES-060",
+ "strings": [
+  {
+   "key": "npc.npc_ph_01.name",
+   "text": "PH_Trail Scout",
+   "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
+   "trigger": "NPC in range / dialogue open",
+   "status": "DERIVED",
+   "source": "data/npcs/npc_ph_01.json name; briefs: interaction hint is the name only"
+  },
+  {
+   "key": "npc.npc_ph_01.role",
+   "text": "Trail guide on the forest road.",
+   "surface": "dialogue name box, second line (optional)",
+   "trigger": "dialogue open",
+   "status": "PROPOSED",
+   "source": "`world/npc_tamer_visual_briefs.md` role cue; one short line, no lore"
+  },
+  {
+   "key": "npc.npc_ph_01.challenge",
+   "text": "Hold on! Let me see how you battle.",
+   "surface": "dialogue bubble before the battle (then pre-battle confirmation)",
+   "trigger": "player interacts, or Scout sight trigger",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_01.win",
+   "text": "Nice work. The forest road is yours.",
+   "surface": "dialogue bubble after the player wins",
+   "trigger": "battle result = player victory",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_01.lose",
+   "text": "Good try. Come back when you are ready.",
+   "surface": "dialogue bubble after the player loses",
+   "trigger": "battle result = player defeat (no penalty)",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_01.rematch_ok",
+   "text": "Again? Sure.",
+   "surface": "dialogue bubble on a repeat challenge",
+   "trigger": "interact after the 24 h cooldown",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4 (same pattern for the three regular NPCs)"
+  },
+  {
+   "key": "npc.npc_ph_01.rematch_wait",
+   "text": "Not yet. Give me a day to train.",
+   "surface": "dialogue bubble, no battle starts",
+   "trigger": "interact before the 24 h cooldown ends",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_02.name",
+   "text": "PH_River Angler",
+   "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
+   "trigger": "NPC in range / dialogue open",
+   "status": "DERIVED",
+   "source": "data/npcs/npc_ph_02.json name; briefs: interaction hint is the name only"
+  },
+  {
+   "key": "npc.npc_ph_02.role",
+   "text": "Fishes from the footbridge.",
+   "surface": "dialogue name box, second line (optional)",
+   "trigger": "dialogue open",
+   "status": "PROPOSED",
+   "source": "`world/npc_tamer_visual_briefs.md` role cue; one short line, no lore"
+  },
+  {
+   "key": "npc.npc_ph_02.challenge",
+   "text": "The river is calm. Let's see if you are.",
+   "surface": "dialogue bubble before the battle (then pre-battle confirmation)",
+   "trigger": "player interacts",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_02.win",
+   "text": "Well fought. Fish bite better when you are patient.",
+   "surface": "dialogue bubble after the player wins",
+   "trigger": "battle result = player victory",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_02.lose",
+   "text": "Patience wins. Try again.",
+   "surface": "dialogue bubble after the player loses",
+   "trigger": "battle result = player defeat (no penalty)",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_02.rematch_ok",
+   "text": "Again? Sure.",
+   "surface": "dialogue bubble on a repeat challenge",
+   "trigger": "interact after the 24 h cooldown",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4 (same pattern for the three regular NPCs)"
+  },
+  {
+   "key": "npc.npc_ph_02.rematch_wait",
+   "text": "Not yet. Give me a day to train.",
+   "surface": "dialogue bubble, no battle starts",
+   "trigger": "interact before the 24 h cooldown ends",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_03.name",
+   "text": "PH_Cave Prospector",
+   "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
+   "trigger": "NPC in range / dialogue open",
+   "status": "DERIVED",
+   "source": "data/npcs/npc_ph_03.json name; briefs: interaction hint is the name only"
+  },
+  {
+   "key": "npc.npc_ph_03.role",
+   "text": "Surveys the rock on the cave road.",
+   "surface": "dialogue name box, second line (optional)",
+   "trigger": "dialogue open",
+   "status": "PROPOSED",
+   "source": "`world/npc_tamer_visual_briefs.md` role cue; one short line, no lore"
+  },
+  {
+   "key": "npc.npc_ph_03.challenge",
+   "text": "Careful in there. Prove your Beasts can take a knock.",
+   "surface": "dialogue bubble before the battle (then pre-battle confirmation)",
+   "trigger": "player interacts",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_03.win",
+   "text": "Solid team. The cave will not surprise you.",
+   "surface": "dialogue bubble after the player wins",
+   "trigger": "battle result = player victory",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_03.lose",
+   "text": "Not yet. The rocks are hard.",
+   "surface": "dialogue bubble after the player loses",
+   "trigger": "battle result = player defeat (no penalty)",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_03.rematch_ok",
+   "text": "Again? Sure.",
+   "surface": "dialogue bubble on a repeat challenge",
+   "trigger": "interact after the 24 h cooldown",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4 (same pattern for the three regular NPCs)"
+  },
+  {
+   "key": "npc.npc_ph_03.rematch_wait",
+   "text": "Not yet. Give me a day to train.",
+   "surface": "dialogue bubble, no battle starts",
+   "trigger": "interact before the 24 h cooldown ends",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_04.name",
+   "text": "PH_Gate Warden",
+   "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
+   "trigger": "NPC in range / dialogue open",
+   "status": "DERIVED",
+   "source": "data/npcs/npc_ph_04.json name; briefs: interaction hint is the name only"
+  },
+  {
+   "key": "npc.npc_ph_04.role",
+   "text": "Keeper of the Cave Gate.",
+   "surface": "dialogue name box, second line (optional)",
+   "trigger": "dialogue open",
+   "status": "PROPOSED",
+   "source": "`world/npc_tamer_visual_briefs.md` role cue; one short line, no lore"
+  },
+  {
+   "key": "npc.npc_ph_04.challenge",
+   "text": "I guard this gate. Show me your team.",
+   "surface": "dialogue bubble before the battle (then pre-battle confirmation)",
+   "trigger": "player interacts",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_04.win",
+   "text": "You have earned the way. The gate is open.",
+   "surface": "dialogue bubble after the player wins",
+   "trigger": "battle result = player victory",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_04.lose",
+   "text": "Not today. Train and return.",
+   "surface": "dialogue bubble after the player loses",
+   "trigger": "battle result = player defeat (no penalty)",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "npc.npc_ph_04.after_defeat",
+   "text": "",
+   "surface": "dialogue bubble when the player interacts after winning",
+   "trigger": "interact after `flag_ph_warden_defeated`",
+   "status": "PROPOSED",
+   "source": "`world/npc_tamer_visual_briefs.md` §4 (no new text; reuse the win line)",
+   "alias_of": "npc.npc_ph_04.win"
+  },
+  {
+   "key": "world.region.name",
+   "text": "PH_Region One",
+   "surface": "region title (map or loading, if ENG shows one)",
+   "trigger": "enter the region",
+   "status": "DERIVED",
+   "source": "data/regions/region_ph_01.json name"
+  },
+  {
+   "key": "world.hub.name",
+   "text": "PH_Hub",
+   "surface": "hub banner (optional)",
+   "trigger": "first tile of the hub rectangle per visit",
+   "status": "PROPOSED",
+   "source": "`prototype_requirements.md` §2.1"
+  },
+  {
+   "key": "world.habitat.hab_dense_forest.name",
+   "text": "PH_Dense Forest",
+   "surface": "habitat entry banner (2 s) and signpost label",
+   "trigger": "first tile of the zone per visit",
+   "status": "DERIVED",
+   "source": "data/habitats/hab_dense_forest.json name; `vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.habitat.hab_river_lake.name",
+   "text": "PH_River and Lake",
+   "surface": "habitat entry banner (2 s) and signpost label",
+   "trigger": "first tile of the zone per visit",
+   "status": "DERIVED",
+   "source": "data/habitats/hab_river_lake.json name; `vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.habitat.hab_cave.name",
+   "text": "PH_Cave",
+   "surface": "habitat entry banner (2 s) and signpost label",
+   "trigger": "first tile of the zone per visit",
+   "status": "DERIVED",
+   "source": "data/habitats/hab_cave.json name; `vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.signpost.west",
+   "text": "West: Forest road",
+   "surface": "signpost at the west exit of the plaza; the tile is chosen by ART in the placement layer (layout v2, D-DES-079); the old coordinates of the 96x64 layout no longer apply",
+   "trigger": "player is near the signpost",
+   "status": "PROPOSED",
+   "source": "`world/town_v2/TOWN_V2_ADAPTATION_PACKAGE.md`; D-DES-072 Q4 signpost placeholders allowed",
+   "alias_of": "world.habitat.hab_dense_forest.name",
+   "optional": true
+  },
+  {
+   "key": "world.signpost.east",
+   "text": "East: Footbridge and river",
+   "surface": "signpost at the east exit of the plaza; the tile is chosen by ART in the placement layer (layout v2, D-DES-079); the old coordinates of the 96x64 layout no longer apply",
+   "trigger": "player is near the signpost",
+   "status": "PROPOSED",
+   "source": "`world/town_v2/TOWN_V2_ADAPTATION_PACKAGE.md`; D-DES-072 Q4 signpost placeholders allowed",
+   "alias_of": "world.habitat.hab_river_lake.name",
+   "optional": true
+  },
+  {
+   "key": "world.signpost.north",
+   "text": "North: Cave road",
+   "surface": "signpost at the north exit of the plaza; the tile is chosen by ART in the placement layer (layout v2, D-DES-079); the old coordinates of the 96x64 layout no longer apply",
+   "trigger": "player is near the signpost",
+   "status": "PROPOSED",
+   "source": "`world/town_v2/TOWN_V2_ADAPTATION_PACKAGE.md`; D-DES-072 Q4 signpost placeholders allowed",
+   "alias_of": "world.habitat.hab_cave.name",
+   "optional": true
+  },
+  {
+   "key": "world.landmark.tamer_center.name",
+   "text": "Tamer Center",
+   "surface": "name above the building on interaction",
+   "trigger": "player near the entrance (46, 50)",
+   "status": "DERIVED",
+   "source": "GDD §9 (CA name)"
+  },
+  {
+   "key": "world.landmark.tamer_center.menu_header",
+   "text": "Welcome to the Tamer Center. Your Beasts can rest here.",
+   "surface": "menu title of the Tamer Center screen (not a character)",
+   "trigger": "open the Tamer Center menu",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.landmark.cave_gate.closed",
+   "text": "The gate is shut. The Warden decides who goes through.",
+   "surface": "interaction text at the Cave Gate",
+   "trigger": "interact while `flag_ph_warden_defeated` is not set",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.landmark.cave_gate.open",
+   "text": "The gate stands open.",
+   "surface": "interaction text at the Cave Gate",
+   "trigger": "interact after the flag is set",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.landmark.footbridge.name",
+   "text": "PH_Footbridge",
+   "surface": "optional label, only if ENG shows landmark names",
+   "trigger": "near the bridge",
+   "status": "PROPOSED",
+   "source": "`region_art_answers_r_art_035.md` (name is a placeholder; no text is required by any rule)",
+   "optional": true
+  },
+  {
+   "key": "world.poi.poi_ph_01.name",
+   "text": "PH_Eel Pool",
+   "surface": "POI name",
+   "trigger": "near (86, 40)",
+   "status": "DERIVED",
+   "source": "data/pois/poi_ph_01.json name"
+  },
+  {
+   "key": "world.poi.poi_ph_01.arrival",
+   "text": "The water is still. Something stirs beneath it.",
+   "surface": "text card before the fixed encounter",
+   "trigger": "interact with the pool, first time",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.poi.poi_ph_01.after",
+   "text": "The pool is quiet again.",
+   "surface": "text after the fixed encounter",
+   "trigger": "interact after it has resolved",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.poi.poi_ph_02.name",
+   "text": "PH_Glimmer Hollow",
+   "surface": "POI name",
+   "trigger": "near (48, 3)",
+   "status": "DERIVED",
+   "source": "data/pois/poi_ph_02.json name"
+  },
+  {
+   "key": "world.poi.poi_ph_02.arrival",
+   "text": "Faint lights drift in the dark hollow. A Beast watches you.",
+   "surface": "text card before the fixed encounter",
+   "trigger": "interact, gate flag set, first time",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "world.poi.poi_ph_02.after",
+   "text": "The lights fade.",
+   "surface": "text after the fixed encounter",
+   "trigger": "interact after it has resolved",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §4"
+  },
+  {
+   "key": "ui.prompt.interact",
+   "text": "Interact",
+   "surface": "interaction button label near an NPC, POI, gate or the Tamer Center",
+   "trigger": "an interactable is in range",
+   "status": "PROPOSED",
+   "source": "Prompts DES; ENG may substitute the platform's own control hint",
+   "note": "control-specific wording (tap, key) is ENG's"
+  },
+  {
+   "key": "ui.starter.title",
+   "text": "Choose your first Beast",
+   "surface": "starter pick screen title",
+   "trigger": "starter screen opens",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_creation.md` wireframe",
+   "config": "starter_free_grant ON"
+  },
+  {
+   "key": "ui.starter.subtitle",
+   "text": "Your first Beast is free.",
+   "surface": "starter pick screen, under the title",
+   "trigger": "starter screen opens",
+   "status": "PROPOSED",
+   "source": "D-DES-055, D-DES-056 (X-1)",
+   "config": "starter_free_grant ON"
+  },
+  {
+   "key": "ui.starter.keep_note",
+   "text": "This Beast stays with you. It can't be harvested.",
+   "surface": "line on each starter card, shown before the choice",
+   "trigger": "starter screen opens",
+   "status": "PROPOSED",
+   "source": "D-DES-055 A.2 (the limit is permanent and must be shown before the choice)",
+   "config": "starter_free_grant ON"
+  },
+  {
+   "key": "ui.starter.cant_change",
+   "text": "You can't change this choice later.",
+   "surface": "line under the cards",
+   "trigger": "starter screen opens",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_creation.md` wireframe",
+   "config": "starter_free_grant ON"
+  },
+  {
+   "key": "ui.starter.confirm",
+   "text": "Choose {beast_name}",
+   "surface": "confirm button",
+   "trigger": "a card is selected",
+   "status": "PROPOSED",
+   "source": "D-DES-055 A.2",
+   "params": [
+    "beast_name"
+   ],
+   "config": "starter_free_grant ON"
+  },
+  {
+   "key": "ui.starter.result",
+   "text": "Your starter Beast is ready. Starter kit: {capsule_qty} Essence Capsules and {potion_qty} Healing Potion.",
+   "surface": "result screen after the grant",
+   "trigger": "grant succeeded",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_creation.md`; quantities come from data (starter kit C1), never from this text",
+   "params": [
+    "capsule_qty",
+    "potion_qty"
+   ],
+   "config": "starter_free_grant ON"
+  },
+  {
+   "key": "ui.starter.not_configured",
+   "text": "Starter Beasts are not available yet.",
+   "surface": "starter screen error",
+   "trigger": "server answers `not_configured`",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_creation.md` states table",
+   "config": "both"
+  },
+  {
+   "key": "ui.reason.starter_not_harvestable",
+   "text": "Your starter Beast can't be harvested.",
+   "surface": "reason text under a refused harvest",
+   "trigger": "server reason `starter_not_harvestable`",
+   "status": "PROPOSED",
+   "source": "D-DES-055 A.2",
+   "note": "new reason code, ENG defines the code; text only here"
+  },
+  {
+   "key": "ui.beast.starter_badge",
+   "text": "Starter Beast: can't be harvested.",
+   "surface": "Beast details, in place of the harvest action",
+   "trigger": "Beast has `acquisition = starter_grant`",
+   "status": "PROPOSED",
+   "source": "D-DES-055 A.2"
+  },
+  {
+   "key": "ui.hint.npc_challenge_party",
+   "text": "A Tamer brings up to 3 Beasts. Bringing 3 of your own is recommended; you can try with fewer. You cannot capture and you cannot flee. Losing costs nothing; try again.",
+   "surface": "hint H9, on the first Tamer pre-battle confirmation",
+   "trigger": "first Tamer battle opens",
+   "status": "PROPOSED",
+   "source": "`prototype_requirements.md` A2.2 (replaces H9 for the prototype; X-4)"
+  },
+  {
+   "key": "ui.hint.h1",
+   "text": "Welcome, Tamer. Wild Beasts live in the habitats around town. Start with the forest to the west.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first time in the hub",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H1"
+  },
+  {
+   "key": "ui.hint.h2",
+   "text": "A wild Beast is here. Check your formation, then press Fight. You can also press Not now; the Beast will wait.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first encounter opens",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H2"
+  },
+  {
+   "key": "ui.hint.h3",
+   "text": "Every Beast has Attack Points (AP). Cards cost AP; Basic Attack and Defend are free. AP refills a little each turn.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first turn of the first battle",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H3"
+  },
+  {
+   "key": "ui.hint.h3b",
+   "text": "This Beast is weak to your element. Use your first card.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "the card dock opens in the guided fight (D-DES-041)",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H3B",
+   "config": "guided fight built (KI-DES-048)"
+  },
+  {
+   "key": "ui.hint.h4",
+   "text": "Elements matter. A matching advantage hits harder, a resistance hits softer. Details are on each card.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first hit with an element advantage or resistance",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H4"
+  },
+  {
+   "key": "ui.hint.h5",
+   "text": "A weakened Beast is easier to capture. Use an Essence Capsule on your turn.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "wild Beast first drops under half HP and the player owns a capsule",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H5"
+  },
+  {
+   "key": "ui.hint.h6",
+   "text": "Captured! To fight with this Beast it must be tamed. Taming is optional and has a price shown before you confirm.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first successful capture",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H6",
+   "note": "The original H6 ended \"This build uses simulated payments.\" That sentence is dropped here because payments are disabled and no sandbox flow is authorised (X-3). Wording while taming is unavailable is OPEN: ENG says what the taming button does when payments are off"
+  },
+  {
+   "key": "ui.hint.h7",
+   "text": "Fainted Beasts rest at the Tamer Center. It is free and takes a little time.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first Beast faints",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H7"
+  },
+  {
+   "key": "ui.hint.h8",
+   "text": "Rest your Beasts here. You can also buy Essence Capsules and Healing Potions with BC.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "first visit to the Tamer Center",
+   "status": "PROPOSED",
+   "source": "`vs1_first_session.md` §3 H8"
+  },
+  {
+   "key": "ui.hint.h10",
+   "text": "Beasts around Level 7 do best. Mix different Beast types and try another order if you lose.",
+   "surface": "hint card (max 2 lines, shown once, dismissible, never blocks input)",
+   "trigger": "opening the Warden's challenge",
+   "status": "APPROVED",
+   "source": "`vs1_first_session.md` §3 H10; wording approved by the director 2026-12-23 (D-DES-087)"
+  },
+  {
+   "key": "ui.objective.start",
+   "text": "Head to the forest north-west of town. Wild Beasts live there.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "no guided fight won yet",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.win_battles",
+   "text": "Win battles in the forest to grow stronger.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "guided fight won, fewer than 3 wild wins",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.capture",
+   "text": "Weaken a wild Beast, then use an Essence Capsule to capture it.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "no capture yet",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.party",
+   "text": "Build a party of three Beasts. Tamer battles are tougher than wild ones.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "fewer than 3 battle-ready Beasts",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.scout",
+   "text": "The Trail Scout watches the road on the west side of town. Show you can handle a real Tamer.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "Scout not defeated",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.river",
+   "text": "Cross the footbridge east of town to reach the river area.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "river area not reached",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.eel_pool",
+   "text": "Follow the river bank east and find the Eel Pool.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "Eel Pool not discovered",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.warden",
+   "text": "Challenge the Gate Warden on the cave road, north of town. Beasts around Level 7 do best.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "Warden not defeated",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.gate_open",
+   "text": "The gate is open. Explore the cave and find Glimmer Hollow.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "gate open, Hollow not discovered",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.done",
+   "text": "You found Glimmer Hollow. That is the end of this region for now.",
+   "surface": "one-line objective strip in the world view (PT-01)",
+   "trigger": "Hollow discovered",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins"
+  },
+  {
+   "key": "ui.objective.tame",
+   "text": "Tame your captured Beast to bring it into your party.",
+   "surface": "one-line objective strip",
+   "trigger": "a captured, untamed Beast exists and a taming path is configured (R-ENG-023)",
+   "status": "PROPOSED",
+   "source": "`design/quests/vs1_quests.md` M01-M06 order; D-DES-079; first unmet step wins",
+   "config": "taming path available; shown between capture and party"
+  },
+  {
+   "key": "ui.result.win_wild",
+   "text": "Victory! {beast_name} gained {exp} EXP.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "wild battle won",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "beast_name",
+    "exp"
+   ]
+  },
+  {
+   "key": "ui.result.level_up",
+   "text": "{beast_name} reached Level {level}.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "a level was gained",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "beast_name",
+    "level"
+   ]
+  },
+  {
+   "key": "ui.result.new_card",
+   "text": "{beast_name} learned {card_name}.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "a card unlocked at the new level",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "beast_name",
+    "card_name"
+   ]
+  },
+  {
+   "key": "ui.result.capture",
+   "text": "Captured {beast_name}!",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "capture succeeded",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "beast_name"
+   ]
+  },
+  {
+   "key": "ui.result.fled",
+   "text": "You got away safely. No EXP earned.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "player fled a wild battle",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079"
+  },
+  {
+   "key": "ui.result.loss",
+   "text": "All your Beasts have fainted. You return to the Tamer Center.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "defeat",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079"
+  },
+  {
+   "key": "ui.result.loss_hint",
+   "text": "Fainted Beasts recover there. It is free.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "defeat, second line",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079"
+  },
+  {
+   "key": "ui.result.npc_win",
+   "text": "You defeated {npc_name}!",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "NPC battle won",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "npc_name"
+   ]
+  },
+  {
+   "key": "ui.result.npc_loss",
+   "text": "{npc_name} wins this time. Train and try again.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "NPC battle lost",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "npc_name"
+   ]
+  },
+  {
+   "key": "ui.result.gate_opened",
+   "text": "The Cave Gate is open.",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "Warden defeated",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079"
+  },
+  {
+   "key": "ui.result.next",
+   "text": "Next: {objective}",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "shown under every result with the current objective line",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079",
+   "params": [
+    "objective"
+   ]
+  },
+  {
+   "key": "ui.result.continue",
+   "text": "Continue",
+   "surface": "post-battle result panel (PT-10)",
+   "trigger": "button that closes the panel",
+   "status": "PROPOSED",
+   "source": "`playtest_2026_12_22/REPORT.md` PT-10; D-DES-079"
+  },
+  {
+   "key": "ui.result.capture_untamed",
+   "text": "{beast_name} must be tamed before it can join a battle.",
+   "surface": "post-battle result panel, under the capture line",
+   "trigger": "capture succeeded and taming is configured",
+   "status": "PROPOSED",
+   "source": "`ui.hint.h6`; R-ENG-023 pending",
+   "params": [
+    "beast_name"
+   ],
+   "config": "taming path available"
+  },
+  {
+   "key": "ui.tc.all_healthy",
+   "text": "Your Beasts are all healthy.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "no damaged or fainted Beast",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079"
+  },
+  {
+   "key": "ui.tc.recovery_started",
+   "text": "Recovery started: {beast_name}, {time}.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "Recover pressed",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079",
+   "params": [
+    "beast_name",
+    "time"
+   ]
+  },
+  {
+   "key": "ui.tc.recovered",
+   "text": "{beast_name} has recovered.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "recovery done (also on next login)",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079",
+   "params": [
+    "beast_name"
+   ]
+  },
+  {
+   "key": "ui.tc.busy",
+   "text": "Finish your battle first.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "interact refused during a battle",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079"
+  },
+  {
+   "key": "ui.tc.offline",
+   "text": "Can't reach the game. Recovery keeps running.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "connection lost",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079"
+  },
+  {
+   "key": "ui.tc.welcome_back",
+   "text": "Welcome back.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "arrival after a defeat",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079"
+  },
+  {
+   "key": "ui.tc.welcome_back_hint",
+   "text": "Your Beasts need recovery. Open the Tamer Center to heal them.",
+   "surface": "second line of the defeat-return banner (max 2 lines, about 5 s, dismissible)",
+   "trigger": "arrival at the Tamer Center entrance after a defeat",
+   "status": "PROPOSED",
+   "source": "`ux/recovery_integration_handoff.md` section 5; D-DES-099, D-DES-105"
+  },
+  {
+   "key": "ui.tc.party_button",
+   "text": "Party",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "button that opens the Collection and party screen",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079"
+  },
+  {
+   "key": "ui.tc.candy_disabled",
+   "text": "Purchases are not available yet.",
+   "surface": "Tamer Center screen or toast",
+   "trigger": "Beast Candy shown disabled while payments are off",
+   "status": "PROPOSED",
+   "source": "`ux/tamer_center_demo_spec.md` §4; D-DES-079"
+  },
+  {
+   "key": "ui.hint.h8_demo",
+   "text": "Rest your Beasts here. Recovery is free and takes a little time.",
+   "surface": "Tamer Center first-visit hint, demo build",
+   "trigger": "first interaction with the Tamer Center",
+   "status": "PROPOSED",
+   "source": "replaces `ui.hint.h8` while purchases are unavailable (spec §3)",
+   "config": "demo build: purchases unavailable"
+  },
+  {
+   "key": "ui.result.draw",
+   "text": "The fight was a stalemate. {beast_name} slipped away.",
+   "surface": "post-battle result panel (wild draw)",
+   "trigger": "wild battle ended by the 40-round cap",
+   "status": "PROPOSED",
+   "source": "`combat/wild_round_cap_spec.md` §4; D-DES-091",
+   "params": [
+    "beast_name"
+   ]
+  },
+  {
+   "key": "ui.hint.round30",
+   "text": "This fight is dragging on. You can flee, or switch your Beasts.",
+   "surface": "one-line dismissible hint during a wild battle",
+   "trigger": "round 30 of a wild battle",
+   "status": "PROPOSED",
+   "source": "`combat/wild_round_cap_spec.md` §4; D-DES-091"
+  }
+ ]
+}

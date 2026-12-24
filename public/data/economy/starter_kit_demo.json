@@ -1,0 +1,8 @@
+{
+  "comment": "DEMO / STAGING ONLY (director decision, D1 priorities 2026-12-23): five Essence Capsules + one Healing Potion. The API reads this file only while the demo switch (DEMO_TAMING=1 in a local/demo/test environment) is on; it is refused in production, where data/economy/starter_kit.json (3 capsules, D-DES-044) stays in force. Own grant id so the two kits can never be confused in the append-only grant log. Items only; no BC, BE or PHP. DES to document the approval (D-DES-0xx).",
+  "grant_id": "starter_kit_demo_v1",
+  "items": [
+    { "item_id": "item_essence_capsule", "qty": 5 },
+    { "item_id": "item_healing_potion", "qty": 1 }
+  ]
+}

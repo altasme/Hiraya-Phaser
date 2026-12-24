@@ -1,0 +1,4 @@
+{
+  "comment": "UNSET ON PURPOSE (Q-E1). No BE to PHP rate has been given by the client; do not default it. While null, withdrawals return not_configured (D-32).",
+  "be_to_php": null
+}
