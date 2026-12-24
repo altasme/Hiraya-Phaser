@@ -14,7 +14,7 @@ export async function startStack(opts = {}) {
   const db = `hiraya_phaser_${process.pid}_${Date.now() % 100000}`;
   execFileSync("psql", [admin, "-qc", `CREATE DATABASE ${db}`]);
   const u = new URL(admin); u.pathname = "/" + db; const databaseUrl = u.toString();
-  const env = { ...process.env, DATABASE_URL: databaseUrl, ACCESS_TOKEN_SECRET: "phaser-secret-phaser-secret-phaser-0000", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", TRUST_PROXY: "0" };
+  const env = { ...process.env, DATABASE_URL: databaseUrl, ACCESS_TOKEN_SECRET: "phaser-secret-phaser-secret-phaser-0000", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", TRUST_PROXY: "0", HIRAYA_ENV: "test", DEMO_TAMING: opts.demoTaming === false ? "0" : "1", SANDBOX_PAYMENTS: "1" };
   execFileSync("node", ["server/db/migrate.ts"], { cwd: root, env, stdio: "ignore" });
   const apiPort = opts.apiPort ?? await freePort(), wsPort = opts.wsPort ?? await freePort();
   const procs = [];
