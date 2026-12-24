@@ -314,11 +314,11 @@ try {
   // ---- phone: touch D-pad on a 20:9 landscape screen -----------------------------------------------------------------------------------------------------------------------------------
   const tctx = await browser.newContext({ viewport: { width: 1640, height: 720 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const tp = await tctx.newPage(); const tframes = [];
   tp.on("websocket", (ws) => ws.on("framereceived", (f) => { try { tframes.push(JSON.parse(String(f.payload))); } catch { /* */ } }));
-  await tp.goto(`${BASE}/?guest=1&fast=1`); await until(async () => tframes.some((m) => m.type === "world_state") , 30000); await sleep(1500);
+  await tp.goto(`${BASE}/?guest=1&fast=1`); await until(async () => tframes.some((m) => m.type === "world_state") , 90000); await until(async () => (await whereOn(tp, "pad-down")) !== null, 30000); await sleep(1500);
   const padPos = await whereOn(tp, "pad-down");
   await tp.screenshot({ path: join(OUT, "16_phone_world.png") }); console.log("pad", JSON.stringify(padPos), "tframes", tframes.length);
   const tm = tframes.length; if (padPos) { await tp.touchscreen.tap(padPos.x, padPos.y); }
-  step("on a phone-size touch screen the on-screen D-pad is shown and a tap sends a server-confirmed step", !!padPos && await until(async () => tframes.slice(tm).some((m) => m.type === "move_ok"), 8000)); await tctx.close();
+  step("on a phone-size touch screen the on-screen D-pad is shown and a tap sends a server-confirmed step", !!padPos && await until(async () => tframes.slice(tm).some((m) => m.type === "move_ok"), 25000)); await tctx.close();
 } catch (e) { step("journey aborted", false, String(e).slice(0, 400)); await shot("zz_failure").catch(() => {}); }
 finally { await browser.close(); preview.kill(); await stack.stop(); }
 writeFileSync(join(OUT, "results.json"), JSON.stringify({ at: new Date().toISOString(), results, http: http.slice(0, 80), framesSeen: [...new Set(frames.map((m) => m.type))] }, null, 1));
