@@ -11,7 +11,7 @@
   html, body { margin: 0; height: 100%; background: #0b1410; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: var(--ui); overflow: hidden; touch-action: none; }
   #game { position: absolute; inset: 0; } #game canvas { display: block; }
   #ui { position: absolute; inset: 0; pointer-events: none; }
-  .panel { pointer-events: auto; position: absolute; inset: max(2%, 8px) max(4%, 8px); max-width: 1180px; margin: 0 auto; background: linear-gradient(180deg, #1d1610, var(--panel)); border: 2px solid var(--gold); box-shadow: 0 0 0 5px rgba(201,169,74,.18) inset, 0 14px 40px rgba(0,0,0,.6); border-radius: 16px; padding: clamp(10px, 2vmin, 22px); overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  .panel { pointer-events: auto; position: absolute; top: max(2%, 8px); left: max(4%, 8px); right: max(4%, 8px); bottom: auto; max-height: calc(100% - max(4%, 16px)); max-width: 1180px; margin: 0 auto; background: linear-gradient(180deg, #1d1610, var(--panel)); border: 2px solid var(--gold); box-shadow: 0 0 0 5px rgba(201,169,74,.18) inset, 0 14px 40px rgba(0,0,0,.6); border-radius: 16px; padding: clamp(10px, 2vmin, 22px); overflow: auto; display: flex; flex-direction: column; gap: 10px; }
   .panel h2 { margin: 0 0 4px; font: 700 1.6em var(--serif); color: #f0dca0; text-align: center; text-shadow: 0 2px 0 #000; } .panel h3 { margin: 6px 0; font: 700 1.25em var(--serif); color: #f0dca0; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .card { background: var(--panel2); border: 1px solid #5a4d38; border-radius: 10px; padding: 8px 12px; min-width: 150px; }
@@ -37,7 +37,7 @@
   .battle-hud { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: rgba(18,13,10,.8); border: 1px solid #8a7433; border-radius: 10px; padding: 3px 14px; font: 700 .95em var(--serif); pointer-events: none; white-space: nowrap; }
   .log-toggle { position: absolute; top: 6px; right: 8px; pointer-events: auto; min-height: 34px; padding: 2px 12px; font-size: .85em; opacity: .85; }
   .battle-log { display: none; position: absolute; top: 46px; right: 8px; width: min(320px, 60vw); max-height: 40%; overflow: hidden; font-size: .85em; color: #e0d8c0; pointer-events: none; background: rgba(12,9,6,.88); border: 1px solid #5a4d38; border-radius: 8px; padding: 6px 8px; } .battle-log.show { display: block; }
-  @media (max-height: 460px) { .panel { inset: 4px 8px; padding: 8px; gap: 6px; } .panel h2 { font-size: 1.25em; } .portrait.lg { width: 90px; height: 90px; } .logo { max-height: 14vh; } }
+  @media (max-height: 460px) { .dock-info { display: none; } .action-bar { padding: 3px 8px; gap: 3px; } .card-tile { padding: 3px 8px 3px 6px; min-width: 112px; } .card-tile .meta { display: none; } .card-tile .gem { width: 1.7em; height: 1.7em; } .dock-actions button { min-height: 32px; padding: 2px 12px; } .card-tile, .dock-actions button { font-size: .85em; } .card-tile .gem { grid-row: 1; } .panel { top: 4px; left: 8px; right: 8px; max-height: calc(100% - 8px); padding: 8px; gap: 6px; } .panel h2 { font-size: 1.25em; } .portrait.lg { width: 90px; height: 90px; } .logo { max-height: 14vh; } }
 </style>
 </head>
 <body>

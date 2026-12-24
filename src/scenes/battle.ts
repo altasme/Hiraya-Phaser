@@ -38,7 +38,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private say(t: string): void { if (!t) return; this.log.push(t); this.log = this.log.slice(-9); this.logEl.replaceChildren(...this.log.map((l) => h("div", {}, l))); }
   /** Height reserved for the action dock (a share of the screen), so the stage above it can be laid out without ever being covered. */
-  private dockHeight(): number { return Math.round(Phaser.Math.Clamp(this.scale.height * 0.21, 112, 230)); }
+  private dockHeight(): number { return Math.round(Phaser.Math.Clamp(this.scale.height * 0.21, this.scale.height < 460 ? 92 : 112, 230)); }
   private sizeBar(): void { this.bar.style.height = `${this.dockHeight()}px`; }
   private onResize = (): void => { this.sizeBar(); this.draw(); };
   private draw(): void {
@@ -67,7 +67,7 @@ export class BattleScene extends Phaser.Scene {
 
   // ---- action bar: only what the server listed as legal -----------------------------------------------------------------------------------------------------------------------------
   private renderBar(): void {
-    this.bar.replaceChildren(); this.target = null; this.targetIds = null; if (this.m.status === "ended" || !isPlayerTurn(this.m)) { this.bar.append(h("span", { class: "muted" }, this.m.result ? "" : "Waiting for the other side...")); return; }
+    this.bar.replaceChildren(); this.target = null; this.targetIds = null; this.art.setTargetable(null); if (this.m.status === "ended" || !isPlayerTurn(this.m)) { this.bar.append(h("span", { class: "muted" }, this.m.result ? "" : "Waiting for the other side...")); return; }
     const uid = this.m.current; const u = this.m.units[uid]!; const g = actionGroups(this.m.legal); const d = services.data; const seq = this.lastView.state.seq;
     this.bar.append(h("span", { class: "muted", style: "align-self:center" }, `${nameOf(u.species)} · AP ${u.ap}`));
     const send = (a: LegalAction, choice = "") => { const c = makeCommand(a, uid, seq, choice); if (!c) return; this.bar.replaceChildren(h("span", { class: "muted" }, "...")); services.rt.sendCommand(this.lastView.id, c, "cmd"); };
