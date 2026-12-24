@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T03:24:39.390Z",
+ "at": "2026-12-24T05:32:41.602Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -117,6 +117,11 @@
    "detail": ""
   },
   {
+   "name": "all eight species resolve to a battler (_b) and a portrait (_p) texture",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "the battle ended and the result screen opened",
    "ok": true,
    "detail": ""
@@ -179,7 +184,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/5e25ee4b-1f2f-474e-958c-915e83effb6b/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -193,6 +198,11 @@
   },
   {
    "name": "a browser refresh restores the same session and position from the saved refresh token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the build never requests the rejected M1 or unapproved Batch 1 Beast art (neutral placeholders are drawn instead)",
    "ok": true,
    "detail": ""
   },
@@ -232,7 +242,7 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame",
+  "200 POST /beasts/5e25ee4b-1f2f-474e-958c-915e83effb6b/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",

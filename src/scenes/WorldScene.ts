@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { Tamer, FRAME, type Dir } from '../world/tamer';
 import { services } from '../services';
@@ -150,11 +151,12 @@ export class WorldScene extends Phaser.Scene {
     const cov = this.canopy.filter(im => im.depth > py && im.visible && Phaser.Geom.Intersects.RectangleToRectangle(r, im.getBounds()));
     return { covering: cov.length, maxAlphaCovering: cov.length ? Math.max(...cov.map(i => i.alpha)) : 0 };
   }
-  private fadeCanopies(px: number, py: number): void {
+  /** Fade speed is per unit of TIME (a quarter of the remaining gap per 16.7 ms), not per frame, so a slow phone or a software-GL runner fades as fast as a fast PC. `dt` is capped so a stall does not jump. */
+  private fadeCanopies(px: number, py: number, dt = 16.7): void {
     const r = new Phaser.Geom.Rectangle(px - T * 1.1, py - T * 1.9, T * 2.2, T * 2.6);
     for (const im of this.canopy) {
       const covers = im.depth > py && im.visible && Phaser.Geom.Intersects.RectangleToRectangle(r, im.getBounds());
-      const target = covers ? 0.3 : 1; if (Math.abs(im.alpha - target) > 0.01) im.setAlpha(im.alpha + (target - im.alpha) * 0.25); else im.setAlpha(target);
+      im.setAlpha(fadeStep(im.alpha, covers ? 0.3 : 1, dt));
     }
   }
 
@@ -397,6 +399,6 @@ export class WorldScene extends Phaser.Scene {
     const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
-    this.fadeCanopies(px, py);
+    this.fadeCanopies(px, py, delta);
   }
 }

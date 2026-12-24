@@ -1,13 +1,12 @@
 // Layout regression (presentation only, SAMPLE data, no server): the battle card dock at many screen sizes.
 // Checks: every text sits inside its card, texts on a card do not overlap each other, cards do not overlap each other or the action buttons, nothing is below the screen,
 // and the world HUD is inside the screen. Run: node e2e/layout.mjs   (exit 0 = pass)
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url); const pw = require("playwright");
 const OUT = "e2e/out/layout"; mkdirSync(OUT, { recursive: true });
-execFileSync("node", ["node_modules/vite/bin/vite.js", "build"], { stdio: "ignore" });
-const PORT = 5198; const srv = spawn("node", ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+const PORT = 5198; const srv = spawn("node", ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });   // dev server: the sample-data battle route exists only in development builds
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
 const browser = await pw.chromium.launch({ ...(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {}), args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });

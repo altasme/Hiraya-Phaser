@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { TEST_TOOLS } from '../test_tools';
 import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
 import { services } from '../services';
 import { toast } from '../ui/kit';
@@ -59,7 +60,7 @@ export class BootScene extends Phaser.Scene {
 
   async create(): Promise<void> {
     const q = new URLSearchParams(location.search);
-    if (q.get('scene') === 'battle') {
+    if (TEST_TOOLS && q.get('scene') === 'battle') {      // sample data: test tools only (dev server / e2e build), never reachable in production
       // Presentation demo route (SAMPLE data, no server): ?scene=battle&demo=1 plays the sample event script. Used for ART captures only.
       this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;

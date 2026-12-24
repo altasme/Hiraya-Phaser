@@ -1,4 +1,5 @@
-import { portraitUrl } from '../art/beasts';
+import { TEST_TOOLS } from '../test_tools';
+import { hasArt, portraitUrl } from '../art/beasts';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
@@ -51,12 +52,21 @@ export class UIScene extends Phaser.Scene {
   init(d: Init): void { this.init0 = d; this.screenName = d.screen ?? 'login'; this.overlay = d.overlay ?? false; this.selected = d.beastId ?? ''; this.statusMsg = ''; this.fm = undefined; }
 
   preload(): void {
-    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (!this.textures.exists(id + '_p')) this.load.image(id + '_p', portraitUrl(id)); }
+    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (hasArt(id) && !this.textures.exists(id + '_p')) this.load.image(id + '_p', portraitUrl(id)); }
     if (!this.textures.exists('logo')) this.load.image('logo', 'assets/brand/hiraya__logo_cutout_v1.png');
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', 'assets/environments/battle_bg__hab_forest_v0.png');
   }
 
+  /** Species without approved artwork get a neutral grey silhouette with a "?" as their `<species>_p` portrait (no Beast design is implied). Drawn on a canvas: an SVG data URL renders as a black square in Phaser. */
+  private makePlaceholderPortraits(): void {
+    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`, key = id + '_p'; if (this.textures.exists(key)) continue; const S = 256; const tex = this.textures.createCanvas(key, S, S)!; const g = tex.getContext();
+      const bg = g.createRadialGradient(S * 0.5, S * 0.4, 10, S * 0.5, S * 0.5, S * 0.7); bg.addColorStop(0, '#4a5560'); bg.addColorStop(1, '#1c2228'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+      g.fillStyle = '#6b7681'; g.strokeStyle = '#20262c'; g.lineWidth = 5; g.beginPath(); g.ellipse(S * 0.5, S * 0.74, S * 0.34, S * 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.ellipse(S * 0.5, S * 0.42, S * 0.2, S * 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#d5dbe0'; g.font = `700 ${Math.round(S * 0.26)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', S * 0.5, S * 0.43); tex.refresh(); }
+  }
+
   create(): void {
+    this.makePlaceholderPortraits();
     this.scale.on('resize', () => this.build(), this);
     this.events.once('shutdown', () => { this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
@@ -186,7 +196,7 @@ export class UIScene extends Phaser.Scene {
       const y = -h / 2 + 90 * k + i * (rowH + 6 * k), sel = b.id === this.selected, acc = accentOf(b.element);
       const r = this.add.rectangle(x0, y, lw, rowH, sel ? 0x33261a : COL.panel2).setStrokeStyle(sel ? 3 : 1, sel ? COL.goldHi : 0x5a4d38).setInteractive({ useHandCursor: true }); r.setName('beast-' + b.id);
       r.on('pointerup', () => { this.selected = b.id; this.build(); });
-      const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.speciesId + '_p').setScale((rowH - 10 * k) / 512);
+      const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.speciesId + '_p'); pt.setScale((rowH - 10 * k) / Math.max(pt.width, pt.height));
       const chip = this.add.rectangle(x0 - lw / 2 + 3, y, 6, rowH - 8, acc);
       p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, stateText(b), 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
       p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
@@ -217,7 +227,7 @@ export class UIScene extends Phaser.Scene {
     if (b.state === 'captured') {
       const price = b.tamingPriceCentavos; p.add(text(this, dx, by - 44 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
       p.add(button(this, dx - 80 * k, by, 'Tame', 140 * k, 42 * k, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
-      p.add(button(this, dx + 80 * k, by, 'Demo tame (test build)', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
+      if (TEST_TOOLS) p.add(button(this, dx + 80 * k, by, 'Demo tame (test build)', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
     } else if (b.state === 'tamed') {
       p.add(button(this, dx - 80 * k, by, 'Add to party', 150 * k, 42 * k, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
       const starter = b.obtainedVia === 'starter';

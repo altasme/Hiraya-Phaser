@@ -2,6 +2,7 @@
 // The server decides every outcome; these tests read what it stored. Fixtures that a client cannot cause (a strong party, capsules, a level) are
 // written to the database exactly as the server's own tests do and are marked FIXTURE.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { habitatAt } from "../../src/world/region";
 import { Player, gameData, pickTarget, startRealStack, type Stack } from "./harness";
 import { actionGroups } from "../../src/battle/model";
 import { newIdemKey } from "../../src/net/api";
@@ -29,9 +30,10 @@ async function openEncounter(p: Player, enc: EncounterStart): Promise<BattleView
   const o = p.next<[BattleView]>("battleOpened"); p.rt.openBattle(enc.view.id, "open"); return (await o)[0];
 }
 async function forestEncounter(p: Player, x = 12, y = 30): Promise<EncounterStart> {
-  p.place(x, y); await p.world(); let cy = y;
-  for (let i = 0; i < 120; i++) { await sleep(270); const ny = cy + (i % 2 === 0 ? 1 : -1); const r = await p.step(x, ny); if (r.type === "encounter") return r.msg!; if (r.type === "ok") cy = ny; }
-  throw new Error("no encounter in 120 steps");
+  // Only steps the server ACCEPTED count (a refused step, e.g. too fast under machine load, rolls no encounter): up to 150 accepted steps, at most 500 attempts.
+  p.place(x, y); await p.world(); let cy = y; let ok = 0; let tries = 0; let lastRefusal = ""; const trail: string[] = [];
+  while (ok < 150 && tries++ < 500) { await sleep(tries > 1 && lastRefusal ? 400 : 270); const ny = cy + (ok % 2 === 0 ? 1 : -1); const r = await p.step(x, ny); if (r.type === "encounter") return r.msg!; trail.push(`${r.type}@${r.x},${r.y}`); if (trail.length > 6) trail.shift(); if (r.type === "ok") { cy = ny; ok++; lastRefusal = ""; } else lastRefusal = `${r.type}:${r.reason ?? ""}`; }
+  const d = await gameData(); throw new Error(`no encounter in ${ok} accepted steps (${tries} attempts, last refusal ${lastRefusal || "none"}); last steps ${trail.join(" ")}; habitat at last tile ${String(habitatAt(d.region, x, cy))}; stored position ${p.stack.sql(`SELECT pos_x || ',' || pos_y FROM tamers WHERE account_id = '${p.accountId}'`)}; encounter state ${p.stack.sql(`SELECT pity || \x27 pity, \x27 || steps_since_battle || \x27 quiet\x27 FROM tamer_world WHERE account_id = '${p.accountId}'`)}`);
 }
 async function npcFight(p: Player, npcId: string, near: { x: number; y: number }): Promise<BattleView> {
   p.place(near.x, near.y); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.npcInteract(npcId, "npc"); const enc = (await e)[0];
@@ -162,14 +164,29 @@ describe("discovery points (real server)", () => {
 describe("40-round wild stalemate (server rule D-DES-087/091, shown by the client)", () => {
   const defendOnly = (l: LegalAction[]): { action: LegalAction } | null => { const d = l.find((x) => x.type === "defend"); return d ? { action: d } : null; };
   it("a wild fight nobody wins ends in a draw after round 40: no EXP, no reward, HP kept, one draw settlement, capsules not refunded, the discovery point is not used up", async () => {
-    const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`); p.giveItem("item_essence_capsule", 7);
-    p.place(85, 40); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.poiInteract("poi_ph_01", "poi"); const enc = (await e)[0];
-    const setup = await openEncounter(p, enc); let v = await p.confirm(setup); let n = 0;
-    while (v.status === "active" && n < 60) { v = await p.act(v, (l) => defendOnly(l)); n++; }
-    expect(v.result!.outcome, JSON.stringify({ round: v.state.round, n, enemy: enc.view?.setup?.enemy })).toBe("draw"); expect(v.state.round).toBeGreaterThanOrEqual(40); expect(v.state.round).toBeLessThanOrEqual(41); expect(v.result!.rewards).toBeNull(); expect(v.result!.captured).toBeNull();
-    expect(stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`)).toBe("draw"); expect(stack.sql(`SELECT qty FROM inventory WHERE account_id = '${p.accountId}' AND item_id = 'item_essence_capsule'`)).toBe("7");
-    expect((await p.api.beasts()).data!.beasts[0]!.exp).toBe(0); expect(p.diverged).toBe(0);
-    const w = await p.world(); expect(w.pois.find((x) => x.id === "poi_ph_01")!.available).toBe(true); p.close();
+    // The enemy is random (species/level from the POI table) and the player's Beast has only its real maximum HP (a stored 9999 is clamped), so a defend-only L30 starter CAN be worn down by a strong
+    // wild Beast before round 40: that is a legitimate DEFEAT, not a server fault (diagnosed 2026-12-24: Sparkeel L7 vs 84 HP, defeat at round 40, settlement "defeat", stored HP 0, no divergence).
+    // The rule under test is "a fight nobody wins ends in a draw at round 40", so: each attempt uses a fresh account; a defeat is checked to be a REAL wipe and recorded; the first draw is fully asserted.
+    const notes: string[] = [];
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`); p.giveItem("item_essence_capsule", 7);
+      p.place(85, 40); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.poiInteract("poi_ph_01", "poi"); const enc = (await e)[0];
+      const setup = await openEncounter(p, enc); let v = await p.confirm(setup); let n = 0;
+      while (v.status === "active" && n < 60) { v = await p.act(v, (l) => defendOnly(l)); n++; }
+      const diag = () => { try { return JSON.stringify({ round: v.state.round, commands: n, result: v.result, enemy: enc.view?.setup?.enemy, units: Object.values(v.state.units).map((u) => ({ side: u.side, species: u.speciesId, level: u.level, hp: u.hp, maxHp: u.maxHp, fainted: u.fainted, statuses: Object.keys(u.statuses) })),
+        settlement: stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`), storedBeastHp: stack.sql(`SELECT hp FROM beasts WHERE account_id = '${p.accountId}'`), diverged: p.diverged }); } catch (e) { return "diag failed: " + String(e).slice(0, 200); } };
+      if (v.result!.outcome !== "draw") {
+        const allDown = Object.values(v.state.units).filter((u) => u.side === "player").every((u) => u.fainted);
+        expect(v.result!.outcome, "STALEMATE DIAGNOSTIC (not draw, not a defeat) " + diag()).toBe("defeat"); expect(allDown, "defeat without a wipe " + diag()).toBe(true);
+        expect(stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`)).toBe("defeat"); expect(p.diverged).toBe(0);
+        notes.push(`attempt ${attempt}: legitimate defeat at round ${v.state.round} vs ${JSON.stringify(enc.view?.setup?.enemy)}`); p.close(); continue;
+      }
+      expect(v.state.round).toBeGreaterThanOrEqual(40); expect(v.state.round).toBeLessThanOrEqual(41); expect(v.result!.rewards).toBeNull(); expect(v.result!.captured).toBeNull();
+      expect(stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`)).toBe("draw"); expect(stack.sql(`SELECT qty FROM inventory WHERE account_id = '${p.accountId}' AND item_id = 'item_essence_capsule'`)).toBe("7");
+      expect((await p.api.beasts()).data!.beasts[0]!.exp).toBe(0); expect(p.diverged).toBe(0);
+      const w = await p.world(); expect(w.pois.find((x) => x.id === "poi_ph_01")!.available).toBe(true); p.close(); return;
+    }
+    throw new Error("no draw in 8 attempts: " + notes.join(" | "));
   }, 240000);
   it("a Tamer battle never draws: the Scout fight runs past round 40 and never ends as a draw", async () => {
     const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`);

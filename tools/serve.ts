@@ -21,7 +21,8 @@ function headersFor(path: string, ext: string): Record<string, string> {
 }
 
 function serveStatic(o: ServeOptions, req: IncomingMessage, res: ServerResponse): void {
-  const url = new URL(req.url ?? "/", "http://x"); let rel = decodeURIComponent(url.pathname); if (rel.endsWith("/")) rel += "index.html";
+  const url = new URL(req.url ?? "/", "http://x"); let rel: string; try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400, { "Content-Type": "text/plain" }).end("Bad request"); return; }   // a malformed %-escape must not throw out of the request handler (it would crash the process)
+  if (rel.endsWith("/")) rel += "index.html";
   const root = resolve(o.dist); const file = resolve(join(root, normalize(rel)));
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   let target = file; if (!existsSync(target) || statSync(target).isDirectory()) { res.writeHead(404, { "Content-Type": "text/plain" }).end("Not found"); return; }

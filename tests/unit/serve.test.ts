@@ -30,5 +30,8 @@ describe("reference production server (tools/serve.ts)", () => {
     const r = await fetch(base + "/api/me"); expect(r.status).toBe(401); expect(await r.json()).toEqual({ path: "/me" });
     expect((await fetch(base + "/healthz")).status).toBe(200);
   });
+  it("a malformed %-escape gets 400 and does not crash the server (DES review finding: it threw an uncaught URIError)", async () => {
+    expect((await fetch(base + "/%E0%A4%A")).status).toBe(400); expect((await fetch(base + "/%")).status).toBe(400); expect((await fetch(base + "/healthz")).status).toBe(200);
+  });
   it("(build) dist exists with brotli copies after `npm run build`", () => { if (!existsSync("dist/index.html")) return; expect(existsSync("dist/index.html.br")).toBe(true); });
 });

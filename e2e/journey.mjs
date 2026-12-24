@@ -12,8 +12,10 @@ const results = []; const step = (name, ok, detail = "") => { results.push({ nam
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const stack = await startStack(); const PORT = 5199;
-execFileSync("node", ["node_modules/vite/bin/vite.js", "build"], { stdio: "ignore" });
-const preview = spawn("node", ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort"], { env: { ...process.env, HIRAYA_API_TARGET: stack.apiUrl, HIRAYA_WS_TARGET: stack.apiUrl.replace(String(stack.apiPort), String(stack.wsPort)) }, stdio: "ignore" });
+// The e2e uses a TEST-TOOLS build (Demo tame button) in its own folder; `dist/` stays the clean production build.
+const E2E_OUT = "dist-e2e";
+execFileSync("node", ["node_modules/vite/bin/vite.js", "build"], { stdio: "ignore", env: { ...process.env, VITE_TEST_TOOLS: "1", HIRAYA_OUT_DIR: E2E_OUT } });
+const preview = spawn("node", ["node_modules/vite/bin/vite.js", "preview", "--outDir", E2E_OUT, "--port", String(PORT), "--strictPort"], { env: { ...process.env, HIRAYA_API_TARGET: stack.apiUrl, HIRAYA_WS_TARGET: stack.apiUrl.replace(String(stack.apiPort), String(stack.wsPort)) }, stdio: "ignore" });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
 const BASE = `http://127.0.0.1:${PORT}`;
 const chromePath = process.env.CHROMIUM_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
@@ -22,6 +24,7 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
 const frames = [], http = [], errors = []; let accountId = "";
 page.on("websocket", (ws) => { ws.on("framereceived", (f) => { try { const m = JSON.parse(String(f.payload)); frames.push(m); if (m.type === "auth_ok") accountId = m.accountId; if (m.type === "battle_events" && m.view) queueVerify(m.view); } catch { /* ignore */ } }); });
 page.on("response", (r) => { if (r.url().includes("/api/")) http.push(`${r.status()} ${r.request().method()} ${r.url().split("/api")[1]}`); if (r.status() === 404) errors.push("404 " + r.url()); });
+const beastReq = []; page.on("request", (r) => { if (/\/assets\/beasts(_v2)?\//.test(r.url())) beastReq.push(r.url()); });
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 200))); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
 const shot = (n) => page.screenshot({ path: join(OUT, n + ".png") });
 const until = async (pred, ms = 15000, every = 120) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await pred()) return true; } catch { /* page busy */ } await sleep(every); } try { return !!(await pred()); } catch { return false; } };
@@ -89,7 +92,7 @@ try {
   step("the party of three is saved by the server", put.status === 200); await healAll();
   // world visibility: scenery in front of the Tamer must not hide the Tamer or the next tile (it fades while it covers them)
   let covered = 0, worst = 0; const spots = [[12, 30], [14, 33], [10, 35], [16, 31], [18, 36], [12, 39], [20, 33], [9, 31]];
-  for (const [sx, sy] of spots) { stack.sql(`UPDATE tamers SET pos_x = ${sx}, pos_y = ${sy} WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(900); const c = await page.evaluate(() => window.__hiraya.scene.canopyState()); if (c.covering) { covered++; worst = Math.max(worst, c.maxAlphaCovering); if (covered === 1) await shot("06c_canopy_faded"); } }
+  for (const [sx, sy] of spots) { stack.sql(`UPDATE tamers SET pos_x = ${sx}, pos_y = ${sy} WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(500); let c = await page.evaluate(() => window.__hiraya.scene.canopyState()); for (let w = 0; w < 30 && c.covering && c.maxAlphaCovering > 0.45; w++) { await sleep(200); c = await page.evaluate(() => window.__hiraya.scene.canopyState()); }   /* poll up to 6 s: the fade is time-based, a slow runner may need a moment */ if (c.covering) { covered++; worst = Math.max(worst, c.maxAlphaCovering); if (covered === 1) await shot("06c_canopy_faded"); } }
   step("scenery covering the Tamer fades (never opaque over the Tamer), checked at 8 forest tiles", covered >= 1 && worst <= 0.45, `${covered} tiles had scenery in front; most opaque covering alpha ${worst.toFixed(2)}`);
   stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = 30 WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(600);
   await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(600);
@@ -125,6 +128,8 @@ try {
     await sleep(200);
   }
   await chain; step(`after every server command the drawn battle equalled the server state (${verify.checks} checks, ${verify.misses.length} misses)`, verify.checks >= 3 && verify.misses.length === 0, verify.misses.slice(0, 3).join("; "));
+  { const keys = await page.evaluate(() => { const out = []; for (let i = 1; i <= 8; i++) for (const k of [`beast_ph_0${i}_b`, `beast_ph_0${i}_p`]) { const ok = window.__game.textures.exists(k); const f = ok ? window.__game.textures.get(k).getSourceImage() : null; out.push([k, !!(ok && f && f.width > 8 && f.height > 8)]); } return out; });
+    step("all eight species resolve to a battler (_b) and a portrait (_p) texture", keys.every(([, ok]) => ok), keys.filter(([, ok]) => !ok).map(([k]) => k).join(" ")); }
   step("the battle ended and the result screen opened", await has("continue")); await sleep(500); await shot("09_result");
   const end = [...frames].reverse().find((m) => m.type === "battle_events"); const outcome = end.view.result.outcome;
   const tt = (await uiTexts()).join("\n"); step(`result screen states the server's outcome (${outcome}) and its rewards`, (outcome === "victory" ? tt.includes("Victory!") : outcome === "captured" ? tt.includes("Captured!") : outcome === "defeat" ? tt.includes("Defeat") : true) && (outcome !== "victory" || (end.view.result.rewards ? tt.includes(`gained ${end.view.result.rewards.expEach} EXP`) : true)));
@@ -172,6 +177,7 @@ try {
   const pos1 = await page.evaluate(() => ({ x: window.__hiraya.ctl.x, y: window.__hiraya.ctl.y })); step("position survived the reconnect", pos0.x === pos1.x && pos0.y === pos1.y);
   await page.reload(); step("a browser refresh restores the same session and position from the saved refresh token", await until(async () => { const p = await page.evaluate(() => ({ x: window.__hiraya?.ctl.x, y: window.__hiraya?.ctl.y })); return p.x === pos1.x && p.y === pos1.y; }, 30000));
   await shot("15_after_refresh");
+  step("the build never requests the rejected M1 or unapproved Batch 1 Beast art (neutral placeholders are drawn instead)", beastReq.length === 0, beastReq.slice(0, 2).join(" "));
   step("no uncaught page errors", errors.filter((e) => !/favicon|WebGL|swiftshader|GPU|GL Driver/i.test(e)).length === 0, errors.slice(0, 3).join(" | "));
 
   // ---- phone: touch D-pad on a 20:9 landscape screen -----------------------------------------------------------------------------------------------------------------------------------

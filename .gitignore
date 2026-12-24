@@ -8,3 +8,4 @@ e2e/.tmp
 release
 .env
 test-results
+dist-e2e/
