@@ -193,12 +193,15 @@ for p in trees:
     if zone(tx,ty) in ('forest','river') and dist[ty,tx]>=1 and rnd.random()<0.30:
         add(rnd.choice(['x_fern_a','x_fern_b','x_moss']),tx,ty,'decal',dx=rnd.randint(-26,26),dy=rnd.randint(2,14))
 # plaza dressing: benches and signposts on the paver edges, off the main route (DES adds collision)
-for t in [(42,54),(51,54)]: add('x_bench',*t)
+def nb(tx,ty,r=3):   # DES review: solid props must sit on already-blocked tiles; nearest blocked tile within r (prefer same row)
+    c=sorted(((abs(x-tx)+2*abs(y-ty),x,y) for y in range(max(0,ty-r),min(H,ty+r+1)) for x in range(max(0,tx-r),min(W,tx+r+1)) if blocked[y,x]))
+    return (c[0][1],c[0][2]) if c else (tx,ty)
+for t in [(42,54),(51,54)]: add('x_bench',*nb(*t))
 if os.environ.get('STANDINS'):
     add('x_ref_medallion',46,52,layer='decal')
-    add('x_ref_stall',40,52); add('x_ref_cafe',43,50); add('x_ref_notice',52,52); add('x_ref_fence',34,53)
+    add('x_ref_stall',40,52); add('x_ref_cafe',50,52); add('x_ref_notice',52,52); add('x_ref_fence',34,53)
 add('x_bench_c',43,45,dy=-6) if False else None
-add('x_sign_double',46,57); add('x_sign_single',31,50); add('x_sign_single',83,41)
+add('x_sign_double',*nb(47,57,1)); add('x_sign_single',*nb(31,50)); add('x_sign_single',*nb(83,41,7))
 # forest clearing: stumps and driftwood-log stand-ins already present; add flower drifts
 for t in [(21,29),(26,31),(28,29),(24,34),(22,36)]: add(rnd.choice(['x_flowers_white','x_flowers_blue','x_flowers_orange']),*t,layer='decal')
 # river: stepping stones and driftwood on the bank, reeds only at the water edge

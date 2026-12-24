@@ -59,3 +59,9 @@ Cost basis: observed 1 credit per sheet. **Retry allowance:** 1 retry per sheet,
 
 ## 6. Not done
 No credits spent; no new artwork; stand-ins are mockups; nothing integrated; no layout, collision or gameplay change; no real-device or performance test; river tiles, plaza architecture, real tree species, stairs, retaining walls and waterfall do not exist yet; remaining vector placeholders listed in the inventory; boards are software renders.
+
+## 7. Update after DES review (`des/integration-on-main` @f587747, `docs/reviews/ART_WORLD_REVIEW.md`)
+- DES checked a different layer file than the one in the plan. The layer behind these boards is now pushed: `docs/art/world_polish_v2/art_layer_proposed.json` (2,090 props: 885 sort, 1,205 decal; the earlier 2,110/911 figures were from revision 1).
+- DES blocking finding fixed: `x_sign_double` moved from the 2-tile corridor tile (46,57) to blocked tile (47,57). Benches and the east signpost moved onto already-blocked tiles: bench (42,56), bench (50,54), `x_sign_single` (31,50), and the east signpost onto the nearest blocked tile (search radius 7). Rule now in `build_composition.py`: solid plaza props snap to the nearest blocked tile.
+- DES checker (`docs/reviews/art_layer_check.py`) on the new layer: 2 solid-looking sort props on walkable tiles, both `cv_ring_stone_fl/fr` (decorative ring stones, DES already judged acceptable if non-solid); sprites over key tiles from in front: 0; gate corridor and all key tiles remain reachable (lost 0 tiles). The boulder at the gate edge (51,24) is now `cv_boulder_L`; the in-game gate capture shows the doors and the Warden unobstructed.
+- Stand-in sprites (stall, cafe, notice board, medallion) are **not** in `art_layer_proposed.json` (they are mockup-only, built with `STANDINS=1`); real versions would need DES rectangles.
