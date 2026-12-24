@@ -11,6 +11,9 @@ Everything below runs against the **real backend** (the pinned server, a throwaw
 | Dependency audit | `npm audit` | — | 0 vulnerabilities |
 | Build reproducibility | build twice, `package_release.ts` | tarball SHA-256 | identical (`33f5d71a…c92d`) |
 
+## Clean-clone verification
+The pushed branch was cloned into an empty directory and rebuilt from scratch (`npm ci`, backend fetch at the pinned commit, `sync_assets`, `npm run check`, `test:integration`, `test:e2e`): build OK, 20 unit, 14 integration and 9 E2E tests passed (2026-12-24).
+
 ## Bugs the browser tests found (fixed)
 * **Reconnect never fired in browsers**: `RealtimeClient` stored the unbound `setTimeout`, which throws "Illegal invocation" in a browser (works in Node). Found by the E2E "dropped connection" test; invisible to the Node-only tests.
 * Battle commands were never answered because the "sending" flag blocked the response queue.

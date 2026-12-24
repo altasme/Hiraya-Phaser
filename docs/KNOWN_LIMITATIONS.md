@@ -2,7 +2,7 @@
 
 ## Scope gaps decided by the approved documents
 1. **No shared-world presence, PvP, chat, trading or raids.** The server has none and the GDD marks them CA/TBD for M3+. See MULTIPLAYER_AUDIT.md. Not removed, not invented.
-2. **Payments, Beast Candy purchase, harvest/BE, withdrawals, referral payouts, blockchain**: not implemented in the client; server flags are off. (Referral: no client surface existed in the Godot client either.)
+2. **Payments, Beast Candy purchase, harvest/BE, withdrawals, referral payouts, blockchain**: not implemented in the client; server flags are off. (Referral: no client or API surface exists. The Godot repo has an unwired `harvest_screen.gd` and `device_hub.gd`, not reachable from the VS-1 world; not ported, as harvest/BE is behind the server flags.)
 3. **Beast cards**: shown read-only (equipped/unlocked), as in the Godot client. The server has `PUT /beasts/:id/cards` and the client wraps it (`Api.equipCards`), but no approved UI exists to port.
 4. **Battle backgrounds**: only the forest backdrop exists (ART Tier 0); river/lake and cave encounters use it too. ART item.
 
