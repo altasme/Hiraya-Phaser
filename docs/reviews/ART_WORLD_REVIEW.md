@@ -30,3 +30,12 @@ Visual check in the running game at gameplay scale (nothing integrated); that no
 ## 5. Reproduce
 `git fetch origin art/first-world-polish-plan`, extract `docs/art/world_composition/art_layer_proposed.json`, then run DES's checker (committed as `docs/reviews/art_layer_check.py`) from the repository root:
 `python3 docs/reviews/art_layer_check.py public/assets/data/world_ph__art_layer_v2.json /path/to/art_layer_proposed.json`
+
+## 6. Re-review of ART polish v2 (`art/first-world-polish-v2` @d806084f, layer `docs/art/world_polish_v2/art_layer_proposed.json`, 2,090 props: 885 sort, 1,205 flat decals)
+DES re-ran `art_layer_check.py` itself (not taken from ART's report):
+- Finding 1 (signpost chokepoint) **fixed**: `x_sign_double` is on blocked tile (47,57). Benches now on blocked (42,56) and (50,54); signs on blocked (31,50) and (88,41). Blocking every solid-looking prop on a walkable tile would lose **0** reachable tiles; no key tile becomes unreachable.
+- No sprite is drawn from in front over an NPC, discovery point, Tamer Center door or spawn tile (0).
+- Gate corner: `cv_boulder_L` at blocked tile (51,24) overlaps the gate opening edge from in front (1 sprite). Position is acceptable; ART reports an in-game capture showing the doors and the Warden clear; DES has NOT seen that capture or verified it in game.
+- **Two solid-looking props remain on walkable tiles:** the Hollow ring front stones `cv_ring_stone_fl` (47,4) and `cv_ring_stone_fr` (49,4), either side of the approach tile (48,4) to the discovery point (48,3). Blocking them would not cut any route (lost 0). As non-solid props the Tamer walks through two standing stones. DES position: acceptable for VS-1 as decoration, no collision added. **If the Director wants them solid, that is two 1x1 collision rectangles (a collision change that needs approval).**
+- Plaza stalls, cafe seating and notice board (rev-2 plan section 2) are NOT in the committed layer; they would be solid props on walkable plaza tiles and need collision rectangles (Director approval) plus a keep-out check against the Tamer Center approach. Not reviewed.
+- Status: **placement of the committed v2 layer is acceptable to DES for integration review.** Still required before integration: in-game visual verification, ENG atlas and memory review, Redmi 14C check, Director approval of any collision change.
