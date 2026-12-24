@@ -1,0 +1,11 @@
+{
+  "id": "card_venom_spit",
+  "name": "PH_Venom Spit",
+  "category": "bypass",
+  "cost": 2,
+  "element": "elem_venom",
+  "target": "row_back",
+  "power": 12,
+  "description": "Venom spit; hits the Back row first.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_03, unlock L1. Concept card; numbers tunable in DES-007."
+}

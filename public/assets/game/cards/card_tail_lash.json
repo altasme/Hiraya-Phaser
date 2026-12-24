@@ -1,0 +1,11 @@
+{
+  "id": "card_tail_lash",
+  "name": "PH_Tail Lash",
+  "category": "elemental",
+  "cost": 1,
+  "element": "elem_aqua",
+  "target": "priority",
+  "power": 9,
+  "description": "Quick Aqua tail strike.",
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_04, unlock L1. Concept card; numbers tunable in DES-007."
+}

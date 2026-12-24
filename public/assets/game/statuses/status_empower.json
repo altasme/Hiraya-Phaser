@@ -1,0 +1,9 @@
+{
+  "id": "status_empower",
+  "name": "PH_Empower",
+  "kind": "damage_dealt",
+  "percent": 120,
+  "duration_turns": 2,
+  "description": "Damage dealt x120/100 for 2 turns.",
+  "comment": "PROPOSED (D-09, GDD \u00a78.9). Values from GDD \u00a78.9; tunable."
+}

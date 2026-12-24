@@ -1,0 +1,175 @@
+{
+ "at": "2026-12-24T02:20:15.124Z",
+ "results": [
+  {
+   "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the world loads from the server's snapshot (world_state: spawn tile, 4 NPCs, 2 discovery points)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "snapshot matches the approved region (spawn 48,51; Scout, Angler, Prospector, Warden; Eel Pool and Glimmer Hollow)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a key press sends one step and the server confirms it (move_ok at 48,52)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the free starter and kit are on the server (1 Beast tamed; Capsules and a Healing Potion)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "walking in the forest triggers a server-rolled encounter (encounter_start, source habitat, setup view)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the pre-battle confirmation shows the opponent and the formation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Fight confirms the formation and the server starts the battle (battle_events, active view)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the battle ends and the result panel shows the server's outcome",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "outcome captured is stored by the server as exactly one settlement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "capsule throws (if any) carry the server's chance and roll",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Continue returns to the world (world_state re-read from the server)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Collection lists the Beasts the server holds",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Party panel opens with the server's formation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Tamer Center shows recovery times 30 s / 120 s and the potion price",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Wallet shows the server's BC and BE",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "next to the Trail Scout the world offers the interaction",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "talking to the Scout opens the Tamer-battle confirmation (encounter_start source npc)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Tamer battle ends with the server's result",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Scout is now unavailable because the server marked the win",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a capsule capture happened (server outcome captured) and the Beast is stored untamed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the Collection offers taming for the captured Beast with the server's price",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "taming (demo switch) turns it into a tamed Beast on the server",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "after a dropped connection the client reconnects, re-authenticates and resumes (new auth_ok + world_state)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "position survived the reconnect",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a browser refresh restores the same session and position from the saved refresh token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no uncaught page errors",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "http": [
+  "201 POST /auth/register",
+  "201 POST /tamer",
+  "201 POST /starters/claim",
+  "200 GET /me",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /recovery",
+  "200 GET /wallet",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 POST /beasts/ffba653b-0fcf-4faa-8b4b-ba1fe404b5ce/demo-tame",
+  "200 GET /beasts",
+  "200 POST /auth/refresh",
+  "200 GET /me",
+  "200 GET /beasts"
+ ],
+ "framesSeen": [
+  "auth_ok",
+  "world_state",
+  "battle_none",
+  "move_ok",
+  "encounter_start",
+  "battle_opened",
+  "battle_events"
+ ]
+}

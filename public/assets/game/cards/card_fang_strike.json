@@ -1,0 +1,17 @@
+{
+  "id": "card_fang_strike",
+  "name": "PH_Fang Strike",
+  "category": "elemental",
+  "cost": 2,
+  "element": "elem_venom",
+  "target": "priority",
+  "power": 8,
+  "description": "Venom bite that applies Poison.",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_poison"
+    }
+  ],
+  "comment": "PROPOSED (D-DES-009). Card of beast_ph_03, unlock L5. Concept card; numbers tunable in DES-007."
+}

@@ -1,0 +1,48 @@
+{
+  "id": "beast_ph_03",
+  "name": "PH_Hoodfang",
+  "element": "elem_venom",
+  "rarity": "common",
+  "habitats": [
+    "hab_dense_forest"
+  ],
+  "base": {
+    "hp": 36,
+    "atk": 13,
+    "def": 7,
+    "spd": 11
+  },
+  "growth_tenths": {
+    "hp": 10,
+    "atk": 10,
+    "def": 5,
+    "spd": 7
+  },
+  "max_ap": 6,
+  "exp_yield": 100,
+  "starter": true,
+  "size_class": "M",
+  "cards": [
+    {
+      "id": "card_venom_spit",
+      "unlock_level": 1
+    },
+    {
+      "id": "card_fang_strike",
+      "unlock_level": 5
+    },
+    {
+      "id": "card_rile_up",
+      "unlock_level": 12
+    }
+  ],
+  "capture": {
+    "base_percent": 45
+  },
+  "art": {
+    "rig": "beast_ph_03__rig",
+    "portrait": "beast_ph_03__portrait",
+    "card": "beast_ph_03__card"
+  },
+  "comment": "PROPOSED (D-09, D-22, D-DES-011). Stats from documentation/design/progression.md; tuned with the DES prototype sim (documentation/design/balance/), not yet with tools/balance_sim."
+}

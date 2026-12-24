@@ -1,0 +1,34 @@
+{
+  "id": "hab_cave",
+  "name": "PH_Cave",
+  "description": "Mineral cave north of the hub, reached through the regional challenger's gate: Terra and Mecha tanks, and the Arcane caster (Q-W1).",
+  "comment": "PROPOSED (D-DES-015, GDD 5.1 values: base 10 %, pity +3 %, 4 free steps). Weights and level range from documentation/design/world/vs1_region.md; tuned with the DES prototype sim, not tools/balance_sim. Q-W1 decides whether Volt and Arcane appear in wild pools.",
+  "base_chance_percent": 10,
+  "pity_percent": 3,
+  "min_steps_after_battle": 4,
+  "level_range": [
+    5,
+    12
+  ],
+  "rarity_weights": {
+    "common": 55,
+    "rare": 37,
+    "epic": 8,
+    "mythic": 0,
+    "legendary": 0
+  },
+  "species": [
+    {
+      "beast": "beast_ph_02",
+      "weight": 10
+    },
+    {
+      "beast": "beast_ph_06",
+      "weight": 10
+    },
+    {
+      "beast": "beast_ph_07",
+      "weight": 10
+    }
+  ]
+}

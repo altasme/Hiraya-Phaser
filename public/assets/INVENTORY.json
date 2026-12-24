@@ -1,0 +1,1304 @@
+[
+ {
+  "from": "client/assets/_licenses.md",
+  "to": "assets/_licenses.md",
+  "bytes": 14245,
+  "kind": "_licenses.md",
+  "sha1": "45fde4376424"
+ },
+ {
+  "from": "client/assets/brand/hiraya__logo_cutout_v1.png",
+  "to": "assets/brand/hiraya__logo_cutout_v1.png",
+  "bytes": 1480818,
+  "kind": "brand",
+  "sha1": "9db2771e2bc8"
+ },
+ {
+  "from": "client/assets/brand/hiraya__logo_v1.png",
+  "to": "assets/brand/hiraya__logo_v1.png",
+  "bytes": 1684391,
+  "kind": "brand",
+  "sha1": "11a8b72e7d90"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__cave_gate_closed.png",
+  "to": "assets/world/placeholder/world_ph__cave_gate_closed.png",
+  "bytes": 6646,
+  "kind": "world",
+  "sha1": "dc6be82ecf97"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__cave_gate_open.png",
+  "to": "assets/world/placeholder/world_ph__cave_gate_open.png",
+  "bytes": 6656,
+  "kind": "world",
+  "sha1": "b46ae6a91d72"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__eel_pool.png",
+  "to": "assets/world/placeholder/world_ph__eel_pool.png",
+  "bytes": 19620,
+  "kind": "world",
+  "sha1": "6c4f54b80df9"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__footbridge.png",
+  "to": "assets/world/placeholder/world_ph__footbridge.png",
+  "bytes": 11046,
+  "kind": "world",
+  "sha1": "b75fbdde7c0b"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__glimmer_hollow.png",
+  "to": "assets/world/placeholder/world_ph__glimmer_hollow.png",
+  "bytes": 18874,
+  "kind": "world",
+  "sha1": "7800c7758642"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__npc_angler.png",
+  "to": "assets/world/placeholder/world_ph__npc_angler.png",
+  "bytes": 8495,
+  "kind": "world",
+  "sha1": "4c335ed00646"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__npc_player.png",
+  "to": "assets/world/placeholder/world_ph__npc_player.png",
+  "bytes": 4951,
+  "kind": "world",
+  "sha1": "7db0c28dbdb1"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__npc_prospector.png",
+  "to": "assets/world/placeholder/world_ph__npc_prospector.png",
+  "bytes": 7015,
+  "kind": "world",
+  "sha1": "22fec3ce6ffd"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__npc_scout.png",
+  "to": "assets/world/placeholder/world_ph__npc_scout.png",
+  "bytes": 6951,
+  "kind": "world",
+  "sha1": "42e0fa99fa08"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__npc_warden.png",
+  "to": "assets/world/placeholder/world_ph__npc_warden.png",
+  "bytes": 7450,
+  "kind": "world",
+  "sha1": "74c650d8e0fe"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__overlay_atlas.png",
+  "to": "assets/world/placeholder/world_ph__overlay_atlas.png",
+  "bytes": 1071521,
+  "kind": "world",
+  "sha1": "b7bb77c3b8d1"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__props_atlas.png",
+  "to": "assets/world/placeholder/world_ph__props_atlas.png",
+  "bytes": 167030,
+  "kind": "world",
+  "sha1": "623dac28a24a"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__tamer_center.png",
+  "to": "assets/world/placeholder/world_ph__tamer_center.png",
+  "bytes": 109250,
+  "kind": "world",
+  "sha1": "dd89981e907d"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__tamer_center_a.png",
+  "to": "assets/world/placeholder/world_ph__tamer_center_a.png",
+  "bytes": 129958,
+  "kind": "world",
+  "sha1": "a80189d9d08b"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__tamer_sheet.png",
+  "to": "assets/world/placeholder/world_ph__tamer_sheet.png",
+  "bytes": 228652,
+  "kind": "world",
+  "sha1": "29f04fc84ef0"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__tamer_sheet_v2.png",
+  "to": "assets/world/placeholder/world_ph__tamer_sheet_v2.png",
+  "bytes": 234155,
+  "kind": "world",
+  "sha1": "fb321bd9eca4"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__tamer_sheet_v3.png",
+  "to": "assets/world/placeholder/world_ph__tamer_sheet_v3.png",
+  "bytes": 242559,
+  "kind": "world",
+  "sha1": "c2ff468e3471"
+ },
+ {
+  "from": "client/assets/world/placeholder/world_ph__terrain_atlas.png",
+  "to": "assets/world/placeholder/world_ph__terrain_atlas.png",
+  "bytes": 178876,
+  "kind": "world",
+  "sha1": "1f1db34916f7"
+ },
+ {
+  "from": "client/assets/world/town/town_ground__edge_scatter_east.png",
+  "to": "assets/world/town/town_ground__edge_scatter_east.png",
+  "bytes": 299067,
+  "kind": "world",
+  "sha1": "1bdf8b74b1a0"
+ },
+ {
+  "from": "client/assets/world/town/town_ground__edge_scatter_west.png",
+  "to": "assets/world/town/town_ground__edge_scatter_west.png",
+  "bytes": 325963,
+  "kind": "world",
+  "sha1": "906d72894a55"
+ },
+ {
+  "from": "client/assets/world/town/town_lamp__bright.png",
+  "to": "assets/world/town/town_lamp__bright.png",
+  "bytes": 118615,
+  "kind": "world",
+  "sha1": "aa2a95722f4b"
+ },
+ {
+  "from": "client/assets/world/town/town_lamp__off.png",
+  "to": "assets/world/town/town_lamp__off.png",
+  "bytes": 117491,
+  "kind": "world",
+  "sha1": "918dfe4e70b6"
+ },
+ {
+  "from": "client/assets/world/town/town_lamp__on.png",
+  "to": "assets/world/town/town_lamp__on.png",
+  "bytes": 119578,
+  "kind": "world",
+  "sha1": "0f7afc27895f"
+ },
+ {
+  "from": "client/assets/world/town/town_lamp__shadow.png",
+  "to": "assets/world/town/town_lamp__shadow.png",
+  "bytes": 2915,
+  "kind": "world",
+  "sha1": "90b82917d149"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__base_graded.png",
+  "to": "assets/world/town/town_tamer_center__base_graded.png",
+  "bytes": 1531636,
+  "kind": "world",
+  "sha1": "90da5d948266"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__flank.png",
+  "to": "assets/world/town/town_tamer_center__flank.png",
+  "bytes": 12467,
+  "kind": "world",
+  "sha1": "04dbca72dc50"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__fringe.png",
+  "to": "assets/world/town/town_tamer_center__fringe.png",
+  "bytes": 100292,
+  "kind": "world",
+  "sha1": "b05a19445a09"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__glow.png",
+  "to": "assets/world/town/town_tamer_center__glow.png",
+  "bytes": 7949,
+  "kind": "world",
+  "sha1": "11278db142c3"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__over.png",
+  "to": "assets/world/town/town_tamer_center__over.png",
+  "bytes": 47015,
+  "kind": "world",
+  "sha1": "9d8bb344d98d"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__shadow.png",
+  "to": "assets/world/town/town_tamer_center__shadow.png",
+  "bytes": 14592,
+  "kind": "world",
+  "sha1": "9d128c700c11"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__sidefringe.png",
+  "to": "assets/world/town/town_tamer_center__sidefringe.png",
+  "bytes": 62653,
+  "kind": "world",
+  "sha1": "a094da7f904f"
+ },
+ {
+  "from": "client/assets/world/town/town_tamer_center__sign.png",
+  "to": "assets/world/town/town_tamer_center__sign.png",
+  "bytes": 14458,
+  "kind": "world",
+  "sha1": "0ce572f5eb90"
+ },
+ {
+  "from": "client/assets/world/town/ground/town_ground__grass_a.png",
+  "to": "assets/world/town/ground/town_ground__grass_a.png",
+  "bytes": 1138902,
+  "kind": "world",
+  "sha1": "79f9712bfb8a"
+ },
+ {
+  "from": "client/assets/world/town/ground/town_ground__grass_b.png",
+  "to": "assets/world/town/ground/town_ground__grass_b.png",
+  "bytes": 871237,
+  "kind": "world",
+  "sha1": "2310599ca7ac"
+ },
+ {
+  "from": "client/assets/world/town/ground/town_ground__paver_a.png",
+  "to": "assets/world/town/ground/town_ground__paver_a.png",
+  "bytes": 653670,
+  "kind": "world",
+  "sha1": "9c72d08f8aec"
+ },
+ {
+  "from": "client/assets/world/town/ground/town_ground__road_kerb.png",
+  "to": "assets/world/town/ground/town_ground__road_kerb.png",
+  "bytes": 77168,
+  "kind": "world",
+  "sha1": "4c09b749cee5"
+ },
+ {
+  "from": "client/assets/world/town/ground/town_ground__road_mask.png",
+  "to": "assets/world/town/ground/town_ground__road_mask.png",
+  "bytes": 5965,
+  "kind": "world",
+  "sha1": "fb8923dbc4d6"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__clover_00.png",
+  "to": "assets/world/town/decals/town_decal__clover_00.png",
+  "bytes": 17256,
+  "kind": "world",
+  "sha1": "f84ce0fafdd3"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__clover_01.png",
+  "to": "assets/world/town/decals/town_decal__clover_01.png",
+  "bytes": 20402,
+  "kind": "world",
+  "sha1": "12b7c535d2ba"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__clover_02.png",
+  "to": "assets/world/town/decals/town_decal__clover_02.png",
+  "bytes": 17771,
+  "kind": "world",
+  "sha1": "696aa3945a65"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__clover_03.png",
+  "to": "assets/world/town/decals/town_decal__clover_03.png",
+  "bytes": 17734,
+  "kind": "world",
+  "sha1": "4e4703a25151"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__flower_00.png",
+  "to": "assets/world/town/decals/town_decal__flower_00.png",
+  "bytes": 18152,
+  "kind": "world",
+  "sha1": "b45abe236096"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__flower_01.png",
+  "to": "assets/world/town/decals/town_decal__flower_01.png",
+  "bytes": 17938,
+  "kind": "world",
+  "sha1": "09188638bf6f"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__flower_02.png",
+  "to": "assets/world/town/decals/town_decal__flower_02.png",
+  "bytes": 18272,
+  "kind": "world",
+  "sha1": "b990235c4f89"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__flower_03.png",
+  "to": "assets/world/town/decals/town_decal__flower_03.png",
+  "bytes": 19562,
+  "kind": "world",
+  "sha1": "c66d05a6a74a"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__flower_04.png",
+  "to": "assets/world/town/decals/town_decal__flower_04.png",
+  "bytes": 19134,
+  "kind": "world",
+  "sha1": "27ae4c206d88"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__kerbtuft_00.png",
+  "to": "assets/world/town/decals/town_decal__kerbtuft_00.png",
+  "bytes": 17436,
+  "kind": "world",
+  "sha1": "d5e090b5773f"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__kerbtuft_01.png",
+  "to": "assets/world/town/decals/town_decal__kerbtuft_01.png",
+  "bytes": 16166,
+  "kind": "world",
+  "sha1": "9a54a77ebf78"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__kerbtuft_02.png",
+  "to": "assets/world/town/decals/town_decal__kerbtuft_02.png",
+  "bytes": 16682,
+  "kind": "world",
+  "sha1": "af27c484a56f"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__kerbtuft_03.png",
+  "to": "assets/world/town/decals/town_decal__kerbtuft_03.png",
+  "bytes": 17142,
+  "kind": "world",
+  "sha1": "baa5175ef3dc"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__kerbtuft_04.png",
+  "to": "assets/world/town/decals/town_decal__kerbtuft_04.png",
+  "bytes": 13470,
+  "kind": "world",
+  "sha1": "04aa00abadca"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__kerbtuft_05.png",
+  "to": "assets/world/town/decals/town_decal__kerbtuft_05.png",
+  "bytes": 16580,
+  "kind": "world",
+  "sha1": "4f1dc0bfd1fa"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__leaf_00.png",
+  "to": "assets/world/town/decals/town_decal__leaf_00.png",
+  "bytes": 15274,
+  "kind": "world",
+  "sha1": "83d69d4b6be9"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__leaf_01.png",
+  "to": "assets/world/town/decals/town_decal__leaf_01.png",
+  "bytes": 13932,
+  "kind": "world",
+  "sha1": "9bc7304265f3"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__leaf_02.png",
+  "to": "assets/world/town/decals/town_decal__leaf_02.png",
+  "bytes": 14615,
+  "kind": "world",
+  "sha1": "8a5d9bfd65b8"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__leaf_03.png",
+  "to": "assets/world/town/decals/town_decal__leaf_03.png",
+  "bytes": 11061,
+  "kind": "world",
+  "sha1": "8039dabf952e"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__leaf_04.png",
+  "to": "assets/world/town/decals/town_decal__leaf_04.png",
+  "bytes": 10824,
+  "kind": "world",
+  "sha1": "4d1b23fe138d"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__leaf_05.png",
+  "to": "assets/world/town/decals/town_decal__leaf_05.png",
+  "bytes": 12863,
+  "kind": "world",
+  "sha1": "9f0204f3410a"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__moss_00.png",
+  "to": "assets/world/town/decals/town_decal__moss_00.png",
+  "bytes": 15277,
+  "kind": "world",
+  "sha1": "22dcee4b6d3a"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__moss_01.png",
+  "to": "assets/world/town/decals/town_decal__moss_01.png",
+  "bytes": 14523,
+  "kind": "world",
+  "sha1": "87478058f2ca"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__moss_02.png",
+  "to": "assets/world/town/decals/town_decal__moss_02.png",
+  "bytes": 16980,
+  "kind": "world",
+  "sha1": "3dd16594326e"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__moss_03.png",
+  "to": "assets/world/town/decals/town_decal__moss_03.png",
+  "bytes": 19471,
+  "kind": "world",
+  "sha1": "881162655ee7"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__moss_04.png",
+  "to": "assets/world/town/decals/town_decal__moss_04.png",
+  "bytes": 17327,
+  "kind": "world",
+  "sha1": "789f2eb57cfc"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_00.png",
+  "to": "assets/world/town/decals/town_decal__stone_00.png",
+  "bytes": 18731,
+  "kind": "world",
+  "sha1": "1e91cc99e3c9"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_01.png",
+  "to": "assets/world/town/decals/town_decal__stone_01.png",
+  "bytes": 16549,
+  "kind": "world",
+  "sha1": "97bb73a72ef3"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_02.png",
+  "to": "assets/world/town/decals/town_decal__stone_02.png",
+  "bytes": 15293,
+  "kind": "world",
+  "sha1": "540aa49eba6d"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_03.png",
+  "to": "assets/world/town/decals/town_decal__stone_03.png",
+  "bytes": 18130,
+  "kind": "world",
+  "sha1": "56e6560dc971"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_04.png",
+  "to": "assets/world/town/decals/town_decal__stone_04.png",
+  "bytes": 14062,
+  "kind": "world",
+  "sha1": "6e18f8f60c27"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_05.png",
+  "to": "assets/world/town/decals/town_decal__stone_05.png",
+  "bytes": 13793,
+  "kind": "world",
+  "sha1": "a806c94cce48"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_06.png",
+  "to": "assets/world/town/decals/town_decal__stone_06.png",
+  "bytes": 16010,
+  "kind": "world",
+  "sha1": "7bedddf0616a"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__stone_07.png",
+  "to": "assets/world/town/decals/town_decal__stone_07.png",
+  "bytes": 17660,
+  "kind": "world",
+  "sha1": "e7e94133b978"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_00.png",
+  "to": "assets/world/town/decals/town_decal__tuft_00.png",
+  "bytes": 16659,
+  "kind": "world",
+  "sha1": "b70bad63684d"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_01.png",
+  "to": "assets/world/town/decals/town_decal__tuft_01.png",
+  "bytes": 13155,
+  "kind": "world",
+  "sha1": "77a9963a8161"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_02.png",
+  "to": "assets/world/town/decals/town_decal__tuft_02.png",
+  "bytes": 16640,
+  "kind": "world",
+  "sha1": "7b0ca698fd23"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_03.png",
+  "to": "assets/world/town/decals/town_decal__tuft_03.png",
+  "bytes": 12566,
+  "kind": "world",
+  "sha1": "6f8966c42ebb"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_04.png",
+  "to": "assets/world/town/decals/town_decal__tuft_04.png",
+  "bytes": 16406,
+  "kind": "world",
+  "sha1": "9c7d4ba286ee"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_05.png",
+  "to": "assets/world/town/decals/town_decal__tuft_05.png",
+  "bytes": 14289,
+  "kind": "world",
+  "sha1": "47b657802a0b"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_06.png",
+  "to": "assets/world/town/decals/town_decal__tuft_06.png",
+  "bytes": 16134,
+  "kind": "world",
+  "sha1": "1f61a4ae2542"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__tuft_07.png",
+  "to": "assets/world/town/decals/town_decal__tuft_07.png",
+  "bytes": 14728,
+  "kind": "world",
+  "sha1": "41ea44b9e2c2"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__twig_00.png",
+  "to": "assets/world/town/decals/town_decal__twig_00.png",
+  "bytes": 7167,
+  "kind": "world",
+  "sha1": "2074195cd8a8"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__twig_01.png",
+  "to": "assets/world/town/decals/town_decal__twig_01.png",
+  "bytes": 7399,
+  "kind": "world",
+  "sha1": "80370b3b8c8e"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__twig_02.png",
+  "to": "assets/world/town/decals/town_decal__twig_02.png",
+  "bytes": 6543,
+  "kind": "world",
+  "sha1": "02b2d123e12a"
+ },
+ {
+  "from": "client/assets/world/town/decals/town_decal__twig_03.png",
+  "to": "assets/world/town/decals/town_decal__twig_03.png",
+  "bytes": 6025,
+  "kind": "world",
+  "sha1": "1c9d0a26b75a"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_burst.png",
+  "to": "assets/vfx/textures/vfx_burst.png",
+  "bytes": 14127,
+  "kind": "vfx",
+  "sha1": "386b7034151c"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_dust.png",
+  "to": "assets/vfx/textures/vfx_dust.png",
+  "bytes": 10967,
+  "kind": "vfx",
+  "sha1": "dbb14b8d752c"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_glow.png",
+  "to": "assets/vfx/textures/vfx_glow.png",
+  "bytes": 6208,
+  "kind": "vfx",
+  "sha1": "4da2c525c4e0"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_leaf.png",
+  "to": "assets/vfx/textures/vfx_leaf.png",
+  "bytes": 769,
+  "kind": "vfx",
+  "sha1": "9f12972914f2"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_ring.png",
+  "to": "assets/vfx/textures/vfx_ring.png",
+  "bytes": 8700,
+  "kind": "vfx",
+  "sha1": "1af631158714"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_ringground.png",
+  "to": "assets/vfx/textures/vfx_ringground.png",
+  "bytes": 22481,
+  "kind": "vfx",
+  "sha1": "2569b9de5705"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_shield.png",
+  "to": "assets/vfx/textures/vfx_shield.png",
+  "bytes": 6651,
+  "kind": "vfx",
+  "sha1": "d5505fbd0b82"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_slash.png",
+  "to": "assets/vfx/textures/vfx_slash.png",
+  "bytes": 2179,
+  "kind": "vfx",
+  "sha1": "6758d7d1f3cf"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_spark.png",
+  "to": "assets/vfx/textures/vfx_spark.png",
+  "bytes": 2770,
+  "kind": "vfx",
+  "sha1": "3b8e3aa24a4f"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_speck.png",
+  "to": "assets/vfx/textures/vfx_speck.png",
+  "bytes": 951,
+  "kind": "vfx",
+  "sha1": "d11e8ed22c16"
+ },
+ {
+  "from": "client/assets/vfx/textures/vfx_streak.png",
+  "to": "assets/vfx/textures/vfx_streak.png",
+  "bytes": 1062,
+  "kind": "vfx",
+  "sha1": "007689ec0145"
+ },
+ {
+  "from": "client/assets/fonts/ui_symbols.ttf",
+  "to": "assets/fonts/ui_symbols.ttf",
+  "bytes": 13880,
+  "kind": "fonts",
+  "sha1": "3120e12693c1"
+ },
+ {
+  "from": "client/assets/environments/battle_bg__hab_forest_v0.png",
+  "to": "assets/environments/battle_bg__hab_forest_v0.png",
+  "bytes": 2003218,
+  "kind": "environments",
+  "sha1": "da5ee55378e4"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_05/beast_ph_05__battler.png",
+  "to": "assets/beasts/beast_ph_05/beast_ph_05__battler.png",
+  "bytes": 172265,
+  "kind": "beasts",
+  "sha1": "ba77514a8633"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_05/beast_ph_05__card.png",
+  "to": "assets/beasts/beast_ph_05/beast_ph_05__card.png",
+  "bytes": 723879,
+  "kind": "beasts",
+  "sha1": "b6b72395706d"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_05/beast_ph_05__portrait.png",
+  "to": "assets/beasts/beast_ph_05/beast_ph_05__portrait.png",
+  "bytes": 185731,
+  "kind": "beasts",
+  "sha1": "794db2a3b1ea"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_04/beast_ph_04__battler.png",
+  "to": "assets/beasts/beast_ph_04/beast_ph_04__battler.png",
+  "bytes": 301772,
+  "kind": "beasts",
+  "sha1": "a64a3ed38c82"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_04/beast_ph_04__card.png",
+  "to": "assets/beasts/beast_ph_04/beast_ph_04__card.png",
+  "bytes": 739172,
+  "kind": "beasts",
+  "sha1": "233320e7c2d0"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_04/beast_ph_04__portrait.png",
+  "to": "assets/beasts/beast_ph_04/beast_ph_04__portrait.png",
+  "bytes": 231235,
+  "kind": "beasts",
+  "sha1": "09866eec48b5"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_02/beast_ph_02__battler.png",
+  "to": "assets/beasts/beast_ph_02/beast_ph_02__battler.png",
+  "bytes": 333265,
+  "kind": "beasts",
+  "sha1": "772cc4922985"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_02/beast_ph_02__card.png",
+  "to": "assets/beasts/beast_ph_02/beast_ph_02__card.png",
+  "bytes": 731084,
+  "kind": "beasts",
+  "sha1": "30b06b667cf2"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_02/beast_ph_02__portrait.png",
+  "to": "assets/beasts/beast_ph_02/beast_ph_02__portrait.png",
+  "bytes": 349091,
+  "kind": "beasts",
+  "sha1": "0352fd6a425c"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_08/beast_ph_08__battler.png",
+  "to": "assets/beasts/beast_ph_08/beast_ph_08__battler.png",
+  "bytes": 176224,
+  "kind": "beasts",
+  "sha1": "ee5602c8bc85"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_08/beast_ph_08__card.png",
+  "to": "assets/beasts/beast_ph_08/beast_ph_08__card.png",
+  "bytes": 730780,
+  "kind": "beasts",
+  "sha1": "0f8ef4751ad7"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_08/beast_ph_08__mask_core.png",
+  "to": "assets/beasts/beast_ph_08/beast_ph_08__mask_core.png",
+  "bytes": 3578,
+  "kind": "beasts",
+  "sha1": "77675ed39862"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_08/beast_ph_08__mask_petals.png",
+  "to": "assets/beasts/beast_ph_08/beast_ph_08__mask_petals.png",
+  "bytes": 11913,
+  "kind": "beasts",
+  "sha1": "222d80837b6b"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_08/beast_ph_08__portrait.png",
+  "to": "assets/beasts/beast_ph_08/beast_ph_08__portrait.png",
+  "bytes": 294317,
+  "kind": "beasts",
+  "sha1": "30af3e9c33aa"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_01/beast_ph_01__battler.png",
+  "to": "assets/beasts/beast_ph_01/beast_ph_01__battler.png",
+  "bytes": 151497,
+  "kind": "beasts",
+  "sha1": "cbf617bfd993"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_01/beast_ph_01__card.png",
+  "to": "assets/beasts/beast_ph_01/beast_ph_01__card.png",
+  "bytes": 735138,
+  "kind": "beasts",
+  "sha1": "04a513f34638"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_01/beast_ph_01__portrait.png",
+  "to": "assets/beasts/beast_ph_01/beast_ph_01__portrait.png",
+  "bytes": 331108,
+  "kind": "beasts",
+  "sha1": "311e3a2e18fd"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_07/beast_ph_07__battler.png",
+  "to": "assets/beasts/beast_ph_07/beast_ph_07__battler.png",
+  "bytes": 325879,
+  "kind": "beasts",
+  "sha1": "a2db11948b6c"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_07/beast_ph_07__card.png",
+  "to": "assets/beasts/beast_ph_07/beast_ph_07__card.png",
+  "bytes": 720011,
+  "kind": "beasts",
+  "sha1": "83c9d98c78ee"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_07/beast_ph_07__portrait.png",
+  "to": "assets/beasts/beast_ph_07/beast_ph_07__portrait.png",
+  "bytes": 320204,
+  "kind": "beasts",
+  "sha1": "a9e19994ff14"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_03/beast_ph_03__battler.png",
+  "to": "assets/beasts/beast_ph_03/beast_ph_03__battler.png",
+  "bytes": 188341,
+  "kind": "beasts",
+  "sha1": "9263d10a28f2"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_03/beast_ph_03__card.png",
+  "to": "assets/beasts/beast_ph_03/beast_ph_03__card.png",
+  "bytes": 734482,
+  "kind": "beasts",
+  "sha1": "c1433fdd71bb"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_03/beast_ph_03__portrait.png",
+  "to": "assets/beasts/beast_ph_03/beast_ph_03__portrait.png",
+  "bytes": 350595,
+  "kind": "beasts",
+  "sha1": "88b34c402627"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_06/beast_ph_06__battler.png",
+  "to": "assets/beasts/beast_ph_06/beast_ph_06__battler.png",
+  "bytes": 424498,
+  "kind": "beasts",
+  "sha1": "67dd2c49f685"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_06/beast_ph_06__card.png",
+  "to": "assets/beasts/beast_ph_06/beast_ph_06__card.png",
+  "bytes": 743476,
+  "kind": "beasts",
+  "sha1": "801e99f26973"
+ },
+ {
+  "from": "client/assets/beasts/beast_ph_06/beast_ph_06__portrait.png",
+  "to": "assets/beasts/beast_ph_06/beast_ph_06__portrait.png",
+  "bytes": 337921,
+  "kind": "beasts",
+  "sha1": "71030ec1a340"
+ },
+ {
+  "from": "client/data/world_ph__art_layer_v2.json",
+  "to": "assets/data/world_ph__art_layer_v2.json",
+  "bytes": 114314,
+  "kind": "client-data",
+  "sha1": "30630dc5bc22"
+ },
+ {
+  "from": "client/data/town_test_map.json",
+  "to": "assets/data/town_test_map.json",
+  "bytes": 7261,
+  "kind": "client-data",
+  "sha1": "492af086b414"
+ },
+ {
+  "from": "client/data/town_test_cover.json",
+  "to": "assets/data/town_test_cover.json",
+  "bytes": 2675,
+  "kind": "client-data",
+  "sha1": "9c5527e41269"
+ },
+ {
+  "from": "client/data/town_road_autotile_index.json",
+  "to": "assets/data/town_road_autotile_index.json",
+  "bytes": 3808,
+  "kind": "client-data",
+  "sha1": "b7c316952b56"
+ },
+ {
+  "from": "client/src/data/card_fx.json",
+  "to": "assets/game/card_fx.json",
+  "bytes": 4571,
+  "kind": "game-data",
+  "sha1": "28bdf130903a"
+ },
+ {
+  "from": "client/src/data/display_names.json",
+  "to": "assets/game/display_names.json",
+  "bytes": 1948,
+  "kind": "game-data",
+  "sha1": "d79c363cea9c"
+ },
+ {
+  "from": "data/beasts/beast_ph_01.json",
+  "to": "assets/game/beasts/beast_ph_01.json",
+  "bytes": 1077,
+  "kind": "game-data",
+  "sha1": "9414c6957bac"
+ },
+ {
+  "from": "data/beasts/beast_ph_02.json",
+  "to": "assets/game/beasts/beast_ph_02.json",
+  "bytes": 968,
+  "kind": "game-data",
+  "sha1": "3099fe2aa70b"
+ },
+ {
+  "from": "data/beasts/beast_ph_03.json",
+  "to": "assets/game/beasts/beast_ph_03.json",
+  "bytes": 954,
+  "kind": "game-data",
+  "sha1": "36949789e933"
+ },
+ {
+  "from": "data/beasts/beast_ph_04.json",
+  "to": "assets/game/beasts/beast_ph_04.json",
+  "bytes": 953,
+  "kind": "game-data",
+  "sha1": "f2d3839e7227"
+ },
+ {
+  "from": "data/beasts/beast_ph_05.json",
+  "to": "assets/game/beasts/beast_ph_05.json",
+  "bytes": 954,
+  "kind": "game-data",
+  "sha1": "0efd80022c47"
+ },
+ {
+  "from": "data/beasts/beast_ph_06.json",
+  "to": "assets/game/beasts/beast_ph_06.json",
+  "bytes": 947,
+  "kind": "game-data",
+  "sha1": "4af4e3caabb7"
+ },
+ {
+  "from": "data/beasts/beast_ph_07.json",
+  "to": "assets/game/beasts/beast_ph_07.json",
+  "bytes": 948,
+  "kind": "game-data",
+  "sha1": "9cf9f37b15c2"
+ },
+ {
+  "from": "data/beasts/beast_ph_08.json",
+  "to": "assets/game/beasts/beast_ph_08.json",
+  "bytes": 956,
+  "kind": "game-data",
+  "sha1": "0852c34be5e7"
+ },
+ {
+  "from": "data/cards/card_basic_attack.json",
+  "to": "assets/game/cards/card_basic_attack.json",
+  "bytes": 346,
+  "kind": "game-data",
+  "sha1": "407d202ff9f1"
+ },
+ {
+  "from": "data/cards/card_bloom_haze.json",
+  "to": "assets/game/cards/card_bloom_haze.json",
+  "bytes": 414,
+  "kind": "game-data",
+  "sha1": "d6615a9bd25a"
+ },
+ {
+  "from": "data/cards/card_echo_plate.json",
+  "to": "assets/game/cards/card_echo_plate.json",
+  "bytes": 446,
+  "kind": "game-data",
+  "sha1": "11dfa70b0342"
+ },
+ {
+  "from": "data/cards/card_fang_strike.json",
+  "to": "assets/game/cards/card_fang_strike.json",
+  "bytes": 416,
+  "kind": "game-data",
+  "sha1": "07e0282a0192"
+ },
+ {
+  "from": "data/cards/card_ground_stomp.json",
+  "to": "assets/game/cards/card_ground_stomp.json",
+  "bytes": 348,
+  "kind": "game-data",
+  "sha1": "07d9f6237827"
+ },
+ {
+  "from": "data/cards/card_horn_ram.json",
+  "to": "assets/game/cards/card_horn_ram.json",
+  "bytes": 310,
+  "kind": "game-data",
+  "sha1": "fe9f26feebe5"
+ },
+ {
+  "from": "data/cards/card_iron_guard.json",
+  "to": "assets/game/cards/card_iron_guard.json",
+  "bytes": 428,
+  "kind": "game-data",
+  "sha1": "98c8458e6fd5"
+ },
+ {
+  "from": "data/cards/card_leaf_dart.json",
+  "to": "assets/game/cards/card_leaf_dart.json",
+  "bytes": 522,
+  "kind": "game-data",
+  "sha1": "7aa61e0a1003"
+ },
+ {
+  "from": "data/cards/card_mud_guard.json",
+  "to": "assets/game/cards/card_mud_guard.json",
+  "bytes": 443,
+  "kind": "game-data",
+  "sha1": "f0062d0cc108"
+ },
+ {
+  "from": "data/cards/card_murk_charge.json",
+  "to": "assets/game/cards/card_murk_charge.json",
+  "bytes": 414,
+  "kind": "game-data",
+  "sha1": "5b4522068d95"
+ },
+ {
+  "from": "data/cards/card_murk_spray.json",
+  "to": "assets/game/cards/card_murk_spray.json",
+  "bytes": 411,
+  "kind": "game-data",
+  "sha1": "8c63c5797fcb"
+ },
+ {
+  "from": "data/cards/card_petal_slap.json",
+  "to": "assets/game/cards/card_petal_slap.json",
+  "bytes": 312,
+  "kind": "game-data",
+  "sha1": "6cf1dd2138c8"
+ },
+ {
+  "from": "data/cards/card_plate_bash.json",
+  "to": "assets/game/cards/card_plate_bash.json",
+  "bytes": 314,
+  "kind": "game-data",
+  "sha1": "d62640e5be41"
+ },
+ {
+  "from": "data/cards/card_pollen_mend.json",
+  "to": "assets/game/cards/card_pollen_mend.json",
+  "bytes": 384,
+  "kind": "game-data",
+  "sha1": "c111bbfdb664"
+ },
+ {
+  "from": "data/cards/card_rile_up.json",
+  "to": "assets/game/cards/card_rile_up.json",
+  "bytes": 435,
+  "kind": "game-data",
+  "sha1": "2a69d66a3a2f"
+ },
+ {
+  "from": "data/cards/card_rune_boon.json",
+  "to": "assets/game/cards/card_rune_boon.json",
+  "bytes": 430,
+  "kind": "game-data",
+  "sha1": "646e32c06ca5"
+ },
+ {
+  "from": "data/cards/card_shock_coil.json",
+  "to": "assets/game/cards/card_shock_coil.json",
+  "bytes": 426,
+  "kind": "game-data",
+  "sha1": "e96cade133cb"
+ },
+ {
+  "from": "data/cards/card_soft_bloom.json",
+  "to": "assets/game/cards/card_soft_bloom.json",
+  "bytes": 392,
+  "kind": "game-data",
+  "sha1": "4f4808f72773"
+ },
+ {
+  "from": "data/cards/card_splash_dash.json",
+  "to": "assets/game/cards/card_splash_dash.json",
+  "bytes": 316,
+  "kind": "game-data",
+  "sha1": "fc7b04891d0b"
+ },
+ {
+  "from": "data/cards/card_sprout_guard.json",
+  "to": "assets/game/cards/card_sprout_guard.json",
+  "bytes": 400,
+  "kind": "game-data",
+  "sha1": "37b7b22304a3"
+ },
+ {
+  "from": "data/cards/card_star_mote.json",
+  "to": "assets/game/cards/card_star_mote.json",
+  "bytes": 308,
+  "kind": "game-data",
+  "sha1": "a6da9265bcff"
+ },
+ {
+  "from": "data/cards/card_static_bite.json",
+  "to": "assets/game/cards/card_static_bite.json",
+  "bytes": 306,
+  "kind": "game-data",
+  "sha1": "08e0fa325d6b"
+ },
+ {
+  "from": "data/cards/card_tail_lash.json",
+  "to": "assets/game/cards/card_tail_lash.json",
+  "bytes": 315,
+  "kind": "game-data",
+  "sha1": "3144eb121cc5"
+ },
+ {
+  "from": "data/cards/card_veil_pierce.json",
+  "to": "assets/game/cards/card_veil_pierce.json",
+  "bytes": 325,
+  "kind": "game-data",
+  "sha1": "e55872c2bc1f"
+ },
+ {
+  "from": "data/cards/card_venom_spit.json",
+  "to": "assets/game/cards/card_venom_spit.json",
+  "bytes": 329,
+  "kind": "game-data",
+  "sha1": "a4fc0b45cb84"
+ },
+ {
+  "from": "data/elements/attack_table.json",
+  "to": "assets/game/elements/attack_table.json",
+  "bytes": 3858,
+  "kind": "game-data",
+  "sha1": "cbef9cb5b89f"
+ },
+ {
+  "from": "data/habitats/hab_cave.json",
+  "to": "assets/game/habitats/hab_cave.json",
+  "bytes": 909,
+  "kind": "game-data",
+  "sha1": "8b9cdf6ce0e1"
+ },
+ {
+  "from": "data/habitats/hab_dense_forest.json",
+  "to": "assets/game/habitats/hab_dense_forest.json",
+  "bytes": 979,
+  "kind": "game-data",
+  "sha1": "a6461054b008"
+ },
+ {
+  "from": "data/habitats/hab_river_lake.json",
+  "to": "assets/game/habitats/hab_river_lake.json",
+  "bytes": 820,
+  "kind": "game-data",
+  "sha1": "07d114de135f"
+ },
+ {
+  "from": "data/items/item_beast_candy.json",
+  "to": "assets/game/items/item_beast_candy.json",
+  "bytes": 307,
+  "kind": "game-data",
+  "sha1": "89f3d0fe414a"
+ },
+ {
+  "from": "data/items/item_essence_capsule.json",
+  "to": "assets/game/items/item_essence_capsule.json",
+  "bytes": 593,
+  "kind": "game-data",
+  "sha1": "1a16a30333aa"
+ },
+ {
+  "from": "data/items/item_healing_potion.json",
+  "to": "assets/game/items/item_healing_potion.json",
+  "bytes": 354,
+  "kind": "game-data",
+  "sha1": "84886c3b1b7a"
+ },
+ {
+  "from": "data/npcs/npc_ph_01.json",
+  "to": "assets/game/npcs/npc_ph_01.json",
+  "bytes": 926,
+  "kind": "game-data",
+  "sha1": "614356c0171b"
+ },
+ {
+  "from": "data/npcs/npc_ph_02.json",
+  "to": "assets/game/npcs/npc_ph_02.json",
+  "bytes": 1074,
+  "kind": "game-data",
+  "sha1": "304f18a240e4"
+ },
+ {
+  "from": "data/npcs/npc_ph_03.json",
+  "to": "assets/game/npcs/npc_ph_03.json",
+  "bytes": 1079,
+  "kind": "game-data",
+  "sha1": "6b323e35459a"
+ },
+ {
+  "from": "data/npcs/npc_ph_04.json",
+  "to": "assets/game/npcs/npc_ph_04.json",
+  "bytes": 1162,
+  "kind": "game-data",
+  "sha1": "96e1267598ba"
+ },
+ {
+  "from": "data/pois/poi_ph_01.json",
+  "to": "assets/game/pois/poi_ph_01.json",
+  "bytes": 477,
+  "kind": "game-data",
+  "sha1": "e2e3bcf9e9e6"
+ },
+ {
+  "from": "data/pois/poi_ph_02.json",
+  "to": "assets/game/pois/poi_ph_02.json",
+  "bytes": 532,
+  "kind": "game-data",
+  "sha1": "4820cacbaef7"
+ },
+ {
+  "from": "data/regions/region_ph_01.json",
+  "to": "assets/game/regions/region_ph_01.json",
+  "bytes": 4751,
+  "kind": "game-data",
+  "sha1": "233b17581c70"
+ },
+ {
+  "from": "data/statuses/status_burn.json",
+  "to": "assets/game/statuses/status_burn.json",
+  "bytes": 334,
+  "kind": "game-data",
+  "sha1": "06c9b9ce6fa8"
+ },
+ {
+  "from": "data/statuses/status_empower.json",
+  "to": "assets/game/statuses/status_empower.json",
+  "bytes": 259,
+  "kind": "game-data",
+  "sha1": "40ab82c23341"
+ },
+ {
+  "from": "data/statuses/status_guard.json",
+  "to": "assets/game/statuses/status_guard.json",
+  "bytes": 253,
+  "kind": "game-data",
+  "sha1": "5b7f509236bd"
+ },
+ {
+  "from": "data/statuses/status_poison.json",
+  "to": "assets/game/statuses/status_poison.json",
+  "bytes": 284,
+  "kind": "game-data",
+  "sha1": "32380b1767f1"
+ },
+ {
+  "from": "data/statuses/status_slow.json",
+  "to": "assets/game/statuses/status_slow.json",
+  "bytes": 262,
+  "kind": "game-data",
+  "sha1": "96f31040d640"
+ },
+ {
+  "from": "data/statuses/status_stun.json",
+  "to": "assets/game/statuses/status_stun.json",
+  "bytes": 225,
+  "kind": "game-data",
+  "sha1": "b342da39b171"
+ },
+ {
+  "from": "data/combat/params.json",
+  "to": "assets/game/combat/params.json",
+  "bytes": 938,
+  "kind": "game-data",
+  "sha1": "3839e97e1ab9"
+ },
+ {
+  "from": "data/onboarding/onboarding_vs1.json",
+  "to": "assets/game/onboarding/onboarding_vs1.json",
+  "bytes": 623,
+  "kind": "game-data",
+  "sha1": "8dd91a3121c7"
+ }
+]
