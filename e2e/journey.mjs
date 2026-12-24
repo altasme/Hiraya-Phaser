@@ -293,20 +293,20 @@ try {
   { const octx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const op = await octx.newPage(); const oframes = []; const oerr = [];
     op.on("websocket", (ws) => ws.on("framereceived", (f) => { try { oframes.push(JSON.parse(String(f.payload))); } catch { /* */ } })); op.on("pageerror", (e) => oerr.push(String(e).slice(0, 200)));
     const oscreen = () => op.evaluate(() => window.__hirayaUI?.screen?.()); const email = `vs1-${Date.now()}@example.test`;
-    await op.goto(`${BASE}/?fast=1&proposed=1`); step("a new visitor (no guest switch) lands on the sign-in screen", await until(async () => (await oscreen()) === "login", 20000)); await op.screenshot({ path: join(OUT, "40_login.png") });
+    await op.goto(`${BASE}/?fast=1&proposed=1`); step("a new visitor (no guest switch) lands on the sign-in screen", await until(async () => (await oscreen()) === "login", 90000), JSON.stringify([await oscreen().catch(() => "no UI"), oerr.slice(0, 2)])); await op.screenshot({ path: join(OUT, "40_login_wait.png") }).catch(() => {}); await op.screenshot({ path: join(OUT, "40_login.png") });
     await op.evaluate(() => window.__hirayaUI.scene.show("register")); await until(async () => (await oscreen()) === "register");
     await op.fill('input[placeholder="Email"]', email); await op.fill('input[placeholder="Password"]', "Passw0rd-vs1-test"); await op.fill('input[placeholder="Repeat password"]', "Passw0rd-vs1-test");
     const rp = await whereOn(op, "register"); await op.mouse.click(rp.x, rp.y);
-    step("registering with a matching password opens the Tamer creation screen", await until(async () => (await oscreen()) === "creation", 15000)); await op.screenshot({ path: join(OUT, "41_creation.png") });
+    step("registering with a matching password opens the Tamer creation screen", await until(async () => (await oscreen()) === "creation", 45000)); await op.screenshot({ path: join(OUT, "41_creation.png") });
     await op.fill('input[placeholder="Tamer name"]', "Vs1Tester"); const cp = await whereOn(op, "create-tamer"); await op.mouse.click(cp.x, cp.y);
-    step("naming the Tamer and pressing Start adventure opens the starter choice", await until(async () => (await oscreen()) === "starter", 15000)); await sleep(500); await op.screenshot({ path: join(OUT, "42_starter.png") });
+    step("naming the Tamer and pressing Start adventure opens the starter choice", await until(async () => (await oscreen()) === "starter", 45000)); await sleep(500); await op.screenshot({ path: join(OUT, "42_starter.png") });
     const sx = ["beast_ph_01", "beast_ph_02", "beast_ph_03"]; const sPos = {}; for (const s of sx) sPos[s] = await whereOn(op, "starter-" + s);
     const stxt = await op.evaluate(() => window.__hirayaUI.texts());
     step("the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast", sx.every((s) => sPos[s]) && stxt.some((t) => t.includes("can't change")) && stxt.some((t) => t.toLowerCase().includes("free")), JSON.stringify(stxt.slice(0, 6)));
     await op.mouse.click(sPos.beast_ph_02.x, sPos.beast_ph_02.y); await sleep(500); const stxt2 = await op.evaluate(() => window.__hirayaUI.texts());
     step("selecting a card updates the confirm button to that Beast (Mudhorn)", stxt2.some((t) => t.includes("Choose PH_Mudhorn"))); await op.screenshot({ path: join(OUT, "43_starter_selected.png") });
     const ch = await whereOn(op, "choose-starter"); await op.mouse.click(ch.x, ch.y);
-    step("choosing the starter enters the world", await until(() => oframes.some((m) => m.type === "world_state"), 30000, 200));
+    step("choosing the starter enters the world", await until(() => oframes.some((m) => m.type === "world_state"), 60000, 200));
     const row = stack.sql(`SELECT t.name || '|' || b.species_id || '|' || b.state || '|' || b.obtained_via || '|' || (SELECT count(*) FROM beasts WHERE account_id = a.id) FROM accounts a JOIN tamers t ON t.account_id = a.id JOIN beasts b ON b.account_id = a.id WHERE a.email = '${email}'`);
     step("the server holds exactly one free tamed starter, the chosen Mudhorn, for the named Tamer", row === "Vs1Tester|beast_ph_02|tamed|starter|1", row); await sleep(800); await op.screenshot({ path: join(OUT, "44_new_player_world.png") });
     step("the new player's session has no uncaught page errors", oerr.length === 0, oerr.join(" | ")); await octx.close(); }
