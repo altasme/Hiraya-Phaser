@@ -4,6 +4,8 @@ Repository https://github.com/altasme/Hiraya-Phaser · branch `des/integration-o
 Tester: ______  Date: ______  Commit: ______  Machine/browser/screen: ______  Time spent: ______
 Mark each line PASS / FAIL / UNCLEAR; write what you saw for every FAIL or UNCLEAR (what you pressed, what happened, what you expected). Screenshots help. Do not skip lines: "I could not do this" is a FAIL.
 
+**Two configurations.** (1) *Staging* (`npm run staging`, ENG: production client, guest and demo taming OFF, normal sign-up): this is what external testers get; run the whole list on it. (2) *Local test build* (`npm run playtest`, labelled VS-1 TEST BUILD, demo taming ON): only for DES/ENG. In staging there is NO demo tame: item 11 then reads "the Tame button says payments are not switched on (or starts the sandbox purchase if the Director enabled it); the captured Beast stays captured, not tamed", and items 12-13 about a tamed Beast cannot be fully played; write that down, do not mark it PASS. Starter Beasts are always tamed.
+
 ## A. Start and first minutes (no help from the developer)
 1. Open the page. It shows the sign-in screen and a corner tag "VS-1 TEST BUILD". [ ]
 2. Create an account (email + password), name your Tamer, pick a starter. You understood that the choice is final and the first Beast is free. [ ]
@@ -17,7 +19,7 @@ Mark each line PASS / FAIL / UNCLEAR; write what you saw for every FAIL or UNCLE
 8. Play a whole fight with cards, Basic attack, Defend. Win. The result screen says what you got. [ ]
 9. Lose a fight on purpose (e.g. challenge the Cave Prospector early). The defeat screen is clear; nothing is lost but time. [ ]
 10. Capture: weaken a wild Beast, throw an Essence Capsule. Captured Beast appears in Collection as untamed with a price. [ ]
-11. Test-build taming: "Demo tame (test build)" tames it. (The real "Tame" button must say payments are not switched on.) [ ]
+11. Test-build taming (local test build only; in staging see the note above): "Demo tame (test build)" tames it. (The real "Tame" button must say payments are not switched on.) [ ]
 12. Collection: open a Beast, see level/HP/cards; equip and unequip a card; add a tamed Beast to the party; Formation: move Beasts between Back/Mid/Front and Reserve; Save. [ ]
 13. Your starter Beast cannot be harvested (button disabled, note shown). A bought/captured-and-tamed Beast can, behind a hold-to-confirm screen. [ ]
 
