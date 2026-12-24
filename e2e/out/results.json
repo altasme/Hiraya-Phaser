@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T03:24:39.390Z",
+ "at": "2026-12-24T03:53:16.363Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -74,7 +74,7 @@
   {
    "name": "scenery covering the Tamer fades (never opaque over the Tamer), checked at 8 forest tiles",
    "ok": true,
-   "detail": "5 tiles had scenery in front; most opaque covering alpha 0.30"
+   "detail": "5 tiles had scenery in front; most opaque covering alpha 0.32"
   },
   {
    "name": "walking in the forest triggers a server-rolled encounter (encounter_start, source habitat)",
@@ -179,7 +179,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/8ac9352d-bd73-4cae-96eb-5eefd38fa209/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -232,7 +232,7 @@
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/e475f944-eba9-40be-b597-4b39d18f9cb7/demo-tame",
+  "200 POST /beasts/8ac9352d-bd73-4cae-96eb-5eefd38fa209/demo-tame",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",
