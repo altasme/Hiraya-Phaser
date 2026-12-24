@@ -11,7 +11,7 @@ export const BACKEND = join(root, ".backend");
 export interface Stack { api: string; ws: string; dbUrl: string; stop(): Promise<void> }
 export interface StackOptions { demoTaming?: boolean; apiPort?: number; logDir?: string; env?: "demo" | "test"; /** TEST ONLY: the sandbox payment provider (fake, local). Never set outside throwaway test databases. */ sandboxPayments?: boolean }
 
-async function waitHealthy(url: string, ms = 30000): Promise<void> {
+async function waitHealthy(url: string, ms = 60000): Promise<void> {
   const end = Date.now() + ms;
   while (Date.now() < end) { try { if ((await fetch(url)).ok) return; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)); }
   throw new Error(`not healthy: ${url}`);
