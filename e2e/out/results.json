@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T09:50:54.477Z",
+ "at": "2026-12-24T10:08:10.849Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -177,6 +177,11 @@
    "detail": ""
   },
   {
+   "name": "the cave gate refuses the Tamer before the Warden is beaten (still at 48,25) and the status line says why",
+   "ok": true,
+   "detail": "[{\"x\":48,\"y\":25,\"facing\":\"up\"},\"This way is closed for now.\"]"
+  },
+  {
    "name": "next to the Gate Warden the world offers the Talk button",
    "ok": true,
    "detail": ""
@@ -207,6 +212,21 @@
    "detail": ""
   },
   {
+   "name": "objective strip moves on after the Warden: it now says the gate is open",
+   "ok": true,
+   "detail": "The gate is open. Explore the cave and find Glimmer Hollow."
+  },
+  {
+   "name": "the defeated Warden no longer offers a Talk prompt (shows defeated, disabled)",
+   "ok": true,
+   "detail": "[\"PH_Gate Warden: defeated\"]"
+  },
+  {
+   "name": "with the gate open the Tamer walks through it into the cave (y reaches 22 or less)",
+   "ok": true,
+   "detail": "{\"x\":48,\"y\":20,\"facing\":\"up\"}"
+  },
+  {
    "name": "a capsule capture happened (server outcome captured) and the Beast is stored untamed",
    "ok": true,
    "detail": ""
@@ -219,7 +239,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/0819b170-5406-4209-bcb1-898595ebf8f2/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/7126c1e3-1428-43ef-b4ce-b2f2c3acaebb/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -247,6 +267,181 @@
    "detail": ""
   },
   {
+   "name": "hab_river_lake: the real region has an open habitat tile to stand on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hab_river_lake: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_05 L3)",
+   "ok": true,
+   "detail": "[\"hab_river_lake\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_05\",\"level\":3}]"
+  },
+  {
+   "name": "hab_river_lake: the fight ends with a server result on screen (victory)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hab_cave: the real region has an open habitat tile to stand on",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L10)",
+   "ok": true,
+   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":10}]"
+  },
+  {
+   "name": "hab_cave: the fight ends with a server result on screen (victory)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Eel Pool: next to it the world offers Investigate",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Eel Pool: the server opens the approved wild fight (beast_ph_05 L7)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Eel Pool: the fight is won (victory)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Eel Pool: the server now marks it used (done)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Glimmer Hollow: next to it the world offers Investigate",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Glimmer Hollow: the server opens the approved wild fight (beast_ph_07 L9)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Glimmer Hollow: the fight is won (victory)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Glimmer Hollow: the server now marks it used (done)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "objective strip follows the progression: after Warden, Eel Pool and Glimmer Hollow it reads the end-of-region line",
+   "ok": true,
+   "detail": "You found Glimmer Hollow. That is the end of this region for now."
+  },
+  {
+   "name": "Tamer Center: Use Potion heals the damaged Beast on the server (30 percent of max HP) and the screen refreshes",
+   "ok": true,
+   "detail": "hp 5 -> 30 of 84"
+  },
+  {
+   "name": "Tamer Center: buying a potion without enough BC is refused with a plain message",
+   "ok": true,
+   "detail": "Not enough BC."
+  },
+  {
+   "name": "defeat: the Tamer battle ends in defeat on the server and the result screen says so (defeat)",
+   "ok": true,
+   "detail": "[\"Defeat\",\"\",\"PH_Cave Prospector wins this time. Train and try again.\",\"Fainted Beasts recover at the Tamer Center. It is free.\"]"
+  },
+  {
+   "name": "defeat costs nothing but time: no Beast lost, the whole party of three is fainted (HP 0; the reserve Beast is not in the fight)",
+   "ok": true,
+   "detail": "[0,0,0,1]"
+  },
+  {
+   "name": "Tamer Center lists the fainted Beasts as Fainted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Tamer Center: Recover all starts a server recovery for every fainted Beast (idempotent timer, free)",
+   "ok": true,
+   "detail": "[[\"recovering\",119],[\"recovering\",119],[\"recovering\",119],[\"recovering\",29]]"
+  },
+  {
+   "name": "taming purchase with payments OFF: the player is told payments are not switched on, nothing is charged",
+   "ok": true,
+   "detail": "Payments are not switched on yet."
+  },
+  {
+   "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
+   "ok": true,
+   "detail": "Purchase started. Complete the payment to finish taming. / 6ba47ebf-b0c7-47c2-8cba-fbadfe26190b|pending"
+  },
+  {
+   "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
+   "ok": true,
+   "detail": "{\"ok\":true,\"status\":200,\"data\":{\"outcome\":\"applied\"},\"code\":\"\",\"message\":\"\",\"field\":\"\"}"
+  },
+  {
+   "name": "a purchased (tamed) Beast offers Harvest, enabled",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Harvest opens the permanent-action confirmation with the warning and the hold button",
+   "ok": true,
+   "detail": "[\"Harvest PH_Sailback?\",\"\",\"⚠ Harvesting is PERMANENT.\",\"⚠ PH_Sailback (Lv 10) cannot be recovered, traded back or re-tamed.\\nYou receive 1 BE (about ₱300.00, reference only).\"]"
+  },
+  {
+   "name": "holding the button harvests the Beast on the server (state harvested/removed) and credits Beast Energy",
+   "ok": true,
+   "detail": "[null,\"\",\"1\"]"
+  },
+  {
+   "name": "a new visitor (no guest switch) lands on the sign-in screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "registering with a matching password opens the Tamer creation screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "naming the Tamer and pressing Start adventure opens the starter choice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
+   "ok": true,
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"PH_Sprigdeer\",\"Flora\",\"Quick and light on its feet.\\nHP 44 · AP 6\"]"
+  },
+  {
+   "name": "selecting a card updates the confirm button to that Beast (Mudhorn)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "choosing the starter enters the world",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "the server holds exactly one free tamed starter, the chosen Mudhorn, for the named Tamer",
+   "ok": true,
+   "detail": "Vs1Tester|beast_ph_02|tamed|starter|1"
+  },
+  {
+   "name": "the new player's session has no uncaught page errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "on a phone-size touch screen the on-screen D-pad is shown and a tap sends a server-confirmed step",
    "ok": true,
    "detail": ""
@@ -258,6 +453,7 @@
   "201 POST /starters/claim",
   "200 GET /me",
   "200 GET /beasts",
+  "200 GET /beasts",
   "200 GET /wallet",
   "200 GET /recovery",
   "200 GET /beasts",
@@ -266,7 +462,6 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
@@ -274,18 +469,65 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /formation",
-  "200 GET /beasts",
-  "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /formation",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 POST /beasts/0819b170-5406-4209-bcb1-898595ebf8f2/demo-tame",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 POST /beasts/7126c1e3-1428-43ef-b4ce-b2f2c3acaebb/demo-tame",
+  "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
   "200 GET /me",
-  "200 GET /beasts"
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /recovery",
+  "200 POST /beasts/8fc0c52f-6a87-4b88-abe7-4319bd0b6dd9/use-item",
+  "200 GET /recovery",
+  "402 POST /items/healing-potion/buy",
+  "200 GET /recovery",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /formation",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /recovery",
+  "200 POST /recovery/start",
+  "200 GET /recovery"
  ],
  "framesSeen": [
   "auth_ok",

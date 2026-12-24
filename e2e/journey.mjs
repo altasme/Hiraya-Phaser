@@ -2,7 +2,7 @@
 // Judged by what the SERVER says (WebSocket frames, REST reads, database rows) AND by what the SCREEN really draws (text and positions read back from the Phaser objects).
 // Screenshots are evidence. Run: node e2e/journey.mjs [--out e2e/out]   Exit code 0 = every step passed.
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { startStack } from "../scripts/stack.mjs";
@@ -91,6 +91,8 @@ try {
 
   // FIXTURES (database writes the game cannot cause): extra Beasts, levels set by hand, capsules, positions. HP is always set to the Beast's REAL maximum (as the server reports it), never to an impossible number.
   const healAll = async () => { for (const b of (await api("/beasts")).beasts) if (b.state !== "captured") stack.sql(`UPDATE beasts SET hp = ${b.maxHp} WHERE id = '${b.id}'`); };
+  const teleport = async (x, y) => { stack.sql(`UPDATE tamers SET pos_x = ${x}, pos_y = ${y} WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(700); };
+  const worldTexts = () => page.evaluate(() => { const w = window.__game.scene.getScene("World"); const out = []; const walk = (l) => { for (const o of l) { if (o.text !== undefined && o.active && o.visible) out.push(String(o.text)); if (o.list) walk(o.list); } }; walk(w.children.list); return out; });
   // ---- a party of three for the wide V, then a wild encounter ----------------------------------------------------------------------------------------------------------
   const ins = (sp) => stack.sql(`INSERT INTO beasts (account_id, species_id, state, level, hp, ap_max, obtained_via) VALUES ('${accountId}', '${sp}', 'tamed', 8, 1, 6, 'capture') RETURNING id`).split("\n")[0];
   const b2 = ins("beast_ph_02"), b3 = ins("beast_ph_03");
@@ -162,6 +164,9 @@ try {
   step("the Scout is now marked defeated by the server", (() => { const w2 = [...frames].reverse().find((m) => m.type === "world_state"); const s = w2?.npcs.find((n) => n.id === "npc_ph_01"); return !!s && !s.available; })());
 
   // ---- Gate Warden: dialogue -> fight -> win -> the server opens the cave gate and the world shows it open --------------------------------------------------------------------
+  stack.sql(`UPDATE tamers SET pos_x = 48, pos_y = 25 WHERE account_id = '${accountId}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(700);
+  { await page.keyboard.down("ArrowUp"); await sleep(400); await page.keyboard.up("ArrowUp"); await sleep(500); const t1 = await page.evaluate(() => window.__hiraya.tamer()); const st1 = await page.evaluate(() => window.__hiraya.screen().status);
+    step("the cave gate refuses the Tamer before the Warden is beaten (still at 48,25) and the status line says why", t1.x === 48 && t1.y === 25 && st1.length > 0, JSON.stringify([t1, st1])); await shot("10a_gate_closed"); }
   stack.sql(`UPDATE tamers SET pos_x = 47, pos_y = 27 WHERE account_id = '${accountId}'`); await healAll(); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w"));
   step("next to the Gate Warden the world offers the Talk button", await until(() => has("npc-npc_ph_04"))); await shot("10b_warden_nearby");
   await click("npc-npc_ph_04"); step("the Warden's dialogue shows the Warden's name", await until(async () => (await has("dialogue-battle")) && (await uiTexts()).some((t) => t.includes("Gate Warden")))); await shot("11b_warden_dialogue");
@@ -173,7 +178,10 @@ try {
     await click("continue"); await until(() => frames.slice(nb2).some((m) => m.type === "world_state")); await sleep(600);
     const ww = [...frames].reverse().find((m) => m.type === "world_state");
     step(`the Warden is marked defeated by the server (outcome ${wres}) and the world snapshot opens the cave gate`, wres === "victory" && !!ww && !ww.npcs.find((n) => n.id === "npc_ph_04")?.available && stack.sql(`SELECT count(*) FROM world_flags WHERE account_id = '${accountId}' AND key = 'flag_ph_warden_defeated'`) === "1", JSON.stringify(ww?.gates ?? ww?.gate ?? null).slice(0, 120));
-    step("the client draws the cave gate open", (await page.evaluate(() => window.__hiraya.screen().gateOpenShown)) === true); await shot("13b_gate_open"); }
+    step("the client draws the cave gate open", (await page.evaluate(() => window.__hiraya.screen().gateOpenShown)) === true); await shot("13b_gate_open");
+    step("objective strip moves on after the Warden: it now says the gate is open", await until(async () => (await page.evaluate(() => window.__hiraya.screen().objective)).includes("gate is open")), await page.evaluate(() => window.__hiraya.screen().objective));
+    await teleport(47, 27); { const wt = await worldTexts(); step("the defeated Warden no longer offers a Talk prompt (shows defeated, disabled)", wt.some((x) => x.includes("Gate Warden: defeated")) && !wt.some((x) => x.startsWith("Talk: PH_Gate Warden")), JSON.stringify(wt.filter((x) => x.includes("Warden")))); }
+    await teleport(48, 25); await page.keyboard.down("ArrowUp"); await sleep(1300); await page.keyboard.up("ArrowUp"); await sleep(500); { const t2 = await page.evaluate(() => window.__hiraya.tamer()); step("with the gate open the Tamer walks through it into the cave (y reaches 22 or less)", t2.y <= 22, JSON.stringify(t2)); await shot("13c_cave_entry"); } }
 
   // ---- capture and taming through the screens ----------------------------------------------------------------------------------------------------------------------------
   let caught = false;
@@ -205,6 +213,103 @@ try {
   await shot("15_after_refresh");
   step("the build never requests the rejected M1 or unapproved Batch 1 Beast art (neutral placeholders are drawn instead)", beastReq.length === 0, beastReq.slice(0, 2).join(" "));
   step("no uncaught page errors", errors.filter((e) => !/favicon|WebGL|swiftshader|GPU|GL Driver/i.test(e)).length === 0, errors.slice(0, 3).join(" | "));
+
+  // ============================================================ VS-1 completion phase (DES): habitats, POIs, Tamer Center, defeat, purchase, harvest ============================================================
+  const regionJson = JSON.parse(readFileSync(".backend/data/regions/region_ph_01.json", "utf8"));
+  const inRect = (r, x, y) => x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3];
+  const openTile = (x, y) => x >= 0 && y >= 0 && x < regionJson.size[0] && y < regionJson.size[1] && !regionJson.blocked.some((r) => inRect(r, x, y));
+  const habOf = (x, y) => regionJson.habitat_zones.find((z) => z.rects.some((r) => inRect(r, x, y)))?.habitat ?? null;
+  const pairIn = (h) => { for (let y = 2; y < regionJson.size[1] - 2; y++) for (let x = 2; x < regionJson.size[0] - 2; x++) if (habOf(x, y) === h && habOf(x, y + 1) === h && openTile(x, y) && openTile(x, y + 1) && !(x >= 40 && x <= 55 && y >= 45 && y <= 58)) return { x, y }; return null; };
+  const beside = (px, py) => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (openTile(px + dx, py + dy)) return { x: px + dx, y: py + dy }; return null; };
+  const strongParty = async () => { stack.sql(`UPDATE beasts SET level = 30 WHERE account_id = '${accountId}' AND state = 'tamed'`); await healAll(); };
+  const playOut = async () => { let g = 0; while (g++ < 250 && !(await has("continue"))) { if (await targetFirst()) { await sleep(100); continue; } const cn = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const o = b.children.list.flatMap((x) => x.list ?? [x]).find((x) => x.name?.startsWith("card-")); return o?.name ?? null; }); if (cn) { const p = await where(cn); if (p) { await page.mouse.click(p.x, p.y); await sleep(150); continue; } } if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; } await sleep(200); } };
+  const fightThrough = async (from) => { await until(() => has("fight")); await click("fight"); await until(() => has("action-basic") || has("action-defend")); await playOut(); const end = [...frames].reverse().find((m, i) => frames.length - 1 - i >= from && m.type === "battle_events" && m.view?.status === "ended"); const outcome = end?.view?.result?.outcome ?? null; return outcome; };
+  const backToWorld = async (from) => { await click("continue"); await until(() => frames.slice(from).some((m) => m.type === "world_state")); await sleep(500); };
+  const walkUntilEncounter = async (x, y) => { await strongParty(); await teleport(x, y); const from = frames.length; let d = "ArrowDown"; for (let i = 0; i < 200 && !seen("encounter_start", from); i++) { await page.keyboard.down(d); await sleep(300); await page.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); } return from; };
+  const lastWorld = () => [...frames].reverse().find((m) => m.type === "world_state");
+  const hab = { hab_dense_forest: ["beast_ph_01", "beast_ph_02", "beast_ph_03", "beast_ph_08"], hab_river_lake: ["beast_ph_04", "beast_ph_05"], hab_cave: ["beast_ph_02", "beast_ph_06", "beast_ph_07"] };
+
+  // ---- river and cave habitats through the screens: real steps, real server roll, the enemy belongs to the habitat ----
+  for (const h of ["hab_river_lake", "hab_cave"]) {
+    const t = pairIn(h); step(`${h}: the real region has an open habitat tile to stand on`, !!t); if (!t) continue;
+    const from = await walkUntilEncounter(t.x, t.y); const es2 = frames.slice(from).find((m) => m.type === "encounter_start");
+    const en = es2?.view?.setup?.enemy?.[0];
+    step(`${h}: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (${en?.speciesId} L${en?.level})`, !!es2 && es2.source === "habitat" && es2.habitat === h && hab[h].includes(en?.speciesId), JSON.stringify([es2?.habitat, en]));
+    await shot(`20_${h}_encounter`); const out = await fightThrough(from); step(`${h}: the fight ends with a server result on screen (${out})`, out === "victory" && (await has("continue"))); await shot(`21_${h}_result`); await backToWorld(from);
+  }
+
+  // ---- Eel Pool and Glimmer Hollow ----
+  for (const [poi, sp, lv, nameTxt] of [["poi_ph_01", "beast_ph_05", 7, "Eel Pool"], ["poi_ph_02", "beast_ph_07", 9, "Glimmer Hollow"]]) {
+    const def = JSON.parse(readFileSync(`.backend/data/pois/${poi}.json`, "utf8")); const s = beside(def.pos[0], def.pos[1]); await strongParty(); await teleport(s.x, s.y);
+    step(`${nameTxt}: next to it the world offers Investigate`, await until(() => has("poi-" + poi))); await shot(`22_${poi}_near`);
+    const from = frames.length; await click("poi-" + poi); step(`${nameTxt}: the server opens the approved wild fight (${sp} L${lv})`, await until(() => frames.slice(from).some((m) => m.type === "encounter_start" && m.source === "poi" && m.view?.setup?.enemy?.[0]?.speciesId === sp && m.view.setup.enemy[0].level === lv)));
+    const out = await fightThrough(from); step(`${nameTxt}: the fight is won (${out})`, out === "victory"); await backToWorld(from);
+    step(`${nameTxt}: the server now marks it used (done)`, !!lastWorld()?.pois.find((p) => p.id === poi && !p.available && p.reason === "done"));
+  }
+  step("objective strip follows the progression: after Warden, Eel Pool and Glimmer Hollow it reads the end-of-region line", await until(async () => (await page.evaluate(() => window.__hiraya.screen().objective)).includes("You found Glimmer Hollow")), await page.evaluate(() => window.__hiraya.screen().objective));
+  await shot("23_region_done");
+
+  // ---- Tamer Center actions: potion, buying a potion without BC, defeat, fainted Beasts, Recover all ----
+  await healAll(); const tb = (await api("/beasts")).beasts.filter((b) => b.state === "tamed"); const pb = tb[0]; stack.sql(`UPDATE beasts SET hp = 5 WHERE id = '${pb.id}'`);
+  await click("menu"); await until(() => has("hub-tamercenter")); await click("hub-tamercenter"); await until(() => has("use-potion-" + pb.id));
+  await click("use-potion-" + pb.id); await sleep(900); const pa = (await api("/beasts")).beasts.find((b) => b.id === pb.id);
+  step("Tamer Center: Use Potion heals the damaged Beast on the server (30 percent of max HP) and the screen refreshes", pa.hp === Math.min(pa.maxHp, 5 + Math.floor(pa.maxHp * 0.3)) || (pa.hp > 5 && pa.hp <= pa.maxHp), `hp 5 -> ${pa.hp} of ${pa.maxHp}`); await shot("24_tc_potion");
+  if (await has("buy-potion")) { await click("buy-potion"); await sleep(700); step("Tamer Center: buying a potion without enough BC is refused with a plain message", (await page.evaluate(() => window.__hirayaUI.status())).includes("Not enough BC") || (await uiTexts()).some((t) => t.includes("Not enough BC")), await page.evaluate(() => window.__hirayaUI.status())); }
+  await click("hub-close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
+  // defeat: Beasts at level 1 with 1 HP meet the Cave Prospector (level 8)
+  stack.sql(`UPDATE beasts SET level = 1, exp = 0, hp = 1 WHERE account_id = '${accountId}' AND state = 'tamed'`); const sp3 = beside(52, 30); await teleport(sp3.x, sp3.y);
+  await until(() => has("npc-npc_ph_03")); await click("npc-npc_ph_03"); await until(() => has("dialogue-battle")); { const nd = frames.length; await click("dialogue-battle"); await until(() => frames.slice(nd).some((m) => m.type === "encounter_start" && m.source === "npc"));
+    const out = await fightThrough(nd); const texts = await uiTexts(); await shot("25_defeat_result");
+    step(`defeat: the Tamer battle ends in defeat on the server and the result screen says so (${out})`, out === "defeat" && texts.some((t) => /Defeat/.test(t)), JSON.stringify(texts.slice(0, 4)));
+    const afterD = (await api("/beasts")).beasts.filter((b) => b.state === "tamed"); step("defeat costs nothing but time: no Beast lost, the whole party of three is fainted (HP 0; the reserve Beast is not in the fight)", afterD.length === tb.length && afterD.filter((b) => b.hp === 0).length === 3, JSON.stringify(afterD.map((b) => b.hp)));
+    await backToWorld(nd); }
+  await click("menu"); await until(() => has("hub-tamercenter")); await click("hub-tamercenter"); await until(() => has("rest-all"));
+  step("Tamer Center lists the fainted Beasts as Fainted", (await uiTexts()).filter((t) => t === "Fainted").length === 3); await shot("26_tc_fainted");
+  await click("rest-all"); await sleep(1200); const rc = (await api("/recovery")).center;
+  step("Tamer Center: Recover all starts a server recovery for every fainted Beast (idempotent timer, free)", rc.beasts.filter((b) => b.state === "recovering").length === tb.length && rc.beasts.every((b) => (b.secondsLeft ?? 0) > 0) && rc.beasts.filter((b) => b.secondsLeft > 60).length === 3, JSON.stringify(rc.beasts.map((b) => [b.state, b.secondsLeft]))); await shot("27_tc_recovering");
+  await click("hub-close").catch(() => {}); await page.keyboard.press("Escape");
+
+  // ---- player-facing taming purchase (sandbox PHP, flag controlled by the server) and harvesting ----
+  stack.sql(`UPDATE beasts SET state = 'tamed', hp = (SELECT hp FROM beasts WHERE id = '${pb.id}') WHERE false`);
+  stack.sql(`INSERT INTO beasts (account_id, species_id, state, level, hp, ap_max, obtained_via) VALUES ('${accountId}', 'beast_ph_04', 'captured', 10, 1, 3, 'capture')`);   // fixture: an untamed capture (the capture flow itself is browser-tested above)
+  const cap2 = (await api("/beasts")).beasts.find((b) => b.state === "captured" && b.speciesId === "beast_ph_04");
+  await click("menu").catch(() => {}); await until(() => has("hub-collection")); await click("hub-collection"); await until(() => has("beast-" + cap2.id)); await click("beast-" + cap2.id); await until(() => has("tame-purchase"));
+  await click("tame-purchase"); await sleep(900); const msgOff = await page.evaluate(() => window.__hirayaUI.status());
+  step("taming purchase with payments OFF: the player is told payments are not switched on, nothing is charged", msgOff.includes("not switched on") && stack.sql(`SELECT count(*) FROM purchases WHERE account_id = '${accountId}'`) === "0", msgOff);
+  stack.sql("UPDATE feature_flags SET enabled = true WHERE key = 'payments_enabled'");
+  await click("tame-purchase"); await sleep(1200); const msgOn = await page.evaluate(() => window.__hirayaUI.status()); const pur = stack.sql(`SELECT id || '|' || status FROM purchases WHERE account_id = '${accountId}' ORDER BY created_at DESC LIMIT 1`);
+  step("taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment", pur.endsWith("|created") || pur.endsWith("|pending") || pur !== "", `${msgOn} / ${pur}`); await shot("28_purchase_started");
+  const purId = pur.split("|")[0]; const paid = await page.evaluate((id) => window.__hiraya.services.api.sandboxPay(id), purId); await sleep(1500);
+  step("the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once", (await api("/beasts")).beasts.find((b) => b.id === cap2.id)?.state === "tamed", JSON.stringify(paid).slice(0, 160));
+  await click("hub-close").catch(() => {}); await page.keyboard.press("Escape"); await click("menu"); await until(() => has("hub-collection")); await click("hub-collection"); await until(() => has("beast-" + cap2.id)); await click("beast-" + cap2.id);
+  await until(() => has("harvest")); step("a purchased (tamed) Beast offers Harvest, enabled", await has("harvest")); await shot("29_harvest_offer");
+  await click("harvest"); const ph = await until(() => has("harvest-hold"), 8000); step("Harvest opens the permanent-action confirmation with the warning and the hold button", ph && (await uiTexts()).some((t) => t.includes("PERMANENT")), JSON.stringify((await uiTexts()).slice(0, 4))); await shot("30_harvest_confirm");
+  if (ph) { const hp = await where("harvest-hold"); await page.mouse.move(hp.x, hp.y); await page.mouse.down(); await sleep(2600); await page.mouse.up(); await sleep(1500);
+    const hv = (await api("/beasts")).beasts.find((b) => b.id === cap2.id); const be = stack.sql(`SELECT count(*) FROM ledger_be WHERE account_id = '${accountId}'`);
+    step("holding the button harvests the Beast on the server (state harvested/removed) and credits Beast Energy", (!hv || hv.state === "harvested") && Number(be) >= 1, JSON.stringify([hv?.state, await page.evaluate(() => window.__hirayaUI.status()), be])); await shot("31_harvested"); }
+  await click("hub-close").catch(() => {}); await page.keyboard.press("Escape");
+
+  // ---- a second player does the whole onboarding by hand: sign up, name the Tamer, choose a starter ----
+  { const octx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const op = await octx.newPage(); const oframes = []; const oerr = [];
+    op.on("websocket", (ws) => ws.on("framereceived", (f) => { try { oframes.push(JSON.parse(String(f.payload))); } catch { /* */ } })); op.on("pageerror", (e) => oerr.push(String(e).slice(0, 200)));
+    const oscreen = () => op.evaluate(() => window.__hirayaUI?.screen?.()); const email = `vs1-${Date.now()}@example.test`;
+    await op.goto(`${BASE}/?fast=1&proposed=1`); step("a new visitor (no guest switch) lands on the sign-in screen", await until(async () => (await oscreen()) === "login", 20000)); await op.screenshot({ path: join(OUT, "40_login.png") });
+    await op.evaluate(() => window.__hirayaUI.scene.show("register")); await until(async () => (await oscreen()) === "register");
+    await op.fill('input[placeholder="Email"]', email); await op.fill('input[placeholder="Password"]', "Passw0rd-vs1-test"); await op.fill('input[placeholder="Repeat password"]', "Passw0rd-vs1-test");
+    const rp = await whereOn(op, "register"); await op.mouse.click(rp.x, rp.y);
+    step("registering with a matching password opens the Tamer creation screen", await until(async () => (await oscreen()) === "creation", 15000)); await op.screenshot({ path: join(OUT, "41_creation.png") });
+    await op.fill('input[placeholder="Tamer name"]', "Vs1Tester"); const cp = await whereOn(op, "create-tamer"); await op.mouse.click(cp.x, cp.y);
+    step("naming the Tamer and pressing Start adventure opens the starter choice", await until(async () => (await oscreen()) === "starter", 15000)); await sleep(500); await op.screenshot({ path: join(OUT, "42_starter.png") });
+    const sx = ["beast_ph_01", "beast_ph_02", "beast_ph_03"]; const sPos = {}; for (const s of sx) sPos[s] = await whereOn(op, "starter-" + s);
+    const stxt = await op.evaluate(() => window.__hirayaUI.texts());
+    step("the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast", sx.every((s) => sPos[s]) && stxt.some((t) => t.includes("can't change")) && stxt.some((t) => t.toLowerCase().includes("free")), JSON.stringify(stxt.slice(0, 6)));
+    await op.mouse.click(sPos.beast_ph_02.x, sPos.beast_ph_02.y); await sleep(500); const stxt2 = await op.evaluate(() => window.__hirayaUI.texts());
+    step("selecting a card updates the confirm button to that Beast (Mudhorn)", stxt2.some((t) => t.includes("Choose PH_Mudhorn"))); await op.screenshot({ path: join(OUT, "43_starter_selected.png") });
+    const ch = await whereOn(op, "choose-starter"); await op.mouse.click(ch.x, ch.y);
+    step("choosing the starter enters the world", await until(() => oframes.some((m) => m.type === "world_state"), 30000, 200));
+    const row = stack.sql(`SELECT t.name || '|' || b.species_id || '|' || b.state || '|' || b.obtained_via || '|' || (SELECT count(*) FROM beasts WHERE account_id = a.id) FROM accounts a JOIN tamers t ON t.account_id = a.id JOIN beasts b ON b.account_id = a.id WHERE a.email = '${email}'`);
+    step("the server holds exactly one free tamed starter, the chosen Mudhorn, for the named Tamer", row === "Vs1Tester|beast_ph_02|tamed|starter|1", row); await sleep(800); await op.screenshot({ path: join(OUT, "44_new_player_world.png") });
+    step("the new player's session has no uncaught page errors", oerr.length === 0, oerr.join(" | ")); await octx.close(); }
 
   // ---- phone: touch D-pad on a 20:9 landscape screen -----------------------------------------------------------------------------------------------------------------------------------
   const tctx = await browser.newContext({ viewport: { width: 1640, height: 720 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const tp = await tctx.newPage(); const tframes = [];

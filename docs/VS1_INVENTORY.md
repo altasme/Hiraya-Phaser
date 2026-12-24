@@ -1,43 +1,46 @@
-# VS-1 content and feature inventory (DES, 2026-12-24)
+# VS-1 content and feature inventory (DES, 2026-12-24, updated after the browser journey grew to 89 steps)
 Repository https://github.com/altasme/hiraya-phaser, branch `des/integration-on-main` (candidate, NOT accepted, NOT merged). Rules and data come from the pinned server `98c8b8d` (Wildlands `main`), read from `.backend/data`. VS-1 scope = GDD v2 §2.2.
 Status words: **DONE-VERIFIED** (DES ran an automated check that covers it, level named) / **BUILT-UNVERIFIED** (code and server rule exist, no DES check through the Phaser client) / **INCOMPLETE** (missing or placeholder). Nothing here is VS-1 acceptance: human playtest and Redmi 14C are still required.
 Proof levels: S = real-server integration test (DES-run), B = browser journey in headless Chromium (DES-run), L = layout/placement e2e (DES-run), D = document only.
 
+## Result of the validation cycle (all run by DES in this container; headless Chromium against the real pinned server; NOT human, NOT Redmi 14C)
+`node e2e/journey.mjs`: **89/89 steps**. New in this cycle: new-player onboarding (sign up, Tamer name, starter choice), gate refusal and gate opening, Warden fight, walking through the gate into the cave, river and cave habitat encounters, Eel Pool, Glimmer Hollow, Tamer Center potion / buy-potion refusal / fainted list / Recover all, defeat, taming purchase (payments off, then on), sandbox payment confirmation, harvest by hold gesture.
+
 ## Content counts against GDD §2.2
 | Item | VS-1 target | In data | Status |
 |---|---|---|---|
-| Region | 1 | `region_ph_01` (96x70) | **INCOMPLETE as final**: walkable and server-checked (S, B: spawn 48,51, 4 NPCs, 2 POIs, collisions, gate) but the layout is an ENG PLACEHOLDER (KI-ENG-021); DES owns the real layout |
-| Habitats | 3 | `hab_dense_forest` (L2-7), `hab_river_lake` (L3-8), `hab_cave` (L5-12) | forest **DONE-VERIFIED** (S+B); river/lake and cave **DONE-VERIFIED at S only** (each yields a server-rolled encounter with its own species), never entered in the browser; cave is behind the Warden gate |
-| Beast species | 8 | 01 Sprigdeer (flora), 02 Mudhorn (terra), 03 Hoodfang (venom), 04 Sailback (aqua), 05 Sparkeel (volt), 06 Scalewall (mecha), 07 Glimmerbat (arcane, cave only), 08 Stinkbloom (flora) | data **DONE**; all 8 draw as neutral placeholders in battle and in every UI list (L, B); **no approved art** (INCOMPLETE, Director decision). Glimmerbat has never been fought through the client |
-| Ability cards | ~24 | 25 | data present; unlock by level and equip rules **S**; the live card dock shows the server's list (B). Per-card effects are server rules; DES did not re-test each card in the client: **BUILT-UNVERIFIED** |
-| Statuses | n/a | burn, empower, guard, poison, slow, stun | stun-lock behaviour observed in S (stalemate analysis); others BUILT-UNVERIFIED in the client |
-| NPC Tamers | 3-4 incl. 1 regional challenger | Trail Scout (28,51), River Angler (68,55), Cave Prospector (52,30), Gate Warden (47,26) | all four answer interact correctly (S); **Scout fight and Warden fight DONE-VERIFIED in the browser (B, 50/50 journey)**: the Warden win sets the server flag, the world snapshot shows the Warden done and the client draws the cave gate open; Angler and Prospector never fought through the client |
-| Discovery locations | 2 | Eel Pool (86,40), Glimmer Hollow (48,3) | Eel Pool wild fight **S**; Glimmer Hollow only "locked until Warden" refusal tested (S). First-visit BC bonus has **no amount, not implemented**. Positions are ENG PLACEHOLDERS |
-| Tamer Center | 1 | recovery (120 s rest), healing potion 30%/500 BC | server rules **S**; the screen shows server times, Beasts, inventory (B); healing from the UI not clicked in B |
+| Region | 1 | `region_ph_01` 96x70 | **DONE-VERIFIED** (S+B). The layout IS the DES tile design (`documentation/design/world/tilemap`, town v2: 96x70, 153-rectangle collision cover, Angler (68,55), POIs (86,40) and (48,3)). Only the data *comments* still say "ENG placeholder" (stale; fixing needs a Wildlands data commit, which needs approval). Browser walk: spawn, gate closed then open, cave entry, both POIs |
+| Habitats | 3 | forest, river/lake, cave | **DONE-VERIFIED (B)**: each yields a server-rolled habitat encounter whose enemy belongs to that habitat, fought to a server result through the screens |
+| Beast species | 8 | 01-08 | data DONE; every species draws as a neutral placeholder (L, B); seen as enemies in the browser: 01, 02, 03 (forest), 04 and 07 (river, cave), 05 (Eel Pool), 07 (Hollow). Not yet fought in the browser: 06, 08. **No approved art** (Director decision: acceptable for now) |
+| Ability cards | ~24 | 25 | unlock/equip rules S; the live card dock shows the server's list (B). Per-card effects are server rules; DES has not tested each card through the client: **BUILT-UNVERIFIED** |
+| NPC Tamers | 3-4 | Scout, Angler, Prospector, Warden | Scout, Warden (win), Prospector (defeat) fought in the browser; Angler only interaction at S |
+| Discovery locations | 2 | Eel Pool, Glimmer Hollow | both **DONE-VERIFIED (B)**: Investigate, approved fight (Sparkeel L7, Glimmerbat L9), marked done by the server. First-visit BC bonus deferred (Director: pending confirmation it is mandatory) |
+| Tamer Center | 1 | recovery, potion | **DONE-VERIFIED (B)**: times shown, Use Potion (hp 5 to 30 of 84), Buy Potion refused without BC ("Not enough BC."), fainted list, Recover all (server timers 119 s / 29 s) |
 
-## The nine VS-1 systems (GDD §2.2 order)
-| System | Status | Evidence / gap |
+## The nine VS-1 systems
+| System | Status | Evidence |
 |---|---|---|
-| 1 Tamer creation | server **S**; UI creation screen exists | the journey enters by the guest path (public endpoints), so the **creation and starter-choice screens are not browser-tested**: BUILT-UNVERIFIED |
-| 2 Overworld exploration | **DONE-VERIFIED** S+B | server-confirmed steps, refusals, persistence across reconnect and refresh, touch D-pad, canopy fade |
-| 3 Habitat encounters | forest **S+B**; other two **S** | guided first fight (species/level by starter) and the L2-3 early band **S** |
-| 4 Capture | **DONE-VERIFIED** S+B | server roll, stored untamed with a taming price |
-| 5 Taming (sandbox PHP) | demo switch **S+B (test builds only)**; paid sandbox flow **S** | the player-facing "Tame" purchase button path is **not clicked in a browser**; no live money; payments stay behind server flags: BUILT-UNVERIFIED in the client |
-| 6 Progression | **S**: EXP curve 20+6L², level cap, card unlocks, EXP split, level-up | B: EXP recipients gained progress |
-| 7 Tactical combat | **DONE-VERIFIED** S+B | screen equals server snapshot at every step; settlement equals stored state; reconnect mid-battle idempotent; 40-round draw rule (S, with the stun-lock caveat); defeat flow **S only** (no browser run of the defeat screen) |
-| 8 Harvesting | **S** (paid taming then harvest, replay changes nothing); starter cannot be harvested (B) | harvest of a tamed Beast not clicked in a browser |
-| 9 BC/BE ledgers | **S** (append-only, credited once) | wallet screen shows server values (B) |
+| 1 Tamer creation | **DONE-VERIFIED (B)** | by hand: sign-up, creation screen, Start adventure |
+| 2 Overworld | **DONE-VERIFIED (B+S)** | steps, refusals, reconnect, refresh, touch pad, gate |
+| 3 Habitat encounters | **DONE-VERIFIED (B)** all three habitats | |
+| 4 Capture | **DONE-VERIFIED (B)** | |
+| 5 Taming (sandbox PHP) | **DONE-VERIFIED (B)** | player-facing Tame with payments off (message, no charge) and on (purchase pending); the sandbox provider confirmation is called from the test (there is no pay screen yet: **INCOMPLETE** for real players, payments stay off by flag) |
+| 6 Progression | S, partly B | EXP/levels/cards rules S; no browser test of a level-up screen or card equip |
+| 7 Combat | **DONE-VERIFIED (B+S)** | victory, defeat, draw rule (S), reconnect |
+| 8 Harvest | **DONE-VERIFIED (B)** | warning screen, hold gesture, server removes the Beast, BE credited once |
+| 9 BC/BE ledgers | S, wallet screen B | |
 
-## Progression gates
-Cave gate closed until the Warden is defeated (S: refused before, open after). Scout/Angler/Prospector rematch after 24 h; Warden once. Capsule/potion kit from the server. All gate rules are server-side; the client only shows them.
+## Starter selection and progression gates
+Starter screen (3 starters, final choice, free) browser-verified for Mudhorn; Sprigdeer and Hoodfang paths are S only. Gates: cave gate closed until the Warden (B: refused, then open and walked through), Glimmer Hollow after the gate. Objective strip (PROPOSED text) now follows the server state (B).
 
-## Gaps that stop a handed-over playtest (ordered)
-1. No approved Beast art (every Beast is a grey placeholder).
-2. Region layout and POI positions are ENG placeholders (DES to author the real layout).
-3. Browser coverage missing for: Tamer creation and starter choice, river/lake and cave habitats, walking through the opened gate into the cave and Glimmer Hollow, Eel Pool, defeat screen, Tamer Center actions, Tame purchase, harvest. All of these work at server level.
-4. First-visit BC discovery bonus: no amount decided (Director/DES decision).
-5. Human desktop playtest and Redmi 14C validation (cannot be done in this container).
+## Fixed in this cycle
+- Objective strip said "Head to the forest" after the Warden: now derived from Beasts and server state (ISSUE-1 closed, B).
+- Defeated Warden still showed "Talk": now "PH_Gate Warden: defeated", disabled (ISSUE-2 closed, B).
 
-## Issues found while validating (reproduce with `node e2e/journey.mjs`, screenshots in `e2e/out/`)
-- **ISSUE-1 (UX, open):** after the Warden is beaten and the cave gate is open, the objective line still reads "Head to the forest north-west of town. Wild Beasts live there." (see `e2e/out/13b_gate_open.png`). The objective text does not follow progression. Owner DES.
-- **ISSUE-2 (UX, open):** the defeated Warden still shows the "Talk: PH_Gate Warden" prompt in the same screenshot. Owner DES; check what the server answers (`done`) and what the dialogue says.
+## Remaining gaps (ordered)
+1. Human desktop playtest and Redmi 14C validation (cannot be done here).
+2. No approved Beast art (placeholders accepted for now).
+3. No player-facing payment screen; the sandbox confirmation is test-driven.
+4. Not browser-tested: level-up and card equipping screens, Scalewall and Stinkbloom fights, Sprigdeer/Hoodfang starter paths, the Angler fight, repeat-after-cooldown of Tamers, recovery completion (waits 2 min).
+5. Stale "ENG placeholder" comments in region/POI data (Wildlands repo; needs approval).
+6. ENG's security items; GitHub Actions result on the final tip (ENG/CI).
