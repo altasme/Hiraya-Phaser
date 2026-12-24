@@ -10,7 +10,7 @@ Branch `art/phaser-migration` (merged with DES `main` fd3fca8). Supersedes the "
 | Panels (auth, starter, party, collection, Tamer Center, wallet, harvest, result) | DES | CSS theme in `index.html`; Beast portraits and logo added to panels (additive edits to `panels.ts`). |
 | Loading | ART | `PreloadScene` with progress bar. |
 
-No gameplay logic was changed and **no sample data is used** anywhere: everything on screen comes from the server snapshot/events. DES's own browser journey (`e2e/journey.mjs`, real Chromium, real stack) passes **27/27** on this branch (run before the last CSS-only tweaks; unit suite 64/64 after).
+No gameplay logic was changed and **no sample data is used** anywhere: everything on screen comes from the server snapshot/events. DES's own browser journey (`e2e/journey.mjs`, real Chromium, real stack) passes **27/27** on this branch at the final commit (unit suite 64/64: DES's 38 + 26 layout tests).
 
 ## 2. Battle formation (correction 1)
 Wide V on both teams: the front Beast is the apex (slightly forward, nearest the centre line), the other two spread behind it left and right (upper wing smaller/further, lower wing larger/nearer), three distinct positions per team, player left, enemy right (mirrored). Layout is computed from each sprite's **real alpha bounds** and each nameplate's size, over a grid of scale/depth/spread candidates, rejecting any overlap of sprites, plates or the dock, and shrinking plates on tiny screens. The stage is the canvas area above the reserved dock height, so the card dock is never covered. Slot bounds use the largest Beast the side can field, so replacements and switches fit.
