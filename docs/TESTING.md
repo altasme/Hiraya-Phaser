@@ -11,5 +11,5 @@
 | Release | `node tools/package_release.ts` | deterministic tarball + SHA256SUMS + RELEASE.json | ok |
 
 Backend: `backend.lock` pins the server commit (`node tools/fetch_backend.ts`; `BACKEND_REF`/`BACKEND_URL` may point at a local clone). Payments stay disabled; sandbox payments exist only inside throwaway test databases.
-**CI**: `.github/workflows/ci.yml` runs all of the above plus game-data drift and the release artifact. It has NEVER run on GitHub (the cloud session has no runner; it needs the `BACKEND_TOKEN` secret). The evidence above is from the same commands run locally in the cloud container.
+**CI**: `.github/workflows/ci.yml` runs all of the above plus game-data drift and the release artifact. It runs on GitHub on every push; results per run are in docs/RECONCILIATION_REPORT.md section 6. Two known timing flakes (stalemate test, canopy-fade step) are explained there; a red run is not hidden or retried silently.
 Not covered: real devices (Redmi 14C gate is separate and OPEN), Firefox/Safari, GPU performance, load testing, Windows.

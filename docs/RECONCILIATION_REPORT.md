@@ -30,6 +30,18 @@ Not carried: all ENG scenes/UI, ENG world renderer, ENG e2e suite and perf tools
 
 8. **Flaky DES test:** `progression.test.ts` "a wild fight nobody wins ends in a draw after round 40" failed once in 4 runs (`expected 'defeat' to be 'draw'`, wild beast_ph_05 L7, round 40) and passed 3 reruns. Random encounter/foe, so the outcome may depend on the roll. DES to investigate (test or rule), ENG has not changed it.
 
+## 2b. Stalemate flake: cause identified (2026-12-24)
+Test: `tests/integration/progression.test.ts` "a wild fight nobody wins ends in a draw after round 40" (DES-owned).
+- **Rate:** 3 failures in 40 isolated runs (7.5%), plus 1 failure in my first full-suite run and 1 reported by DES; 0 failures in 8 consecutive full-suite runs (42/42 each) and 3 isolated reruns. It is a probability, NOT load or shared-stack state: failures appear in isolation too.
+- **Cause:** the test sets the player's Beast to L30 (`UPDATE beasts SET level = 30, hp = 9999`), whose max HP is only **84**, and fights the Eel Pool Sparkeel (L7) with defend-only. Sparkeel's Shock Coil applies `status_stun`; in all three captured failures exactly **13 turns were stunned**, a stunned Beast cannot defend, so it takes ~2x damage on those rounds. Total damage reached exactly 84 on round 39/40, one or two rounds before the 40-round cap, so the server correctly ended the battle as `defeat` (rule working as designed; the test's margin is about zero). Captured evidence (events, HP, status counts) came from instrumenting the assertion message (local only, reverted).
+- **Not a client or server defect.** Fix belongs in the test (DES): give the test Beast real margin (a species/level with more HP or defence, or assert "draw or defeat-by-stun-lock only after round 38" explicitly), or seed the encounter if the server offers a test seed. ENG has NOT edited the DES test.
+- **Design question for DES/Director:** the rule text implies a defend-only wild fight reaches a draw; a stun-lock can prevent that. Decide whether that is intended.
+
+## 2c. Second flake found by GitHub CI: canopy-fade journey step
+Run 7 of the CI (commit `8e64237`) failed one of 41 browser steps: "scenery covering the Tamer fades ... most opaque covering alpha 0.47" (limit 0.45); the same code passed in CI run 6 and in every local run (41/41 x4).
+- **Cause (computed, matches the observed value):** `WorldScene.fadeCanopies` smooths alpha per FRAME (`alpha += (0.3 - alpha) * 0.25`), not per unit of time, and the journey samples after a fixed 900 ms sleep. After 5 frames alpha = 0.3 + 0.7 * 0.75^5 = 0.466 (observed 0.47). On a slow runner (software GL) only ~5 frames fit in 900 ms. At 9 frames it is 0.35 (passes).
+- **Consequences:** (a) test fragility: poll until the alpha is below the limit (up to a few seconds) instead of a fixed sleep; (b) real behaviour: the fade speed depends on frame rate, so on a slow phone the Tamer stays partly hidden longer. A delta-time based smoothing fixes both. Both are DES-owned files (`e2e/journey.mjs`, `src/scenes/WorldScene.ts`); ENG has not edited them.
+
 ## 3. Shared systems that could conflict with DES's live gameplay adapter
 | System | Risk | Rule proposed |
 |---|---|---|
@@ -46,7 +58,7 @@ Not carried: all ENG scenes/UI, ENG world renderer, ENG e2e suite and perf tools
 - **Release:** `public/assets` is not hashed (24+ MB of tracked art), so cache invalidation relies on `serve.ts` revalidation (`stale-while-revalidate` for PNG). First load is ~39 MB of dist; no load-time budget has been measured on the integrated build.
 - **Performance:** nothing measured on real GPUs or on the Redmi 14C. Scale mode is RESIZE (100% x 100%), so large/high-DPR screens render more pixels than the old fixed FIT design. SwiftShader-only evidence. Needs the device gate.
 - **Browsers:** only Chromium (headless, software GL). No Firefox/Safari/Windows evidence. No Android approval is claimed.
-- **CI:** never run on GitHub.
+- **CI:** see section 6.
 
 Re-based (merge, no force) onto DES main 7cd24bc: tsc clean, 70 unit (the serve test needs `npm run build` first), 42 integration, 41/41 journey. NOTE: 7cd24bc defaults the M1 Beast set, which the Director rejected; ENG did not change it (DES/ART/Director decision). Earlier verification on 21a3b26: typecheck clean, 69 unit, build ok, integration 40/41 on the first run (the flaky test above; 41/41 earlier on the same code in the other branch), browser journey 36/36, `npm audit --omit=dev` clean.
 
@@ -56,3 +68,14 @@ Re-based (merge, no force) onto DES main 7cd24bc: tsc clean, 70 unit (the serve 
 3. One UI implementation: `main` currently has canvas screens (`UIScene`); the DOM-panel directive reported by ART is unresolved here and must be settled by DES/Director before ART restyles (no second UI path).
 4. Required before merge: `npm run typecheck`, `npm test`, `npm run build`, `npm run test:integration`, `npm run e2e` (36 steps), `npm audit --omit=dev`; screenshots of battle wide-V and Town v2 unchanged.
 5. Required before VS-1 acceptance (not done): human playtest, Redmi 14C validation, production-readiness review, CI run on GitHub.
+
+## 6. GitHub CI: actual results (read from the GitHub API; CI runs automatically on every push; earlier statements that it "never ran" were wrong)
+| Run | Commit | Result | Notes |
+|---|---|---|---|
+| 1, 2 | b5e5593 (ENG stand-alone client, retired) | failed | integration, then ENG e2e (retired suite) |
+| 3 | 2942ed9 (ENG merge DES fd3fca8 + ART d5734e9) | failed | ENG e2e (retired suite) |
+| 4 | 98bb823 (superseded, contains M1 default) | success | |
+| 5 | 5d0bae7 carry-over on 21a3b26 | **success** | all steps incl. data drift, integration, journey, release package |
+| 6 | 6b0920b carry-over on 7cd24bc | **success** | unit 5 files, integration 6 files, journey 41/41 |
+| 7 | 8e64237 carry-over on 7cd24bc | **failure** | journey 40/41: canopy-fade timing flake (section 2c); typecheck, unit, build, audit, integration passed |
+The pushed head at the time of writing is re-run by pushing (CI triggers on push); its result is quoted in the hand-off message, not here.
