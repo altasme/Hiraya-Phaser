@@ -39,7 +39,7 @@ Stacked layers sharing one skeleton, back to front: hair back, body, shoes, pant
 - Every portrait part sits on fixed anchor points, so any mix lines up.
 - NPCs later reuse the same parts, so they match the Tamer at little extra cost.
 
-Drawing count: about 17 sprite layers and 30 portrait parts per gender set, before colour tints.
+Drawing count (corrected by ART's layer spec, `docs/art/tamer/TAMER_LAYER_SPEC.md` on branch `art/tamer-layer-spec` @3322f89): 31 male and 28 female sprite sheets, because limbs and sleeves need separate far/near pieces. The chosen layers are combined into one sheet per appearance in the client.
 
 ## 5. Art source (Director's choice)
 | Option | Cost | Honest result |
@@ -49,7 +49,7 @@ Drawing count: about 17 sprite layers and 30 portrait parts per gender set, befo
 | C. Commissioned layered art | money, needs an artist | best match and quality |
 | D. Mix: painted portraits, script-drawn sprite | credits, fewer | rich creation screen, simple walker |
 
-QA's recommendation: prove one male and one female first, then price the full set. No spend without approval. The server repo's notes recorded 153 art credits unused on 2026-12-22 (not re-checked).
+ART's estimates (2026-12-25, 1 credit per image): B proof 20-30, full about 300; D proof 12-20, full about 100-130. GameLabStudio is reachable, but no balance endpoint was found; about 129 credits is an estimate (153 on 12-22 less 24 used since). Recommendation: free script-drawn working proof first, then a portrait test capped at 12 credits. No spend without approval.
 
 ## 6. Creation screen
 Large preview with a turn button; tabs Body, Face, Hair, Outfit; Randomise; name; Create. Then the starter Beast pick as designed. Must work on a phone held sideways (820x360) with buttons of at least 48 px.
