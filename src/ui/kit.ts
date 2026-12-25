@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { BUTTON, FONTS, INPUT, PALETTE, RADIUS, TEXT, TONE, type ButtonKind, type ControlState } from './tokens';
 
 // UI kit (ART). Warm dark panels with a gold rule, serif headings: the established Hiraya UI look. Everything scales with `u(scene)` so one layout works from a 1640x720 phone to 1920x1080 desktop.
-export const FONT = 'Georgia, "Times New Roman", serif';
-export const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-export const COL = { panel: 0x17110c, panel2: 0x241a12, gold: 0xc9a94a, goldHi: 0xf0c84a, cream: '#f4ead0', dim: '#b9ad90', danger: '#e07a5f', ok: '#8fd18a', ink: 0x0b0806 };
+export const FONT = FONTS.display;
+export const SANS = FONTS.body;
+// Re-exported from the design tokens (src/ui/tokens.ts) so existing screens keep working while they move to the tokens directly.
+export const COL = { panel: PALETTE.panel, panel2: PALETTE.panel2, gold: PALETTE.gold, goldHi: PALETTE.goldHi, cream: TEXT.cream, dim: TEXT.dim, danger: TEXT.danger, ok: TEXT.ok, ink: PALETTE.ink };
 
 /** UI scale factor: 1.0 at 720 px height (landscape phone), up to 1.7 on large screens, never below 0.75. */
 export function u(scene: Phaser.Scene): number {
@@ -20,34 +22,34 @@ export function panel(scene: Phaser.Scene, w: number, h: number, accent: number 
   return scene.add.container(0, 0, [g]);
 }
 
-export function text(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color = COL.cream, opts: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
+export function text(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color: string = COL.cream, opts: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
   return scene.add.text(x, y, s, { fontFamily: SANS, fontSize: Math.round(size) + 'px', color, ...opts });
 }
 export function heading(scene: Phaser.Scene, x: number, y: number, s: string, size: number): Phaser.GameObjects.Text {
   return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', color: '#f0dca0', fontStyle: 'bold', stroke: '#0b0806', strokeThickness: Math.max(2, Math.round(size / 9)) }).setOrigin(0.5);
 }
 
-export type BtnKind = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type BtnKind = ButtonKind;
 export function button(scene: Phaser.Scene, x: number, y: number, label: string, w: number, h: number, onClick: () => void, kind: BtnKind = 'primary', enabled = true): Phaser.GameObjects.Container {
-  const fill = { primary: 0x3d6b3a, secondary: 0x3a2d20, danger: 0x7a2f22, ghost: 0x00000000 }[kind];
-  const edge = { primary: 0x9fd08a, secondary: COL.gold, danger: 0xe0836a, ghost: COL.gold }[kind];
   const bg = scene.add.graphics();
-  const draw = (hot: boolean) => {
+  const draw = (state: ControlState) => {
+    const st = BUTTON[kind][enabled ? state : 'disabled']; const r = RADIUS.md;
     bg.clear();
-    bg.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 12);
-    bg.fillStyle(fill, kind === 'ghost' ? (hot ? 0.25 : 0.0) : enabled ? (hot ? 1 : 0.92) : 0.35).fillRoundedRect(-w / 2, -h / 2, w, h, 12);
-    bg.lineStyle(2, edge, enabled ? 1 : 0.35).strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+    bg.fillStyle(0x000000, state === 'pressed' ? 0.2 : 0.35).fillRoundedRect(-w / 2 + 2, -h / 2 + (state === 'pressed' ? 2 : 4), w, h, r);
+    bg.fillStyle(st.fill, st.fillA).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    bg.lineStyle(2, st.edge, st.edgeA).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+    t.setColor(st.label);
   };
-  draw(false);
-  const t = scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: Math.round(h * 0.4) + 'px', color: enabled ? COL.cream : '#7d7463', fontStyle: 'bold' }).setOrigin(0.5);
+  const t = scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: Math.round(h * 0.4) + 'px', fontStyle: 'bold' }).setOrigin(0.5);
+  draw('rest');
   const c = scene.add.container(x, y, [bg, t]).setSize(w, h);
   if (enabled) {
     const hit = scene.add.rectangle(0, 0, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     c.add(hit);
-    hit.on('pointerover', () => draw(true));
-    hit.on('pointerout', () => { draw(false); c.setScale(1); });
-    hit.on('pointerdown', () => c.setScale(0.97));
-    hit.on('pointerup', () => { c.setScale(1); onClick(); });
+    hit.on('pointerover', () => draw('hover'));
+    hit.on('pointerout', () => { draw('rest'); c.setScale(1); });
+    hit.on('pointerdown', () => { draw('pressed'); c.setScale(0.97); });
+    hit.on('pointerup', () => { c.setScale(1); draw('hover'); onClick(); });
   }
   return c;
 }
@@ -58,9 +60,9 @@ export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: n
   el.type = password ? 'password' : 'text';
   el.placeholder = placeholder; el.value = value;
   el.autocomplete = password ? 'current-password' : 'username';
-  Object.assign(el.style, { width: w + 'px', height: h + 'px', boxSizing: 'border-box', padding: '0 14px', fontSize: Math.round(h * 0.4) + 'px', fontFamily: SANS, color: '#f4ead0', background: '#241a12', border: '2px solid #8a7433', borderRadius: '10px', outline: 'none' });
-  el.addEventListener('focus', () => { el.style.borderColor = '#f0c84a'; });
-  el.addEventListener('blur', () => { el.style.borderColor = '#8a7433'; });
+  Object.assign(el.style, { width: w + 'px', height: h + 'px', boxSizing: 'border-box', padding: '0 14px', fontSize: Math.round(h * 0.4) + 'px', fontFamily: SANS, color: TEXT.cream, background: INPUT.rest.bg, border: '2px solid ' + INPUT.rest.border, borderRadius: '10px', outline: 'none' });
+  el.addEventListener('focus', () => { el.style.borderColor = INPUT.focus.border; el.style.background = INPUT.focus.bg; });
+  el.addEventListener('blur', () => { el.style.borderColor = INPUT.rest.border; el.style.background = INPUT.rest.bg; });
   return { dom: scene.add.dom(x, y, el), value: () => el.value };
 }
 
@@ -73,7 +75,7 @@ export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: num
 /** Transient notification (toast). Stacks at the bottom centre, above touch controls; never covers world art such as the Tamer Center sign. */
 export function toast(scene: Phaser.Scene, msg: string, ms = 2600, kind: 'info' | 'ok' | 'error' = 'info'): void {
   const { width, height } = scene.scale; const k = u(scene);
-  const edge = kind === 'ok' ? 0x8fd18a : kind === 'error' ? 0xe07a5f : COL.gold;
+  const edge = TONE[kind].edge;
   const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: Math.round(16 * k) + 'px', color: COL.cream, align: 'center', wordWrap: { width: Math.min(width * 0.4, 520 * k) } }).setOrigin(0.5);
   const w = t.width + 36 * k, h = t.height + 20 * k;
   const bg = scene.add.rectangle(0, 0, w, h, COL.panel, 0.95).setStrokeStyle(2, edge);
