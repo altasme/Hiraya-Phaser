@@ -375,7 +375,7 @@ export class WorldScene extends Phaser.Scene {
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
     const runBattle = (): void => {
       this.scene.sleep();
-      this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
+      this.scene.run('Battle', { live: { view: v, habitat: habitatAt(services.data.region, services.ctl.x, services.ctl.y), done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
       const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => { b.cameras.main.fadeIn(300, 6, 17, 11); if (this.restNotice) { const m = this.restNotice; this.restNotice = ''; b.time.delayedCall(500, () => toast(b, m, 4500, 'info')); } });   // the iris opens into the battle
     };
     const tr = this.tr;

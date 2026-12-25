@@ -54,6 +54,7 @@ export class PreloadScene extends Phaser.Scene {
     }
     for (const v of VFX) L.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
     L.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
+    L.image('bg_cave', A + 'environments/battle_bg__hab_cave_v0.png'); L.image('bg_river', A + 'environments/battle_bg__hab_river_lake_v0.png');
     L.image('logo', A + 'brand/hiraya__logo_cutout_v1.png');
     loadBeasts(this);
   }

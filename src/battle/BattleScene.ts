@@ -41,15 +41,17 @@ export class BattleScene extends Phaser.Scene {
   constructor() { super('Battle'); }
 
   private demo: { events: BattleEvent[]; delay: number } | null = null;
-  private liveData: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } | null = null;
+  private liveData: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void; habitat?: string | null } | null = null;
   live: LiveBattle | null = null;
-  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null; live?: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void } }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; this.liveData = data.live ?? null; this.live = null; this.cardObjs = []; this.units = new Map(); this.queue = []; this.busy = false; }
+  init(data: { view?: BattleView; demo?: { events: BattleEvent[]; delay: number } | null; live?: { view: import('../net/protocol').BattleView; done: (v: import('../net/protocol').BattleView) => void; habitat?: string | null } }): void { this.pending = data.view ?? null; this.demo = data.demo ?? null; this.liveData = data.live ?? null; this.live = null; this.cardObjs = []; this.units = new Map(); this.queue = []; this.busy = false; }
 
   preload(): void {
     const A = 'assets/';
     if (!this.textures.exists(SPECIES[0] + '_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', A + `${BEAST_SET}/bbox.json`);
     for (const v of VFX) if (!this.textures.exists('vfx_' + v)) this.load.image('vfx_' + v, A + `vfx/textures/vfx_${v}.png`);
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', A + 'environments/battle_bg__hab_forest_v0.png');
+    if (!this.textures.exists('bg_cave')) this.load.image('bg_cave', A + 'environments/battle_bg__hab_cave_v0.png');
+    if (!this.textures.exists('bg_river')) this.load.image('bg_river', A + 'environments/battle_bg__hab_river_lake_v0.png');
     if (!this.cache.json.exists('display_names')) this.load.json('display_names', A + 'game/display_names.json');
   }
 
@@ -66,7 +68,7 @@ export class BattleScene extends Phaser.Scene {
     this.busyHint = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#b9ad90' }).setOrigin(1, 0.5).setDepth(520);
     this.scale.on('resize', () => this.layout());
     if (this.pending) this.setView(this.pending);
-    if (this.liveData) { this.live = new LiveBattle(this, this.liveData.view, this.liveData.done); this.input.keyboard?.on('keydown-D', () => void this.live?.action('defend')); }
+    if (this.liveData) { this.live = new LiveBattle(this, this.liveData.view, this.liveData.done, this.liveData.habitat ?? null); this.input.keyboard?.on('keydown-D', () => void this.live?.action('defend')); }
     if (this.demo) { const d = this.demo; this.time.delayedCall(d.delay, () => { void this.play(d.events); }); }
   }
 
@@ -98,7 +100,7 @@ export class BattleScene extends Phaser.Scene {
 
   private setBackground(key: string): void {
     this.bg?.destroy(); this.bgFill?.destroy();
-    // Only the forest backdrop exists as approved art. Cave and river battle backdrops are MISSING production assets (see docs/art/MIGRATION_REPORT.md): nothing is substituted for them.
+    // Forest = approved painted art. Cave and river = PROCEDURAL INTERIM backdrops (B2); an unknown key shows no backdrop.
     const tex = this.textures.exists(key) ? key : null;
     if (tex) { this.bgFill = this.add.image(0, 0, tex).setDepth(-1); this.bg = this.add.image(0, 0, tex).setDepth(0); }
     else { this.bg = undefined; this.bgFill = undefined; }

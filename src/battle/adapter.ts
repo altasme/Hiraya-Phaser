@@ -10,7 +10,9 @@ import { BattleModel } from "./model";
 const STATUS_IDS: ReadonlySet<string> = new Set(["status_guard", "status_empower", "status_poison", "status_burn", "status_slow", "status_stun"]);
 export const asStatus = (s: string): StatusId | null => (STATUS_IDS.has(s) ? (s as StatusId) : null);
 const MODS = (m: number): 125 | 100 | 80 => (m > 100 ? 125 : m < 100 ? 80 : 100);
-export const FOREST_BACKGROUND = "bg_forest";          // the only approved battle backdrop (ART report limitation 2)
+export const FOREST_BACKGROUND = "bg_forest";
+/** Battle backdrop per habitat. Forest is the approved painted art; cave and river are PROCEDURAL INTERIM backdrops (docs/art/recovery/b2_backdrops). Unknown habitat: forest. */
+export function backgroundFor(habitat: string | null | undefined): string { return habitat === "hab_cave" ? "bg_cave" : habitat === "hab_river_lake" ? "bg_river" : FOREST_BACKGROUND; }          // the only approved battle backdrop (ART report limitation 2)
 
 /** Units of the snapshot, in row order, as the presentation draws them. Fainted units are kept (shown knocked down) only while they still stand in a row. */
 export function unitsOf(view: SView, d: GameData): UnitView[] {
@@ -32,9 +34,9 @@ export function handOf(view: SView, d: GameData): CardView[] {
   return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, power: c?.power ?? 0, desc: c?.description ?? "", playable: legal.has(id) }; });
 }
 
-export function toPresentationView(view: SView, d: GameData): PView {
+export function toPresentationView(view: SView, d: GameData, habitat?: string | null): PView {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; const mine = cur && cur.side === "player" ? cur : undefined;
-  return { units: unitsOf(view, d), hand: handOf(view, d), ap: mine?.ap ?? 0, apMax: mine?.maxAp ?? 0, turn: st.round, background: FOREST_BACKGROUND,
+  return { units: unitsOf(view, d), hand: handOf(view, d), ap: mine?.ap ?? 0, apMax: mine?.maxAp ?? 0, turn: st.round, background: backgroundFor(habitat ?? view.setup?.habitat),
     ...(st.current ? { current: st.current } : {}), order: [...st.order], capsules: st.capsules };
 }
 

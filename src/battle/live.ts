@@ -16,19 +16,19 @@ export class LiveBattle {
   private model = new BattleModel(); private view: BattleView; private offs: Array<() => void> = []; private playing = false; private queue: Array<() => Promise<void>> = []; private asking = false; private hint30 = false;
   /** every command this binding sent, for tests and evidence */
   sent: Array<{ type: string; seq: number }> = [];
-  constructor(private scene: BattleScene, view: BattleView, private done: (view: BattleView) => void) {
+  constructor(private scene: BattleScene, view: BattleView, private done: (view: BattleView) => void, private habitat: string | null = null) {
     this.view = view; this.model.load(view);
     const rt = services.rt;
     scene.onCard = (c) => void this.card(c); scene.onAction = (id) => void this.action(id);
     scene.onEnd = () => this.done(this.view);
     this.offs.push(
-      rt.on("battleEvents", (id, events, v) => { if (id !== view.id) return; this.enqueue(async () => { const before = this.model; const script = toPresentationEvents(events, v, before, services.data); this.model = new BattleModel(); this.model.load(v); this.view = v; await scene.play(script); if (v.status !== "ended") { scene.sync(toPresentationView(v, services.data)); this.offer(); this.round30(v); } }); }),
-      rt.on("battleState", (v) => { if (v.id !== view.id || v.status !== "active") return; this.view = v; this.model.load(v); scene.sync(toPresentationView(v, services.data)); this.offer(); }),
+      rt.on("battleEvents", (id, events, v) => { if (id !== view.id) return; this.enqueue(async () => { const before = this.model; const script = toPresentationEvents(events, v, before, services.data); this.model = new BattleModel(); this.model.load(v); this.view = v; await scene.play(script); if (v.status !== "ended") { scene.sync(toPresentationView(v, services.data, this.habitat)); this.offer(); this.round30(v); } }); }),
+      rt.on("battleState", (v) => { if (v.id !== view.id || v.status !== "active") return; this.view = v; this.model.load(v); scene.sync(toPresentationView(v, services.data, this.habitat)); this.offer(); }),
       rt.on("reconnected", () => rt.resume("resume")),
       rt.on("serverError", (code) => { if (this.view.status === "active") { scene.setTicker(errorText(code)); this.offer(); } }),
     );
     scene.events.once("shutdown", () => { this.offs.forEach((o) => o()); this.offs = []; });
-    scene.setView(toPresentationView(view, services.data)); this.offer();
+    scene.setView(toPresentationView(view, services.data, this.habitat)); this.offer();
   }
   private enqueue(f: () => Promise<void>): void { this.queue.push(f); void this.pump(); }
   private async pump(): Promise<void> { if (this.playing) return; this.playing = true; while (this.queue.length) await this.queue.shift()!(); this.playing = false; }
