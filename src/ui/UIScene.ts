@@ -21,7 +21,12 @@ interface Init { screen?: ScreenName; overlay?: boolean; npcId?: string; setup?:
 export interface ResultData { view: BattleView; beastsBefore: Record<string, number>; npcName?: string }
 
 /** Starter one-liners are ART's/Godot's shipped wording (not server data). */
-const BLURB: Record<string, string> = { beast_ph_01: 'Quick and light on its feet.', beast_ph_02: 'Sturdy and hard to knock down.', beast_ph_03: 'Poisons what it bites.' };
+/** Starter descriptions (Director copy, 2026-12-25): personality, identity, fantasy. No combat statistics on the starter screen. */
+const BLURB: Record<string, string> = {
+  beast_ph_01: 'A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.',
+  beast_ph_02: 'A steadfast beast shaped by the strength of the earth. Patient and powerful, it stands firm when the wilderness tests its limits.',
+  beast_ph_03: 'A cunning predator that moves quietly through the undergrowth. Its venomous nature makes it a creature best approached with respect.',
+};
 const rarityText = (r: string): string => r.charAt(0).toUpperCase() + r.slice(1);
 const elemText = (e: string): string => { const n = nameOf(e); return n === e ? prettyId(e.replace('elem_', '')) : n; };
 const accentOf = (e: string): number => ACCENT[e] ?? COL.gold;
@@ -173,9 +178,9 @@ export class UIScene extends Phaser.Scene {
       const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element);
       const cardBg = this.add.rectangle(x, -8 * k, cw, h * 0.64, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.7).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
       cardBg.on('pointerup', () => { this.selected = s.speciesId; this.build(); });
-      const portrait = this.add.image(x, -h * 0.14, s.speciesId + '_p'); portrait.setScale(Math.min(cw * 0.8 / portrait.width, h * 0.3 / portrait.height));
-      p.add([cardBg, portrait, text(this, x, h * 0.06, nameOf(s.speciesId), 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, h * 0.06 + 28 * k, elemText(s.element), 15 * k, '#' + acc.toString(16).padStart(6, '0')).setOrigin(0.5),
-        text(this, x, h * 0.06 + 54 * k, `${BLURB[s.speciesId] ?? ''}\nHP ${s.maxHp} · AP ${s.apMax}`, 14 * k, COL.cream, { align: 'center', wordWrap: { width: cw - 20 * k } }).setOrigin(0.5, 0)]);
+      const portrait = this.add.image(x, -h * 0.17, s.speciesId + '_p'); portrait.setScale(Math.min(cw * 0.78 / portrait.width, h * 0.27 / portrait.height));
+      p.add([cardBg, portrait, text(this, x, h * 0.02, nameOf(s.speciesId), 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, h * 0.02 + 26 * k, elemText(s.element), 15 * k, '#' + acc.toString(16).padStart(6, '0')).setOrigin(0.5),
+        text(this, x, h * 0.02 + 50 * k, BLURB[s.speciesId] ?? '', 13 * k, COL.cream, { align: 'center', wordWrap: { width: cw - 20 * k } }).setOrigin(0.5, 0)]);
     });
     p.add(text(this, 0, h / 2 - 84 * k, str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.', 16 * k, COL.ok).setOrigin(0.5));
     const chosen = this.selected;
