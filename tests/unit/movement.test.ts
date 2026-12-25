@@ -13,7 +13,7 @@ function run(region: RegionDef, start: { x: number; y: number }, held: [Dir, Dir
   const rt = { moveStep: (x: number, y: number) => { steps++; pending.push({ at: now + opts.latencyMs, x, y }); }, npcInteract: () => {}, poiInteract: () => {}, worldResume: () => {} };
   const ctl = new WorldController(region, rt, () => now); ctl.onWorldState({ regionId: region.id, x: start.x, y: start.y, serverTimeMs: 0, npcs: opts.extraBlocked ? [{ id: "npc_x", ...opts.extraBlocked, facing: "down", available: true }] : [], pois: [] });
   const tamer = new Tamer(start.x, start.y, (d) => (ctl.step(d) === "sent" ? ctl.predicted() : null));
-  tamer.held = held[0]; tamer.held2 = held[1];
+  tamer.held = held[0];
   const fx: number[] = [], fy: number[] = []; const dt = 1000 / opts.fps; const end = now + opts.seconds * 1000;
   while (now < end) {
     now += dt;
@@ -72,11 +72,16 @@ describe("continuous walking", async () => {
     for (let i = 0; i < 120; i++) { now += 1000 / 60; s.tamer.update(now, 1000 / 60); maxJump = Math.max(maxJump, Math.abs(s.tamer.fx - last)); last = s.tamer.fx; }
     expect(maxJump).toBeLessThan(TILES_PER_S / 60 + 1e-9); expect(Number.isInteger(s.tamer.fx)).toBe(true); expect(s.tamer.fx).toBeGreaterThan(before - 1e-9); expect(s.tamer.isMoving).toBe(false);
   });
-  it("diagonal input alternates cardinal steps and is never faster than walking along one axis", () => {
-    const open = openSquare(region, 12); const s = run(region, open, ["right", "down"], { fps: 60, latencyMs: 100, seconds: 5 });
-    const path = s.fx.map((x, i) => Math.hypot(x - s.fx[0]!, s.fy[i]! - s.fy[0]!)); const last = path[path.length - 1]!;
-    const manhattan = (s.fx[s.fx.length - 1]! - s.fx[0]!) + (s.fy[s.fy.length - 1]! - s.fy[0]!);
-    expect(manhattan / 5).toBeLessThanOrEqual(TILES_PER_S * 1.02); expect(last).toBeLessThan(TILES_PER_S * 5 * 0.75); expect(s.rejects).toBe(0); expect(s.fx[s.fx.length - 1]! - s.fx[0]!).toBeGreaterThan(5); expect(s.fy[s.fy.length - 1]! - s.fy[0]!).toBeGreaterThan(5);
+  it("4-direction only: switching the held direction never moves on two axes at once and never drifts off a tile row or column", () => {
+    const open = openSquare(region, 12); const s = run(region, open, ["right", ""], { fps: 60, latencyMs: 100, seconds: 1 });
+    // the scene passes only the most recently pressed direction; emulate right, then down (still holding right), then back to right
+    let now = 500000; const seq: Dir[] = ["right", "down", "right"]; let bothAxes = 0, offLattice = 0;
+    for (const d of seq) for (let i = 0; i < 40; i++) {
+      s.tamer.held = d; now += 1000 / 60; s.tamer.update(now, 1000 / 60);
+      const onCol = Math.abs(s.tamer.fx - Math.round(s.tamer.fx)) < 1e-6, onRow = Math.abs(s.tamer.fy - Math.round(s.tamer.fy)) < 1e-6;
+      if (!onCol && !onRow) offLattice++; if (s.tamer.vx !== 0 && s.tamer.vy !== 0) bothAxes++;
+    }
+    expect(bothAxes).toBe(0); expect(offLattice).toBe(0);
   });
   it("walking into a wall stops in place: the Tamer never enters a blocked tile and no step is sent", () => {
     const wallStart = (() => { for (let y = 1; y < region.size[1] - 1; y++) for (let x = 1; x < region.size[0] - 2; x++) if (walkable(region, x, y) && checkStep(region, { x, y }, { x: x + 1, y }, new Set(), []) === "blocked") return { x, y }; throw new Error("no wall"); })();

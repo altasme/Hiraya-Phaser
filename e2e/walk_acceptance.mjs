@@ -1,4 +1,4 @@
-// Walking acceptance recording (ENG): W, A, S, D held, diagonals, direction change, release, obstacle, latency. Run: npm run build:playtest && node e2e/walk_acceptance.mjs [--out dir] ; LATENCY_MS=300 adds that round-trip delay in the page (WebSocket both ways). Writes a video and metrics
+// Walking acceptance recording (ENG): W, A, S, D held, two keys (most recent wins), direction change, release, obstacle, latency. Run: npm run build:playtest && node e2e/walk_acceptance.mjs [--out dir] ; LATENCY_MS=300 adds that round-trip delay in the page (WebSocket both ways). Writes a video and metrics
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import pg from "pg";
@@ -33,10 +33,12 @@ try {
   await seg("S (down) held 2.2 s"); await keys(["s"], 2200); await sleep(600);
   await sql(`update beasts set hp = 0 where account_id = (select account_id from tamers order by 1 limit 1)`);   // nothing can fight: no encounter interrupts the cave walk
   await goTo(39, 14);
-  await seg("diagonal D+S 3.5 s"); await keys(["d", "s"], 3500); await sleep(900);
-  await seg("diagonal A+W 2.4 s"); await keys(["a", "w"], 2400); await sleep(900);
+  await seg("two keys: D, then S added (S wins), S released (back to D)"); await page.evaluate(() => { window.__held = true; });
+  await page.keyboard.down("d"); await sleep(1200); await page.keyboard.down("s"); await sleep(1200); await page.keyboard.up("s"); await sleep(1200); await page.keyboard.up("d"); await page.evaluate(() => { window.__held = false; }); await sleep(900);
+  await seg("two keys: A, then W added (W wins), A released (W continues)"); await page.evaluate(() => { window.__held = true; });
+  await page.keyboard.down("a"); await sleep(1000); await page.keyboard.down("w"); await sleep(1000); await page.keyboard.up("a"); await sleep(800); await page.keyboard.up("w"); await page.evaluate(() => { window.__held = false; }); await sleep(900);
   await goTo(40, 55);
-  await seg("direction change D -> W -> A while walking"); await page.evaluate(() => { window.__held = true; }); await page.keyboard.down("d"); await sleep(900); await page.keyboard.up("d"); await page.keyboard.down("w"); await sleep(700); await page.keyboard.up("w"); await page.keyboard.down("a"); await sleep(900); await page.keyboard.up("a"); await page.evaluate(() => { window.__held = false; }); await sleep(800);
+  await seg("direction change D -> W -> A while walking"); await page.evaluate(() => { window.__held = true; }); await page.keyboard.down("d"); await sleep(900); await page.keyboard.up("d"); await page.keyboard.down("w"); await sleep(500); await page.keyboard.up("w"); await page.keyboard.down("a"); await sleep(900); await page.keyboard.up("a"); await page.evaluate(() => { window.__held = false; }); await sleep(800);
   await seg("release then idle"); await sleep(1200);
   await goTo(48, 50);
   await seg("walk into an obstacle (hold W) then slide around (hold D)"); await keys(["w"], 2500); await keys(["d"], 1500); await sleep(500);
@@ -58,7 +60,8 @@ try {
   for (const o of out) console.log("  " + JSON.stringify(o));
   step(`no pause between tiles in any held-key segment (the wall segment is excluded: standing against a wall is correct) (longest stretch of frames without drawn movement: ${Math.round(totalRest)} ms)`, totalRest < 150);
   step("straight segments walk at about 3.6 tiles/s", out.filter((o) => /^(D|A|W|S) /.test(o.name) && o.speed).every((o) => Math.abs(o.speed - 3.6) / 3.6 < 0.12), JSON.stringify(out.filter((o) => /^(D|A|W|S) /.test(o.name)).map((o) => o.speed)));
-  step("diagonal segments are drawn as a straight line (deviation under 0.35 tile)", out.filter((o) => o.maxDeviationTiles !== undefined).every((o) => o.maxDeviationTiles < 0.35), JSON.stringify(out.filter((o) => o.maxDeviationTiles !== undefined)));
+  let both = 0, moving = 0; for (let i = 1; i < S.length; i++) { const dx = Math.abs(S[i][1] - S[i - 1][1]), dy = Math.abs(S[i][2] - S[i - 1][2]); if (dx > 1 || dy > 1) continue;   /* a test teleport (goTo), not walking */ if (dx > 0.0005 || dy > 0.0005) moving++; const onC = (v) => Math.abs(v - Math.round(v)) < 1e-6; const corner = onC(S[i][1]) || onC(S[i][2]) || onC(S[i - 1][1]) || onC(S[i - 1][2]);   /* the frame that finishes one tile step and starts the next one turns the corner; that is not diagonal travel */ if (dx > 0.0005 && dy > 0.0005 && !corner) both++; }
+  step(`4-direction only: no frame moves on both axes at once (${both} of ${moving} moving frames)`, both === 0);
   const acct = (await sql(`select account_id id from tamers order by 1 limit 1`))[0].id; const row = (await sql(`select pos_x, pos_y from tamers where account_id = '${acct}'`))[0]; const last = S.at(-1);
   step(`the server's tile equals the drawn tile at the end (server ${row.pos_x},${row.pos_y}; drawn ${Math.round(last[3])},${Math.round(last[4])})`, row.pos_x === Math.round(last[3]) && row.pos_y === Math.round(last[4]));
   const rej = frames.filter((m) => m.type === "move_reject" || m.type === "error" || m.code); console.log("  server rejects/errors during the run:", rej.length, JSON.stringify(rej.slice(0, 3)).slice(0, 300));

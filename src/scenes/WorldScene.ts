@@ -35,6 +35,7 @@ export class WorldScene extends Phaser.Scene {
   private tileScale = 1;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private touchDir: Dir | '' = '';
+  private pressOrder: Dir[] = [];   // keyboard directions in the order they were pressed (last = wins)
   private tapDir: Dir | '' = '';   // a very short tap still moves one step: remembered until the next frame reads it
   private route: Dir[] = [];
   private lastUpdateAt = -1;
@@ -300,7 +301,7 @@ export class WorldScene extends Phaser.Scene {
       rt.on('moveReject', (_r, x, y) => { this.tamer.correct(x, y); this.route = []; }),
       rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
       rt.on('serverError', (_c, _m, ref) => { if (['step', 'npc', 'poi'].includes(ref)) this.route = []; }),
-      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.tamer.held2 = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
+      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
@@ -485,18 +486,16 @@ export class WorldScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE)) { if (!this.panelOpen && !services.ctl.locked) this.interactFirst(); }
     if (Phaser.Input.Keyboard.JustDown(k.M)) this.openUi('hub');
     let d: Dir | '' = this.panelOpen ? '' : (this.touchDir || this.tapDir); this.tapDir = '';
-    let d2: Dir | '' = '';
-    if (!d && !this.panelOpen) {                       // two keys on different axes = diagonal: alternating steps, never faster than walking along one axis
-      const v: Dir | '' = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : '';
-      const h: Dir | '' = k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
-      d = v || h; d2 = v && h ? h : '';
-    }
+    // 4-direction walking only (Director): with several keys down, the most recently pressed direction wins; releasing it returns to the one still held.
+    const down: Record<Dir, boolean> = { up: k.UP.isDown || k.W.isDown, down: k.DOWN.isDown || k.S.isDown, left: k.LEFT.isDown || k.A.isDown, right: k.RIGHT.isDown || k.D.isDown };
+    this.pressOrder = this.pressOrder.filter((x) => down[x]); for (const x of ['up', 'down', 'left', 'right'] as Dir[]) if (down[x] && !this.pressOrder.includes(x)) this.pressOrder.push(x);
+    if (!d && !this.panelOpen) d = this.pressOrder[this.pressOrder.length - 1] ?? '';
     if (d) this.route = [];
     if (!d && this.route.length && !this.panelOpen) {
       if (this.tamer.queued < 2) { const r = services.ctl.step(this.route[0]!); if (r === 'sent') { this.tamer.enqueue(services.ctl.predicted()); this.route.shift(); } else if (r !== 'throttled' && r !== 'busy') this.route = []; }
       d = '';
     }
-    this.tamer.held = d; this.tamer.held2 = d2;
+    this.tamer.held = d;
     // Real elapsed time, not Phaser's smoothed delta (the smoothing averages frame times and made walking about 7 % slow when frames are long); capped so a stall does not teleport the Tamer.
     const realDt = this.lastUpdateAt < 0 ? delta : Math.min(100, Math.max(0, time - this.lastUpdateAt)); this.lastUpdateAt = time;
     this.tamer.update(time, realDt);
