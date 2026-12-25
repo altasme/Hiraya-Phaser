@@ -1,5 +1,6 @@
 import { TEST_TOOLS } from '../test_tools';
 import { hasArt, portraitUrl } from '../art/beasts';
+import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
@@ -408,7 +409,7 @@ export class UIScene extends Phaser.Scene {
   // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
   private async prepareResult(): Promise<void> {
     const rd = this.init0.result; if (!rd) return; const v = rd.view, r = v.result as BattleResult; const lines: string[] = [];
-    const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => { const ref = v.state.units[uid]?.ref; return beasts.find(b => b.id === ref); };
+    const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => recipientBeast(beasts, v.state.units, uid);
     const npcName = rd.npcName ?? '';
     switch (r.outcome) {
       case 'victory': this.resultTitle = 'Victory!'; lines.push(v.state.kind === 'npc' ? str(d, 'ui.result.npc_win', true, { npc_name: npcName }) || `You defeated ${npcName}!` : 'You won the battle.'); break;
