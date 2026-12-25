@@ -1,0 +1,1087 @@
+{
+ "assets": [
+  {
+   "id": "pl_stall_teal",
+   "file": "assets/pl_stall_teal.png",
+   "game_size_px": [
+    200,
+    157
+   ],
+   "native_size_px": [
+    465,
+    366
+   ],
+   "anchor_px": [
+    100,
+    153
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_stall_orange",
+   "file": "assets/pl_stall_orange.png",
+   "game_size_px": [
+    205,
+    157
+   ],
+   "native_size_px": [
+    476,
+    366
+   ],
+   "anchor_px": [
+    102,
+    153
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_notice_board",
+   "file": "assets/pl_notice_board.png",
+   "game_size_px": [
+    129,
+    139
+   ],
+   "native_size_px": [
+    299,
+    324
+   ],
+   "anchor_px": [
+    64,
+    135
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_cafe_cream",
+   "file": "assets/pl_cafe_cream.png",
+   "game_size_px": [
+    141,
+    153
+   ],
+   "native_size_px": [
+    327,
+    356
+   ],
+   "anchor_px": [
+    70,
+    149
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_planter_flowerbox",
+   "file": "assets/pl_planter_flowerbox.png",
+   "game_size_px": [
+    110,
+    75
+   ],
+   "native_size_px": [
+    256,
+    175
+   ],
+   "anchor_px": [
+    55,
+    71
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_planter_stone",
+   "file": "assets/pl_planter_stone.png",
+   "game_size_px": [
+    75,
+    94
+   ],
+   "native_size_px": [
+    174,
+    219
+   ],
+   "anchor_px": [
+    37,
+    90
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_planter_crate",
+   "file": "assets/pl_planter_crate.png",
+   "game_size_px": [
+    69,
+    80
+   ],
+   "native_size_px": [
+    160,
+    186
+   ],
+   "anchor_px": [
+    34,
+    76
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_cafe_teal",
+   "file": "assets/pl_cafe_teal.png",
+   "game_size_px": [
+    143,
+    153
+   ],
+   "native_size_px": [
+    332,
+    356
+   ],
+   "anchor_px": [
+    71,
+    149
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: DES must supply a footprint rectangle at the base (not authorised yet)"
+  },
+  {
+   "id": "pl_medallion",
+   "file": "assets/pl_medallion.png",
+   "game_size_px": [
+    278,
+    161
+   ],
+   "native_size_px": [
+    662,
+    383
+   ],
+   "anchor_px": [
+    139,
+    80
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground decal, non-solid, anchor centre"
+  },
+  {
+   "id": "pl_inlay_strip",
+   "file": "assets/pl_inlay_strip.png",
+   "game_size_px": [
+    192,
+    42
+   ],
+   "native_size_px": [
+    458,
+    99
+   ],
+   "anchor_px": [
+    96,
+    21
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground decal, non-solid, anchor centre"
+  },
+  {
+   "id": "pl_inlay_corner",
+   "file": "assets/pl_inlay_corner.png",
+   "game_size_px": [
+    98,
+    72
+   ],
+   "native_size_px": [
+    233,
+    171
+   ],
+   "anchor_px": [
+    49,
+    36
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground decal, non-solid, anchor centre"
+  },
+  {
+   "id": "pl_inlay_rosette",
+   "file": "assets/pl_inlay_rosette.png",
+   "game_size_px": [
+    94,
+    75
+   ],
+   "native_size_px": [
+    225,
+    178
+   ],
+   "anchor_px": [
+    47,
+    37
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground decal, non-solid, anchor centre"
+  },
+  {
+   "id": "pl_inlay_cobble_edge",
+   "file": "assets/pl_inlay_cobble_edge.png",
+   "game_size_px": [
+    155,
+    73
+   ],
+   "native_size_px": [
+    370,
+    173
+   ],
+   "anchor_px": [
+    77,
+    36
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground decal, non-solid, anchor centre"
+  },
+  {
+   "id": "pl_fence_long",
+   "file": "assets/pl_fence_long.png",
+   "game_size_px": [
+    139,
+    45
+   ],
+   "native_size_px": [
+    496,
+    159
+   ],
+   "anchor_px": [
+    69,
+    41
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_fence_short",
+   "file": "assets/pl_fence_short.png",
+   "game_size_px": [
+    83,
+    43
+   ],
+   "native_size_px": [
+    295,
+    155
+   ],
+   "anchor_px": [
+    41,
+    39
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_fence_corner",
+   "file": "assets/pl_fence_corner.png",
+   "game_size_px": [
+    88,
+    59
+   ],
+   "native_size_px": [
+    314,
+    210
+   ],
+   "anchor_px": [
+    44,
+    55
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_fence_receding",
+   "file": "assets/pl_fence_receding.png",
+   "game_size_px": [
+    37,
+    73
+   ],
+   "native_size_px": [
+    133,
+    259
+   ],
+   "anchor_px": [
+    18,
+    69
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_wall_long",
+   "file": "assets/pl_wall_long.png",
+   "game_size_px": [
+    137,
+    44
+   ],
+   "native_size_px": [
+    489,
+    156
+   ],
+   "anchor_px": [
+    68,
+    40
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_wall_short",
+   "file": "assets/pl_wall_short.png",
+   "game_size_px": [
+    77,
+    40
+   ],
+   "native_size_px": [
+    274,
+    144
+   ],
+   "anchor_px": [
+    38,
+    36
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_wall_corner",
+   "file": "assets/pl_wall_corner.png",
+   "game_size_px": [
+    85,
+    52
+   ],
+   "native_size_px": [
+    303,
+    187
+   ],
+   "anchor_px": [
+    42,
+    48
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_wall_end",
+   "file": "assets/pl_wall_end.png",
+   "game_size_px": [
+    64,
+    55
+   ],
+   "native_size_px": [
+    230,
+    198
+   ],
+   "anchor_px": [
+    32,
+    51
+   ],
+   "layer": "sort",
+   "solid": false,
+   "note": "decorative modular piece, place only on already-blocked tiles; non-solid in itself"
+  },
+  {
+   "id": "pl_oak_round",
+   "file": "assets/pl_oak_round.png",
+   "game_size_px": [
+    254,
+    248
+   ],
+   "native_size_px": [
+    454,
+    442
+   ],
+   "anchor_px": [
+    127,
+    244
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_oak_tall",
+   "file": "assets/pl_oak_tall.png",
+   "game_size_px": [
+    203,
+    287
+   ],
+   "native_size_px": [
+    362,
+    512
+   ],
+   "anchor_px": [
+    101,
+    283
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_oak_ancient",
+   "file": "assets/pl_oak_ancient.png",
+   "game_size_px": [
+    288,
+    296
+   ],
+   "native_size_px": [
+    514,
+    528
+   ],
+   "anchor_px": [
+    144,
+    292
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_maple",
+   "file": "assets/pl_maple.png",
+   "game_size_px": [
+    308,
+    241
+   ],
+   "native_size_px": [
+    550,
+    430
+   ],
+   "anchor_px": [
+    154,
+    237
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_oak_bluegreen",
+   "file": "assets/pl_oak_bluegreen.png",
+   "game_size_px": [
+    186,
+    226
+   ],
+   "native_size_px": [
+    333,
+    404
+   ],
+   "anchor_px": [
+    93,
+    222
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_broadleaf_young",
+   "file": "assets/pl_broadleaf_young.png",
+   "game_size_px": [
+    128,
+    186
+   ],
+   "native_size_px": [
+    229,
+    333
+   ],
+   "anchor_px": [
+    64,
+    182
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_blossom_pink_L",
+   "file": "assets/pl_blossom_pink_L.png",
+   "game_size_px": [
+    305,
+    280
+   ],
+   "native_size_px": [
+    508,
+    467
+   ],
+   "anchor_px": [
+    152,
+    276
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_blossom_pink_M",
+   "file": "assets/pl_blossom_pink_M.png",
+   "game_size_px": [
+    217,
+    235
+   ],
+   "native_size_px": [
+    361,
+    391
+   ],
+   "anchor_px": [
+    108,
+    231
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_blossom_pink_S",
+   "file": "assets/pl_blossom_pink_S.png",
+   "game_size_px": [
+    145,
+    201
+   ],
+   "native_size_px": [
+    241,
+    335
+   ],
+   "anchor_px": [
+    72,
+    197
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_blossom_teal",
+   "file": "assets/pl_blossom_teal.png",
+   "game_size_px": [
+    277,
+    275
+   ],
+   "native_size_px": [
+    462,
+    458
+   ],
+   "anchor_px": [
+    138,
+    271
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_willow_L",
+   "file": "assets/pl_willow_L.png",
+   "game_size_px": [
+    302,
+    291
+   ],
+   "native_size_px": [
+    504,
+    485
+   ],
+   "anchor_px": [
+    151,
+    287
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_willow_S",
+   "file": "assets/pl_willow_S.png",
+   "game_size_px": [
+    191,
+    228
+   ],
+   "native_size_px": [
+    318,
+    380
+   ],
+   "anchor_px": [
+    95,
+    224
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_spruce_L",
+   "file": "assets/pl_spruce_L.png",
+   "game_size_px": [
+    164,
+    285
+   ],
+   "native_size_px": [
+    264,
+    460
+   ],
+   "anchor_px": [
+    82,
+    281
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_spruce_M",
+   "file": "assets/pl_spruce_M.png",
+   "game_size_px": [
+    143,
+    226
+   ],
+   "native_size_px": [
+    230,
+    364
+   ],
+   "anchor_px": [
+    71,
+    222
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_spruce_S",
+   "file": "assets/pl_spruce_S.png",
+   "game_size_px": [
+    114,
+    175
+   ],
+   "native_size_px": [
+    184,
+    282
+   ],
+   "anchor_px": [
+    57,
+    171
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_pine",
+   "file": "assets/pl_pine.png",
+   "game_size_px": [
+    175,
+    243
+   ],
+   "native_size_px": [
+    283,
+    392
+   ],
+   "anchor_px": [
+    87,
+    239
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_cypress",
+   "file": "assets/pl_cypress.png",
+   "game_size_px": [
+    67,
+    250
+   ],
+   "native_size_px": [
+    121,
+    453
+   ],
+   "anchor_px": [
+    33,
+    246
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_birch",
+   "file": "assets/pl_birch.png",
+   "game_size_px": [
+    140,
+    236
+   ],
+   "native_size_px": [
+    266,
+    449
+   ],
+   "anchor_px": [
+    70,
+    232
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_slender_young",
+   "file": "assets/pl_slender_young.png",
+   "game_size_px": [
+    109,
+    190
+   ],
+   "native_size_px": [
+    225,
+    394
+   ],
+   "anchor_px": [
+    54,
+    186
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_poplar",
+   "file": "assets/pl_poplar.png",
+   "game_size_px": [
+    73,
+    250
+   ],
+   "native_size_px": [
+    133,
+    455
+   ],
+   "anchor_px": [
+    36,
+    246
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid trunk: same footprint as existing trees (trunk tile)"
+  },
+  {
+   "id": "pl_fern_a",
+   "file": "assets/pl_fern_a.png",
+   "game_size_px": [
+    80,
+    61
+   ],
+   "native_size_px": [
+    318,
+    243
+   ],
+   "anchor_px": [
+    40,
+    57
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_fern_b",
+   "file": "assets/pl_fern_b.png",
+   "game_size_px": [
+    70,
+    58
+   ],
+   "native_size_px": [
+    280,
+    231
+   ],
+   "anchor_px": [
+    35,
+    54
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_fern_c",
+   "file": "assets/pl_fern_c.png",
+   "game_size_px": [
+    70,
+    56
+   ],
+   "native_size_px": [
+    282,
+    225
+   ],
+   "anchor_px": [
+    35,
+    52
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_flowers_white",
+   "file": "assets/pl_flowers_white.png",
+   "game_size_px": [
+    68,
+    44
+   ],
+   "native_size_px": [
+    274,
+    175
+   ],
+   "anchor_px": [
+    34,
+    40
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_flowers_blue",
+   "file": "assets/pl_flowers_blue.png",
+   "game_size_px": [
+    66,
+    46
+   ],
+   "native_size_px": [
+    262,
+    186
+   ],
+   "anchor_px": [
+    33,
+    42
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_flowers_orange",
+   "file": "assets/pl_flowers_orange.png",
+   "game_size_px": [
+    64,
+    48
+   ],
+   "native_size_px": [
+    258,
+    194
+   ],
+   "anchor_px": [
+    32,
+    44
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_flowers_yellow",
+   "file": "assets/pl_flowers_yellow.png",
+   "game_size_px": [
+    65,
+    47
+   ],
+   "native_size_px": [
+    260,
+    187
+   ],
+   "anchor_px": [
+    32,
+    43
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_log_long",
+   "file": "assets/pl_log_long.png",
+   "game_size_px": [
+    110,
+    45
+   ],
+   "native_size_px": [
+    442,
+    181
+   ],
+   "anchor_px": [
+    55,
+    41
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_log_short",
+   "file": "assets/pl_log_short.png",
+   "game_size_px": [
+    70,
+    41
+   ],
+   "native_size_px": [
+    280,
+    163
+   ],
+   "anchor_px": [
+    35,
+    37
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_stump_large",
+   "file": "assets/pl_stump_large.png",
+   "game_size_px": [
+    76,
+    50
+   ],
+   "native_size_px": [
+    303,
+    198
+   ],
+   "anchor_px": [
+    38,
+    46
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_stump_small",
+   "file": "assets/pl_stump_small.png",
+   "game_size_px": [
+    54,
+    35
+   ],
+   "native_size_px": [
+    215,
+    140
+   ],
+   "anchor_px": [
+    27,
+    31
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_rock_moss_L",
+   "file": "assets/pl_rock_moss_L.png",
+   "game_size_px": [
+    81,
+    54
+   ],
+   "native_size_px": [
+    324,
+    215
+   ],
+   "anchor_px": [
+    40,
+    50
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_rock_moss_M",
+   "file": "assets/pl_rock_moss_M.png",
+   "game_size_px": [
+    58,
+    40
+   ],
+   "native_size_px": [
+    231,
+    159
+   ],
+   "anchor_px": [
+    29,
+    36
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_rock_moss_S",
+   "file": "assets/pl_rock_moss_S.png",
+   "game_size_px": [
+    45,
+    28
+   ],
+   "native_size_px": [
+    179,
+    114
+   ],
+   "anchor_px": [
+    22,
+    24
+   ],
+   "layer": "sort",
+   "solid": true,
+   "note": "solid: like old logs/rocks, footprint on blocked tiles only"
+  },
+  {
+   "id": "pl_clover_a",
+   "file": "assets/pl_clover_a.png",
+   "game_size_px": [
+    63,
+    37
+   ],
+   "native_size_px": [
+    251,
+    147
+   ],
+   "anchor_px": [
+    31,
+    33
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  },
+  {
+   "id": "pl_clover_b",
+   "file": "assets/pl_clover_b.png",
+   "game_size_px": [
+    61,
+    33
+   ],
+   "native_size_px": [
+    243,
+    131
+   ],
+   "anchor_px": [
+    30,
+    29
+   ],
+   "layer": "decal",
+   "solid": false,
+   "note": "decorative ground cover, non-solid"
+  }
+ ]
+}

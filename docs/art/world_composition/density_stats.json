@@ -152,7 +152,6 @@
    "x_fern_a": 18,
    "x_moss": 16,
    "x_fern_b": 23,
-   "x_ref_fence": 1,
    "x_sign_single": 1
   },
   "plaza": {
@@ -179,10 +178,6 @@
    "x_tuft_b": 4,
    "x_tuft_a": 4,
    "x_bench": 2,
-   "x_ref_medallion": 1,
-   "x_ref_stall": 1,
-   "x_ref_cafe": 1,
-   "x_ref_notice": 1,
    "x_sign_double": 1
   },
   "river": {
