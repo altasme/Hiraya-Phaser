@@ -158,7 +158,7 @@ export class WorldScene extends Phaser.Scene {
   private canopy: Phaser.GameObjects.Image[] = [];
   /** Test hook: how many sorted images cover the Tamer or the next tile right now, and the highest alpha among them (must be low). */
   canopyState(): { covering: number; maxAlphaCovering: number } {
-    const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T; const r = new Phaser.Geom.Rectangle(px - T * 1.1, py - T * 1.9, T * 2.2, T * 2.6);
+    const px = (this.tamer.rx + 0.5) * T, py = (this.tamer.ry + 0.5) * T; const r = new Phaser.Geom.Rectangle(px - T * 1.1, py - T * 1.9, T * 2.2, T * 2.6);
     const cov = this.canopy.filter(im => im.depth > py && im.visible && Phaser.Geom.Intersects.RectangleToRectangle(r, im.getBounds()));
     return { covering: cov.length, maxAlphaCovering: cov.length ? Math.max(...cov.map(i => i.alpha)) : 0 };
   }
@@ -497,7 +497,7 @@ export class WorldScene extends Phaser.Scene {
     // Real elapsed time, not Phaser's smoothed delta (the smoothing averages frame times and made walking about 7 % slow when frames are long); capped so a stall does not teleport the Tamer.
     const realDt = this.lastUpdateAt < 0 ? delta : Math.min(100, Math.max(0, time - this.lastUpdateAt)); this.lastUpdateAt = time;
     this.tamer.update(time, realDt);
-    const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;
+    const px = (this.tamer.rx + 0.5) * T, py = (this.tamer.ry + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);
