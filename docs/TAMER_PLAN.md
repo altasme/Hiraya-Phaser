@@ -1,6 +1,6 @@
-# Tamer creation and Tamer art: plan (DRAFT for Director approval)
+# Tamer creation and Tamer art: plan (options APPROVED; art source open)
 
-Status: proposal by QA lead, 2026-12-25. Nothing here is built. Director's requirement: a fully customisable Tamer at the start (gender male/female, hair, eyes, nose, mouth, facial hair for male, clothes, pants, shoes), planned carefully before any NPC art.
+Status: by QA lead, 2026-12-25. The Director approved the choices and option counts in section 3 ("Approve the options"). Art source (section 5) is still open. Nothing here is built. Director's requirement: a fully customisable Tamer at the start (gender male/female, hair, eyes, nose, mouth, facial hair for male, clothes, pants, shoes), planned carefully before any NPC art.
 
 ## 1. What exists today
 - The design (`documentation/design/ux/tamer_creation.md`, server repo) has 2 bodies, 6 skin tones, 3 hair styles, 6 hair colours, 2 outfits.
@@ -63,6 +63,6 @@ Large preview with a turn button; tabs Body, Face, Hair, Outfit; Randomise; name
 Engineering work in step 2: new appearance fields on the server (`eye_style, eye_color, nose_style, mouth_style, facial_hair, top, bottom, shoes` replacing `outfit`), layered drawing in the client, the creation screen, and defaults for accounts that already exist. This also carries into the D1 test.
 
 ## 8. Decisions needed
-1. Approve the choices and counts in section 3, including skin tone, hair colour and eye colour.
-2. Are hair and clothes separate per gender (as counted above), or shared by both?
-3. Art source (section 5).
+1. Art source (section 5).
+
+Hair and clothes are separate per gender, as counted in section 3, unless the Director says otherwise.
