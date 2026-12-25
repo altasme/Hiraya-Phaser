@@ -349,14 +349,20 @@ export class WorldScene extends Phaser.Scene {
   private openEncounterSetup(v: import('../net/protocol').BattleView, src: string): void {
     if (v.phase === 'pending') { services.flow.open(); return; }          // the server shows the same encounter again whenever it is opened
     this.encNpc = v.setup?.npcId ?? ''; this.beastsBefore = {};
-    void services.api.beasts().then(r => { for (const b of r.data?.beasts ?? []) this.beastsBefore[b.id] = b.level; });
+    this.restNotice = '';
+    void services.api.beasts().then(r => {
+      const list = r.data?.beasts ?? []; for (const b of list) this.beastsBefore[b.id] = b.level;
+      // the server leaves out a fainted or unknown Beast of the saved formation and says so in the corrections: tell the player who sits out
+      const names = (v.setup?.corrections ?? []).filter(c => !!c.was).map(c => list.find(b => b.id === c.was)?.nickname ?? list.find(b => b.id === c.was)?.name).filter((n): n is string => !!n);
+      if (names.length) this.restNotice = `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} resting.`;
+    });
     // Encounter -> transition -> battle. No formation screen: positions are set in the menu only, the server uses the saved formation (battle_confirm without a formation).
     this.scene.stop('UI'); this.tr?.dispose();
     const ctl = services.ctl;
     this.tr = playBattleTransition(this, { kind: this.encNpc ? 'npc' : 'wild', habitat: habitatAt(services.data.region, ctl.x, ctl.y), ...(this.encNpc ? { banner: `${plainName(nameOf(this.encNpc))} challenges you!` } : {}) });
     services.flow.confirm();
   }
-  private tr: Transition | null = null; private entryFailed = false;
+  private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
   /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
   private entryRefused(code: string): void {
     this.entryFailed = true; this.tr?.cancel(); this.tr = null;
@@ -370,7 +376,7 @@ export class WorldScene extends Phaser.Scene {
     const runBattle = (): void => {
       this.scene.sleep();
       this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
-      const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => b.cameras.main.fadeIn(300, 6, 17, 11));   // the iris opens into the battle
+      const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => { b.cameras.main.fadeIn(300, 6, 17, 11); if (this.restNotice) { const m = this.restNotice; this.restNotice = ''; b.time.delayedCall(500, () => toast(b, m, 4500, 'info')); } });   // the iris opens into the battle
     };
     const tr = this.tr;
     if (tr) { this.tr = null; void tr.covered.then(() => { runBattle(); tr.dispose(); }); return; }       // encounter or NPC challenge: the transition already covers the screen
