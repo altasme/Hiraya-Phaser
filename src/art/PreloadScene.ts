@@ -36,6 +36,7 @@ export class PreloadScene extends Phaser.Scene {
     L.json('townmap', A + 'data/town_test_map.json');
     L.json('town_overrides', A + 'world/town/baked/town_overrides.json');
     L.image('terrain', A + 'world/placeholder/world_ph__terrain_atlas.png');
+    for (const n of [1, 2]) L.image('terrain_' + n, A + `world/placeholder/world_ph__terrain_atlas_${n}.png`);
     L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
     L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
     L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v3.png', { frameWidth: 96, frameHeight: 144 });

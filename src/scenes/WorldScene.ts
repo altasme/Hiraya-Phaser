@@ -115,9 +115,13 @@ export class WorldScene extends Phaser.Scene {
       }
       data.push(row);
     }
-    const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
-    const ts = map.addTilesetImage('terrain', 'terrain', T, T, 2, 4)!;
-    map.createLayer(0, ts, 0, 0)!.setDepth(0);
+    // The atlas is split over pages of 28 rows (224 tiles) so no texture is taller than 2048 px. Tile index i = row*8+col over the WHOLE atlas, so the map data is unchanged:
+    // page n draws the tiles [n*224, (n+1)*224) on its own layer (one tileset per layer, the plain Phaser path).
+    for (let n = 0; n === 0 || this.textures.exists('terrain_' + n); n++) {
+      const key = n === 0 ? 'terrain' : 'terrain_' + n, lo = n * 224;
+      const pm = this.make.tilemap({ data: data.map(r => r.map(i => (i >= lo && i < lo + 224 ? i - lo : -1))), tileWidth: T, tileHeight: T });
+      pm.createLayer(0, pm.addTilesetImage(key, key, T, T, 2, 4)!, 0, 0)!.setDepth(0);
+    }
     for (let n = 0; n < 3; n++) {
       const od: number[][] = [];
       for (let y = 0; y < mh; y++) { const r: number[] = []; for (let x = 0; x < mw; x++) r.push(this.art.overlays[`${x},${y}`]?.[n] ?? -1); od.push(r); }

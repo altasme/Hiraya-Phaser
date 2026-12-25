@@ -1,0 +1,140 @@
+{
+ "candidate_base": "b0b342b4b36e8e38bd3a503ad9668a35d8234370",
+ "runtime_files": [
+  {
+   "status": "M",
+   "file": "public/assets/data/world_ph__art_layer_v2.json",
+   "sha256_16": "352443e42811c22a",
+   "bytes": 175225
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__cave_gate_closed.png",
+   "sha256_16": "918cd7626d4b6f73",
+   "bytes": 279729,
+   "px": [
+    448,
+    334
+   ],
+   "rgba_mib": 0.57
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__cave_gate_open.png",
+   "sha256_16": "0c73e7431a970877",
+   "bytes": 279595,
+   "px": [
+    448,
+    334
+   ],
+   "rgba_mib": 0.57
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__glimmer_hollow.png",
+   "sha256_16": "3ea7d521ea8ec2e6",
+   "bytes": 124211,
+   "px": [
+    320,
+    256
+   ],
+   "rgba_mib": 0.31
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__props_atlas.png",
+   "sha256_16": "8a45e05d1d027cef",
+   "bytes": 2324894,
+   "px": [
+    1024,
+    1544
+   ],
+   "rgba_mib": 6.03
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__terrain_atlas.png",
+   "sha256_16": "a220ac84af4617ef",
+   "bytes": 1986250,
+   "px": [
+    544,
+    1904
+   ],
+   "rgba_mib": 3.95
+  },
+  {
+   "status": "M",
+   "file": "src/art/PreloadScene.ts",
+   "sha256_16": "86d15f40ea8a1de1",
+   "bytes": 3885
+  },
+  {
+   "status": "M",
+   "file": "src/art/WorldArt.ts",
+   "sha256_16": "1216a2c6d4d567d8",
+   "bytes": 11650
+  },
+  {
+   "status": "M",
+   "file": "src/scenes/BootScene.ts",
+   "sha256_16": "83c94cd6a43c8aa2",
+   "bytes": 6165
+  },
+  {
+   "status": "M",
+   "file": "src/scenes/WorldScene.ts",
+   "sha256_16": "8451604af1d116ff",
+   "bytes": 31938
+  },
+  {
+   "status": "A",
+   "file": "public/assets/world/placeholder/world_ph__terrain_atlas_1.png",
+   "sha256_16": "2b6adb71b7c365cb",
+   "bytes": 1923038,
+   "px": [
+    544,
+    1904
+   ],
+   "rgba_mib": 3.95
+  },
+  {
+   "status": "A",
+   "file": "public/assets/world/placeholder/world_ph__terrain_atlas_2.png",
+   "sha256_16": "ac1b47633ec9154c",
+   "bytes": 691147,
+   "px": [
+    544,
+    680
+   ],
+   "rgba_mib": 1.41
+  }
+ ],
+ "layer": {
+  "props": 2104,
+  "frames": 92,
+  "uses_by_family": {
+   "pl": 681,
+   "x": 1243,
+   "cv": 104,
+   "prop": 76
+  }
+ },
+ "sources": {
+  "sample_pack": {
+   "branch": "art/world-sample-pack",
+   "credits": 8
+  },
+  "cave": {
+   "branches": [
+    "art/cave-production",
+    "art/cave-corrections"
+   ],
+   "credits": 9
+  },
+  "tier1": {
+   "branch": "art/first-world-production",
+   "credits": 7
+  }
+ },
+ "not_included": "plaza furnishings and medallion (collision gated), Phase 1 procedural proofs, STANDINS reference crops, all Beast art (approval pending)"
+}
