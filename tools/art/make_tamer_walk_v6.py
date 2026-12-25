@@ -9,8 +9,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = HERE
 FW, FH = 96, 144; PX, PY = 48, 128; K = 4
-SKIN = (170, 170, 170, 255); CLOTH = (90, 130, 170, 255); CLOTH_D = (66, 100, 138, 255); HAIR = (60, 60, 60, 255); OUT = (20, 20, 20, 255); PACK = (140, 100, 60, 255); PACK_D = (104, 72, 42, 255)
-SKIN_FAR = (136, 136, 136, 255); CLOTH_FAR = (68, 102, 140, 255)
+# V6 colour: the figure is no longer a grey mannequin (same shapes, motion and sole line). PROCEDURAL colour pass, not painted art.
+SKIN = (226, 178, 140, 255); CLOTH = (58, 134, 112, 255); CLOTH_D = (40, 100, 84, 255); HAIR = (62, 42, 34, 255); OUT = (34, 24, 24, 255); PACK = (176, 118, 60, 255); PACK_D = (128, 82, 40, 255)
+TROUSER = (74, 80, 122, 255); TROUSER_FAR = (54, 60, 96, 255); BOOT = (104, 70, 44, 255); BOOT_FAR = (78, 52, 32, 255)
+SKIN_FAR = (192, 146, 110, 255); CLOTH_FAR = (46, 108, 90, 255)
 def font(sz):
     try: return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", sz)
     except Exception: return ImageFont.load_default()
@@ -93,11 +95,11 @@ def build(view, P, extra):
     def draw_leg(name, col=None, back=False):
         hip, knee, foot = legs[name]
         if view != "left":
-            col = SKIN_FAR if back else SKIN; c.cap(hip, knee, 10.0, col); c.cap(knee, foot, 8.2, col); c.ell(knee[0], knee[1], 4.6, 4.2, col, ow=0.9)
-            sg = 1 if view == "down" else -1; c.cap((foot[0], foot[1] - 0.8), (foot[0], foot[1] + sg * 0.4), 6.4, col); return
-        col = col or (SKIN_FAR if name == "far" else SKIN)
+            col = TROUSER_FAR if back else TROUSER; bc = BOOT_FAR if back else BOOT; c.cap(hip, knee, 10.0, col); c.cap(knee, foot, 8.2, col); c.ell(knee[0], knee[1], 4.6, 4.2, col, ow=0.9)
+            sg = 1 if view == "down" else -1; c.cap((foot[0], foot[1] - 5.0), (foot[0], foot[1] - 0.5), 7.4, bc); c.cap((foot[0], foot[1] - 0.8), (foot[0], foot[1] + sg * 0.4), 6.4, bc); return
+        col = TROUSER_FAR if name == "far" else TROUSER; bc = BOOT_FAR if name == "far" else BOOT
         c.cap(hip, knee, 9.5, col); c.cap(knee, foot, 8.5, col)
-        fx = foot[0] + d * 3.5; c.cap((foot[0], foot[1] - 1.0), (fx, foot[1] - 0.2), 7.0, col)
+        fx = foot[0] + d * 3.5; c.cap((foot[0], foot[1] - 5.0), (foot[0], foot[1] - 0.5), 8.0, bc); c.cap((foot[0], foot[1] - 1.0), (fx, foot[1] - 0.2), 7.0, bc)
     def draw_pair():
         # the leg whose foot is nearer the camera is drawn last; the farther one is shaded darker so the alternation reads
         ydn = {n: legs[n][2][1] for n in ("near", "far")}; first, second = sorted(("near", "far"), key=lambda n: ydn[n] * (1 if view == "down" else -1))
@@ -136,7 +138,13 @@ def build(view, P, extra):
         c.ell(hx0, hy0, 12.5, 13.0, SKIN)
         if view == "down": c.d.pieslice([(hx0 - 12.8) * K, (hy0 - 13.2) * K, (hx0 + 12.8) * K, (hy0 + 12.6) * K], 180, 360, fill=HAIR); c.d.arc([(hx0 - 13.4) * K, (hy0 - 13.8) * K, (hx0 + 13.4) * K, (hy0 + 13.2) * K], 180, 360, fill=OUT, width=int(2.2 * K))
         elif view == "up": c.ell(hx0, hy0 - .4, 13, 13.4, HAIR)
-        else:
+        if view == "down":
+            for ex in (-4.6, 4.6): c.ell(hx0 + ex, hy0 + 3.2, 1.7, 2.1, (30, 22, 24, 255), ow=0.0); c.ell(hx0 + ex + .5, hy0 + 2.5, .6, .6, (255, 255, 255, 255), ow=0.0)
+            c.d.line(c.P([(hx0 - 2.0, hy0 + 8.2), (hx0 + 2.0, hy0 + 8.2)]), fill=(150, 96, 84, 255), width=int(0.9 * K))
+            c.ell(hx0 - 7.4, hy0 + 6.4, 2.0, 1.2, (236, 140, 120, 255), ow=0.0); c.ell(hx0 + 7.4, hy0 + 6.4, 2.0, 1.2, (236, 140, 120, 255), ow=0.0)
+        if view == "left":
+            c.ell(hx0 + d * 5.2, hy0 + 3.2, 1.6, 2.1, (30, 22, 24, 255), ow=0.0); c.ell(hx0 + d * 5.2 + .5, hy0 + 2.5, .55, .55, (255, 255, 255, 255), ow=0.0)
+        if view == "left":   # hair cap (side views), drawn after the face so the eye stays on the skin
             c.d.pieslice([(hx0 - 12.8) * K, (hy0 - 13.2) * K, (hx0 + 12.8) * K, (hy0 + 12.6) * K], 180, 360, fill=HAIR); c.d.pieslice([(hx0 - 12.8) * K, (hy0 - 13.2) * K, (hx0 + 12.8) * K, (hy0 + 12.6) * K], 270 if d < 0 else 90, 450 if d < 0 else 270, fill=HAIR)
             c.d.arc([(hx0 - 13.4) * K, (hy0 - 13.8) * K, (hx0 + 13.4) * K, (hy0 + 13.2) * K], 180, 360, fill=OUT, width=int(2.2 * K))
         # ponytail (motion-study accessory): spring offset (dx, dy) relative to its rest anchor
