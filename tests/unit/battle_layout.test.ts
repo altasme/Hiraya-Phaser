@@ -18,7 +18,7 @@ function layoutFor(set: string, player: string[], enemy: string[], W: number, H:
 const ids = Array.from({ length: 8 }, (_, i) => `beast_ph_0${i + 1}`);
 const rectsOverlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-for (const set of ["placeholder", "beasts_v2", "beasts"]) describe(`V formation (${set})`, () => {
+for (const set of ["placeholder", "beasts_approved", "beasts"]) describe(`V formation (${set})`, () => {
   const wide = ["beast_ph_04", "beast_ph_06", "beast_ph_02"], tall = ["beast_ph_07", "beast_ph_08", "beast_ph_03"], first = ["beast_ph_01", "beast_ph_03", "beast_ph_07"];
   for (const [W, H, dock] of SCREENS) it(`${W}x${H} dock ${dock}: worst-case rosters have no overlap, no clipping, a real V`, () => {
     const stageH = H - dock; let worst = 9;
@@ -45,21 +45,21 @@ for (const set of ["placeholder", "beasts_v2", "beasts"]) describe(`V formation 
   });
 });
 
-describe("Beast art policy (director directive 2026-12-24)", () => {
-  it("no species is approved, so every Beast shows the neutral placeholder by default", () => { expect(APPROVED_SPECIES.size).toBe(0); });
-  it("rejected/unapproved sets can never be chosen outside a dev build", () => {
+describe("Beast art policy (director directives 2026-12-24 and 2026-12-25)", () => {
+  it("all eight species of the approved Batch 1 are approved, none of them from the rejected M1 folder", () => { expect(APPROVED_SPECIES.size).toBe(8); for (const id of ids) expect(APPROVED_SPECIES.has(id)).toBe(true); });
+  it("the rejected M1 set can never be chosen outside a dev build", () => {
     for (const p of [null, "m1", "v2", "beasts", "beasts_v2"]) expect(chooseDevSet(false, p)).toBeNull();
   });
-  it("in a dev build only the explicit switch values select a rejected/unapproved set", () => {
+  it("in a dev build only the explicit switch value selects the rejected M1 set", () => {
     expect(chooseDevSet(true, null)).toBeNull(); expect(chooseDevSet(true, "x")).toBeNull();
-    expect(chooseDevSet(true, "m1")).toBe("beasts"); expect(chooseDevSet(true, "v2")).toBe("beasts_v2");
+    expect(chooseDevSet(true, "m1")).toBe("beasts"); expect(chooseDevSet(true, "v2")).toBeNull();
   });
 });
 
 // ---- Ground placement (director correction 2026-12-24): every Beast must look planted on the battlefield, in every row, for every species ----
 describe("ground placement: backdrop fit and feet on the ground plane", () => {
   const BG = { texW: 1920, texH: 1080 };
-  for (const set of ["placeholder", "beasts_v2", "beasts"]) for (const [W, H, dock] of SCREENS) it(`${set} ${W}x${H}: every species in every row stands below the horizon, perspective grows downward, shadows stay on the stage`, () => {
+  for (const set of ["placeholder", "beasts_approved", "beasts"]) for (const [W, H, dock] of SCREENS) it(`${set} ${W}x${H}: every species in every row stands below the horizon, perspective grows downward, shadows stay on the stage`, () => {
     const stageH = H - dock, bd = fitBackdrop({ width: W, stageHeight: stageH, ...BG });
     // the backdrop covers the whole stage and its horizon is inside the stage
     expect(bd.scale * BG.texW).toBeGreaterThanOrEqual(W - 0.5); expect(bd.scale * BG.texH).toBeGreaterThanOrEqual(stageH - 0.5);
