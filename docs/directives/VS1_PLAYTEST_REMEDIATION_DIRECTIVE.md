@@ -1,5 +1,8 @@
 # DIRECTIVE: VS-1 PLAYTEST REMEDIATION (issued by ART at the Director's request, 2026-12-25)
 
+> **SUPERSEDED / NOT A DIRECTIVE.** This was an ART draft written before the Director's typed directive "VS-1 Presentation and Gameplay Recovery" arrived. That directive governs; where this text differs (for example Beast art stays behind the species approval sheet, battle entry follows DES decision D-DES-092) this text is void. Do not treat it as a Director directive.
+
+
 To: DES, ENG, ART. From: Director (drafted and issued by ART on his instruction after reading the repo).
 Supersedes for these four items: the ART freeze in the "Begin VS-1 human playtest" directive. Candidate `a0496cbfe24b1a84b0e282f616aa7df7c863fae4` stays frozen as **Playtest 1 (placeholder baseline)**; every change below targets a new candidate, **Playtest 2**.
 
