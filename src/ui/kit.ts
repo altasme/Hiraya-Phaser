@@ -55,7 +55,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
 }
 
 /** Text field backed by a real DOM input (keyboard, paste, mobile keyboard and password managers all work). */
-export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: number, placeholder: string, password = false, value = ''): { dom: Phaser.GameObjects.DOMElement; value: () => string } {
+export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: number, placeholder: string, password = false, value = ''): { dom: Phaser.GameObjects.DOMElement; value: () => string; setError: (on: boolean) => void } {
   const el = document.createElement('input');
   el.type = password ? 'password' : 'text';
   el.placeholder = placeholder; el.value = value;
@@ -63,7 +63,9 @@ export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: n
   Object.assign(el.style, { width: w + 'px', height: h + 'px', boxSizing: 'border-box', padding: '0 14px', fontSize: Math.round(h * 0.4) + 'px', fontFamily: SANS, color: TEXT.cream, background: INPUT.rest.bg, border: '2px solid ' + INPUT.rest.border, borderRadius: '10px', outline: 'none' });
   el.addEventListener('focus', () => { el.style.borderColor = INPUT.focus.border; el.style.background = INPUT.focus.bg; });
   el.addEventListener('blur', () => { el.style.borderColor = INPUT.rest.border; el.style.background = INPUT.rest.bg; });
-  return { dom: scene.add.dom(x, y, el), value: () => el.value };
+  let err = false; el.addEventListener('input', () => { if (err) { err = false; el.style.borderColor = INPUT.focus.border; } });
+  const dom = scene.add.dom(x - w / 2, y, el).setOrigin(0, 0.5);   // Phaser mis-measures a padded input before it is attached (content width only), which shifted a centred field 16 px right: anchor its left edge instead
+  return { dom, value: () => el.value, setError: (on: boolean) => { err = on; el.style.borderColor = on ? INPUT.error.border : INPUT.rest.border; el.style.background = on ? INPUT.error.bg : INPUT.rest.bg; } };
 }
 
 export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: number, ratio: number, color = 0x6fc25a): Phaser.GameObjects.Container {
