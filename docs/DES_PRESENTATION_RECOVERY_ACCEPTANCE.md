@@ -9,7 +9,7 @@ Journey/integration tests DES will add once ENG delivers the flow. They are not 
 | B2 | NPC challenge (Scout, Angler, Prospector, Warden): same as B1, banner shows the Tamer's name | browser |
 | B3 | Saved formation respected: set Front/Mid/Back in the menu, save, fight; the battle's positions equal the saved ones | browser + server state |
 | B4 | Menu changes persist: save, reload page, reopen the menu: same positions; reload during a battle resumes it without resetting the formation | browser |
-| B5 | Invalid formation (fainted Beast placed, or fewer than three Beasts, or one Beast only): battle still starts safely with the server correction and a log line; no blocking dialog; with no ready Beast the fight does not start and the "needs rest" message shows | browser + integration |
+| B5 | Invalid or incomplete saved formation (fainted Beast placed, fewer than three Beasts, one Beast only): no battle starts, the client cancels safely (wild encounter persists, NPC battle discarded), the "can't battle" message shows with an "Open formation" button, the player can walk and fix it in the menu, then the next fight starts; with no ready Beast the same message shows (D-DES-092) | browser + integration |
 | B6 | Cancel/flee still works from the battle; transition does not trap the player if the server is slow (8 s timeout returns to the world) | browser, with delayed server |
 | B7 | Battle rules unchanged: existing 49 integration tests and journey steps stay green, wide-V layout test unchanged | automated |
 | B8 | Transition honours reduce-motion and shows no more than 3 flashes per second | unit/browser |
