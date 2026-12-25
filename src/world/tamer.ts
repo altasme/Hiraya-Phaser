@@ -22,6 +22,8 @@ export class Tamer {
   private phase = 0; private wasWalking = false; private walkBegan = 0; private stoppedAt = -1e9; private lastMoveAt = -1e9;
   /** meters of progress this frame, for tests and the velocity-driven animation */
   speedTilesPerS = 0;
+  /** render velocity in tiles per second this frame (read by the animation); (0,0) when standing */
+  vx = 0; vy = 0;
 
   /** `requestStep(dir)` returns the tile the controller predicted and sent, or null when the step was refused or throttled. */
   constructor(x: number, y: number, private requestStep: (d: Dir) => Tile | null) { this.cx = this.fx = x; this.cy = this.fy = y; }
@@ -51,6 +53,7 @@ export class Tamer {
 
   update(now: number, dtMs: number): void {
     this.pump();
+    const px0 = this.fx, py0 = this.fy;
     let budget = TILES_PER_S * (dtMs / 1000) * (this.easing ? EASE_BACK_FACTOR : 1), moved = 0;
     if (this.queue.length === 1 && !this.held && !this.easing) {                 // smooth stop: slow down over the last 0.4 tile
       const t = this.queue[0]!; budget *= Math.min(1, Math.max(0.45, Math.hypot(t.x - this.fx, t.y - this.fy) / 0.4));
@@ -66,6 +69,7 @@ export class Tamer {
     if (!this.queue.length) this.easing = false;
     this.phase = (this.phase + (moved * 64) / GROUND_PX_PER_CYCLE[this.facing]) % 1;
     this.speedTilesPerS = dtMs > 0 ? moved / (dtMs / 1000) : 0;
+    this.vx = dtMs > 0 ? (this.fx - px0) / (dtMs / 1000) : 0; this.vy = dtMs > 0 ? (this.fy - py0) / (dtMs / 1000) : 0;
     if (moved > 0) this.lastMoveAt = now;
   }
 

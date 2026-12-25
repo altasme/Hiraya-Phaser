@@ -36,6 +36,7 @@ export class WorldScene extends Phaser.Scene {
   private touchDir: Dir | '' = '';
   private tapDir: Dir | '' = '';   // a very short tap still moves one step: remembered until the next frame reads it
   private route: Dir[] = [];
+  private lastUpdateAt = -1;
   private gateClosed: Phaser.GameObjects.Image[] = [];
   private gateOpenImgs: Phaser.GameObjects.Image[] = [];
   private status!: Phaser.GameObjects.Text;
@@ -459,7 +460,9 @@ export class WorldScene extends Phaser.Scene {
       d = '';
     }
     this.tamer.held = d; this.tamer.held2 = d2;
-    this.tamer.update(time, delta);
+    // Real elapsed time, not Phaser's smoothed delta (the smoothing averages frame times and made walking about 7 % slow when frames are long); capped so a stall does not teleport the Tamer.
+    const realDt = this.lastUpdateAt < 0 ? delta : Math.min(100, Math.max(0, time - this.lastUpdateAt)); this.lastUpdateAt = time;
+    this.tamer.update(time, realDt);
     const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
