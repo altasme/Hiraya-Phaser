@@ -395,8 +395,11 @@ export class WorldScene extends Phaser.Scene {
   /** The objective strip needs the player's Beasts (progress). Read from the server at most every 4 s, then redraw the strip. */
   private refreshBeasts(): void {
     if (Date.now() - this.beastAt < 4000) return; this.beastAt = Date.now();
-    void services.api.beasts().then((r) => { if (r.ok && r.data) { this.beastCache = r.data.beasts; if (this.objectiveT?.active) this.objectiveT.setText(services.allowProposed ? str(services.data, objectiveKey({ beasts: this.beastCache, npcs: services.ctl.npcs, pois: services.ctl.pois, ...inferProgress(this.beastCache, services.ctl.npcs, services.ctl.pois), riverReached: this.riverSeen }), true) : ''); } });
+    void services.api.beasts().then((r) => { if (r.ok && r.data) { this.beastCache = r.data.beasts; if (this.objectiveT?.active) this.setObjective(services.allowProposed ? str(services.data, objectiveKey({ beasts: this.beastCache, npcs: services.ctl.npcs, pois: services.ctl.pois, ...inferProgress(this.beastCache, services.ctl.npcs, services.ctl.pois), riverReached: this.riverSeen }), true) : ''); } });
   }
+
+  /** The objective strip has a dark background and padding: with empty text it still drew a small black square at the top left of the HUD (QA A4). Hide it when there is no text. */
+  private setObjective(text: string): void { this.objectiveT.setText(text).setVisible(!!text); }
 
   private refreshHud(): void {
     if (!this.status) return;
@@ -404,7 +407,7 @@ export class WorldScene extends Phaser.Scene {
     if (habitatAt(services.data.region, ctl.x, ctl.y) === 'hab_river_lake') this.riverSeen = true;
     this.refreshBeasts();
     const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });
-    this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
+    this.setObjective(services.allowProposed ? str(services.data, key, true) : '');
     this.syncGate();
     // No battle-ready Beast: the server starts no encounter, so say why (at most every 20 s, only inside an encounter zone and only once the Beast list is known). DES spec section 1.2.
     if (habitatAt(services.data.region, ctl.x, ctl.y) && this.beastCache.length > 0 && !this.beastCache.some((b) => b.ready) && Date.now() - this.restToastAt > 20000) { this.restToastAt = Date.now(); toast(this, 'Your Beasts need rest. Visit the Tamer Center.', 4000, 'error'); }
