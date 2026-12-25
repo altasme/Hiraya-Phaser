@@ -35,7 +35,7 @@ export function handOf(view: SView, d: GameData): CardView[] {
 export function toPresentationView(view: SView, d: GameData): PView {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; const mine = cur && cur.side === "player" ? cur : undefined;
   return { units: unitsOf(view, d), hand: handOf(view, d), ap: mine?.ap ?? 0, apMax: mine?.maxAp ?? 0, turn: st.round, background: FOREST_BACKGROUND,
-    ...(st.current ? { current: st.current } : {}), capsules: st.capsules };
+    ...(st.current ? { current: st.current } : {}), order: [...st.order], capsules: st.capsules };
 }
 
 /** The animation script for one batch of server events. `before` is the model BEFORE the batch (used only for names in log lines). */
