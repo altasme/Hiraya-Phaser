@@ -240,7 +240,7 @@ export class UIScene extends Phaser.Scene {
     const confirm = !!this.init0.setup, s = this.init0.setup?.setup;
     const w = Math.min(W * 0.96, 1020 * k), h = Math.min(H * 0.94, 620 * k), p = this.card(w, h, confirm ? (s?.npcId ? `Challenge: ${nameOf(s.npcId)}` : 'A wild Beast appeared!') : 'Your formation', k);
     const m = this.fm; if (!m) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); this.closeBtn(p, w, h, k, 'Close', () => this.back()); return; }
-    p.add(text(this, -w * (confirm ? 0.1 : 0), -h / 2 + 66 * k, confirm ? 'Check your formation, then press Fight.' : 'Positions cannot change once the battle starts.', 15 * k, COL.dim).setOrigin(0.5));
+    p.add(text(this, -w * (confirm ? 0.1 : 0), -h / 2 + 66 * k, confirm ? 'Check your formation, then press Fight.' : 'Set your positions here. Battles start with this formation.', 15 * k, COL.dim).setOrigin(0.5));
     const sel = this.selected; const rowsX: Array<'Back' | 'Mid' | 'Front'> = ['Back', 'Mid', 'Front'];
     const areaW = w * (confirm ? 0.62 : 0.9), cellW = areaW / 3 - 10 * k, cx0 = confirm ? -w * 0.17 : 0;
     rowsX.forEach((label, i) => {

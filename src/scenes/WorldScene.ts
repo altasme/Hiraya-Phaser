@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { Tamer, FRAME, type Dir } from '../world/tamer';
+import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
@@ -302,8 +303,12 @@ export class WorldScene extends Phaser.Scene {
     flow.hooks = {
       onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
-      onLeft: (persisted) => { ctl.locked = false; this.panelOpen = false; this.waiting = persisted; ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud(); },
-      onError: (c) => { ctl.status = c; this.refreshHud(); },
+      onLeft: (persisted) => {
+        ctl.locked = false; this.panelOpen = false; this.waiting = persisted; this.tr = null;
+        if (this.entryFailed) { this.entryFailed = false; this.refreshHud(); toast(this, "Your formation can't battle yet. Set it in the Party menu.", 4000, 'error'); this.time.delayedCall(300, () => this.openUi('formation')); return; }
+        ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud();
+      },
+      onError: (c) => { if (this.tr) { this.entryRefused(c); this.refreshHud(); return; } ctl.status = c; this.refreshHud(); },
     };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (this.panelOpen || ctl.locked || over.length) return;
@@ -341,16 +346,32 @@ export class WorldScene extends Phaser.Scene {
     if (v.phase === 'pending') { services.flow.open(); return; }          // the server shows the same encounter again whenever it is opened
     this.encNpc = v.setup?.npcId ?? ''; this.beastsBefore = {};
     void services.api.beasts().then(r => { for (const b of r.data?.beasts ?? []) this.beastsBefore[b.id] = b.level; });
-    this.scene.stop('UI'); this.scene.launch('UI', { screen: 'formation', overlay: true, setup: v, source: src });
+    // Encounter -> transition -> battle. No formation screen: positions are set in the menu only, the server uses the saved formation (battle_confirm without a formation).
+    this.scene.stop('UI'); this.tr?.dispose();
+    const ctl = services.ctl;
+    this.tr = playBattleTransition(this, { kind: this.encNpc ? 'npc' : 'wild', habitat: habitatAt(services.data.region, ctl.x, ctl.y), ...(this.encNpc ? { banner: `${plainName(nameOf(this.encNpc))} challenges you!` } : {}) });
+    services.flow.confirm();
+  }
+  private tr: Transition | null = null; private entryFailed = false;
+  /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
+  private entryRefused(code: string): void {
+    this.entryFailed = true; this.tr?.cancel(); this.tr = null;
+    if (code !== 'invalid_formation') this.entryFailed = false;
+    services.ctl.status = code === 'invalid_formation' ? "Your formation can't battle yet. Set it in the Party menu." : code;
+    services.flow.cancel();
   }
   private encNpc = ''; private beastsBefore: Record<string, number> = {};
   private startBattle(v: import('../net/protocol').BattleView): void {
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
-    this.cameras.main.fadeOut(180, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
+    const runBattle = (): void => {
       this.scene.sleep();
       this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
-    });
+      const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => b.cameras.main.fadeIn(300, 6, 17, 11));   // the iris opens into the battle
+    };
+    const tr = this.tr;
+    if (tr) { this.tr = null; void tr.covered.then(() => { runBattle(); tr.dispose(); }); return; }       // encounter or NPC challenge: the transition already covers the screen
+    this.cameras.main.fadeOut(180, 0, 0, 0);                                                         // a battle that was already running (reload): short fade
+    this.cameras.main.once('camerafadeoutcomplete', runBattle);
   }
   private endBattle(): void {
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
