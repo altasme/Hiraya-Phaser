@@ -1,22 +1,22 @@
 // Beast artwork policy (pure, no Phaser, unit-tested). Director directive 2026-12-24:
-//   * The old M1 images stay REJECTED. Director 2026-12-25: "the latest batch of beasts are the ones approved" = Batch 1 (the former beasts_v2), now public/assets/beasts_approved, all eight species.
-//   * A Beast with no approved artwork still shows a NEUTRAL placeholder.
-//   * The rejected M1 set exists only behind an explicit development-only switch (?beasts=m1 in `vite dev`) and is stripped from production builds.
-// To approve further artwork: add the species id to APPROVED_SPECIES and put the files under public/assets/beasts_approved/<id>/ (see src/art/beasts.ts).
+//   * The old M1 images are REJECTED. Batch 1 (v2) is NOT approved. Nothing is approved right now.
+//   * Production and default builds show a NEUTRAL placeholder for every Beast that has no approved artwork.
+//   * Rejected / unapproved sets exist only behind an explicit development-only switch (?beasts=m1 | ?beasts=v2 in `vite dev`), and are stripped from production builds.
+// To approve artwork later: add the species id to APPROVED_SPECIES and put the files under public/assets/beasts_approved/<id>/ (see src/art/beasts.ts).
 
 export type SizeClass = 'S' | 'M' | 'L';
 /** Size classes from the game data (public/data/beasts/*.json `size_class`). Unknown species fall back to M. */
 export const SIZE_CLASS: Readonly<Record<string, SizeClass>> = {
   beast_ph_01: 'S', beast_ph_02: 'M', beast_ph_03: 'M', beast_ph_04: 'S', beast_ph_05: 'M', beast_ph_06: 'M', beast_ph_07: 'L', beast_ph_08: 'L',
 };
-/** Species with APPROVED production artwork: all eight, Batch 1 (Director 2026-12-25). */
-export const APPROVED_SPECIES: ReadonlySet<string> = new Set<string>(['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08']);
+/** Species with APPROVED production artwork. EMPTY: none is approved today. */
+export const APPROVED_SPECIES: ReadonlySet<string> = new Set<string>();
 
-export type DevSet = 'beasts';
-/** Only a development build (`vite dev`) may choose the rejected M1 set, and only with an explicit query value. */
+export type DevSet = 'beasts' | 'beasts_v2';
+/** Only a development build (`vite dev`) may choose a rejected/unapproved set, and only with an explicit query value. */
 export function chooseDevSet(isDevBuild: boolean, param: string | null): DevSet | null {
   if (!isDevBuild) return null;
-  return param === 'm1' ? 'beasts' : null;
+  return param === 'm1' ? 'beasts' : param === 'v2' ? 'beasts_v2' : null;
 }
 
 /** Visible size of the placeholder silhouette, same ballpark as the real Beasts of the class so the battle layout is tested with true-to-scale bounds. */
