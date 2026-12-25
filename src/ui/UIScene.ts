@@ -167,7 +167,7 @@ export class UIScene extends Phaser.Scene {
   private authScreen(W: number, H: number, k: number, mode: 'login' | 'register'): void {
     const reg = mode === 'register', side = H < 560 && W / H > 1.55;               // short landscape (phones): logo on the left, form on the right
     this.atmosphere(W, H, k);
-    const pw0 = Math.min(W * 0.92, 460 * k), w = side ? Math.min(W * 0.46, 430 * k) : pw0, h = (reg ? 468 : 446) * k, dx = side ? W * 0.24 : 0;
+    const pw0 = Math.min(W * 0.92, 460 * k), w = side ? Math.min(W * 0.46, 430 * k) : pw0, pitch = (side ? 68 : 76) * k, h = (reg ? 468 : 446) * k - (side ? (reg ? 3 : 2) * 8 * k : 0), dx = side ? W * 0.24 : 0;
     const panelTop = H / 2 - h / 2, logoH = Math.max(40, Math.min(H * 0.2, panelTop - 24 * k));
     const lx = side ? W * 0.27 : W / 2, ly = side ? H / 2 - 20 * k : panelTop - logoH / 2 - 10 * k;
     const logo = this.add.image(lx, ly, 'logo'); logo.setScale(Math.min(side ? (W * 0.36) / logo.width : logoH / logo.height, (W * 0.8) / logo.width));
@@ -181,10 +181,10 @@ export class UIScene extends Phaser.Scene {
     const fw = w - 60 * k, lab = (y: number, s: string) => p.add(text(this, -fw / 2, y, s, 11 * k, TEXT.dim, { fontStyle: 'bold' }).setOrigin(0, 0.5).setLetterSpacing(1.5));
     p.add(text(this, 0, -h / 2 + 66 * k, reg ? 'Begin your journey, Tamer.' : 'Welcome back, Tamer.', 14 * k, TEXT.dim, { fontFamily: FONT, fontStyle: 'italic' }).setOrigin(0.5));
     const top = -h / 2 + 100 * k; let y = top;
-    lab(y, 'EMAIL'); const em = this.fieldRow(y + 28 * k, fw, k, 'Email', false, '', dx); y += 76 * k;
-    lab(y, 'PASSWORD'); const pw = this.fieldRow(y + 28 * k, fw, k, 'Password', true, '', dx); y += 76 * k;
+    lab(y, 'EMAIL'); const em = this.fieldRow(y + 28 * k, fw, k, 'Email', false, '', dx); y += pitch;
+    lab(y, 'PASSWORD'); const pw = this.fieldRow(y + 28 * k, fw, k, 'Password', true, '', dx); y += pitch;
     let pw2: ReturnType<typeof this.fieldRow> | undefined;
-    if (reg) { lab(y, 'REPEAT PASSWORD'); pw2 = this.fieldRow(y + 28 * k, fw, k, 'Repeat password', true, '', dx); y += 76 * k; }
+    if (reg) { lab(y, 'REPEAT PASSWORD'); pw2 = this.fieldRow(y + 28 * k, fw, k, 'Repeat password', true, '', dx); y += pitch; }
     else { const fg = text(this, fw / 2, y - 8 * k, 'Forgot password?', 12 * k, TEXT.dim, { fontStyle: 'italic' }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true }); fg.setName('forgot-password');
       fg.on('pointerover', () => fg.setColor(TEXT.heading)).on('pointerout', () => fg.setColor(TEXT.dim)); fg.on('pointerup', () => this.say('Password reset is not available in this test build.', 'info')); p.add(fg); y += 20 * k; }
     let busy = false;
