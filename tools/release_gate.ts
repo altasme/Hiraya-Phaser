@@ -1,5 +1,5 @@
 // Release gate: rejects a production build (dist/) that contains (1) rejected or unapproved Beast artwork, (2) the sample-data Battle route, (3) the demo-taming UI/call.
-// Director decision 2026-12-24: M1 images are rejected, Batch 1 (beasts_v2) is not approved; sample routes and demo-tame must not reach production.
+// Director decisions: M1 images are rejected (2026-12-24); Batch 1 is approved and ships as assets/beasts_approved (2026-12-25), the old beasts_v2 folder must not ship; sample routes and demo-tame must not reach production.
 // Usage: node tools/release_gate.ts [dist]   Exit 1 lists every violation. Used by `npm run gate`, tools/package_release.ts and CI.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
