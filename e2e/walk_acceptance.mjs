@@ -61,6 +61,7 @@ try {
   step("diagonal segments are drawn as a straight line (deviation under 0.35 tile)", out.filter((o) => o.maxDeviationTiles !== undefined).every((o) => o.maxDeviationTiles < 0.35), JSON.stringify(out.filter((o) => o.maxDeviationTiles !== undefined)));
   const acct = (await sql(`select account_id id from tamers order by 1 limit 1`))[0].id; const row = (await sql(`select pos_x, pos_y from tamers where account_id = '${acct}'`))[0]; const last = S.at(-1);
   step(`the server's tile equals the drawn tile at the end (server ${row.pos_x},${row.pos_y}; drawn ${Math.round(last[3])},${Math.round(last[4])})`, row.pos_x === Math.round(last[3]) && row.pos_y === Math.round(last[4]));
+  const rej = frames.filter((m) => m.type === "move_reject" || m.type === "error" || m.code); console.log("  server rejects/errors during the run:", rej.length, JSON.stringify(rej.slice(0, 3)).slice(0, 300));
   step("no console or page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 } catch (e) { step("walk acceptance aborted", false, String(e).slice(0, 300)); }
 await ctx.close(); await browser.close(); server.close(); await stack.stop(); const bad = results.filter((x) => !x).length; console.log(`${results.length - bad}/${results.length} steps passed`); process.exit(bad ? 1 : 0);
