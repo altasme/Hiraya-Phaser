@@ -13,3 +13,6 @@ tsc clean; unit 173/173; real-server integration 62/62; build and release gate p
 - River: the water shows a visible square tile pattern.
 ## Not done / not verified
 Beast art (grey "?" remains); human feel; recording of the integrated build; Redmi 14C; CI on this branch; plaza props non-solid decoration only; forest and town views not yet reviewed by DES against the reference.
+
+## Update (DES): Beast integration reverted on the branch
+ENG merged ART's bundle tip `0449b09`, which carries the Beast integration `5bc29d5`. The Director's order requires his approval of ART's 8-species sheet first, so DES reverted `5bc29d5` with a normal revert commit (no force, history kept). To bring the Beasts in once he approves: revert that revert commit. Verified on the reverted tip c8ac319 (backend 6ad1fc1): tsc clean, build + gate pass, unit 173/173, integration 62/62, journey 133/133 (one run), battle layout/style files identical to 7b18c81, `APPROVED_SPECIES` empty.
