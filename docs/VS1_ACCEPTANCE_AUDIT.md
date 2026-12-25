@@ -53,6 +53,12 @@ The pocket x73-87, y60-67 (120 walkable tiles) is reachable but belonged to no h
 - **ART world review:** `docs/reviews/ART_WORLD_REVIEW.md` (not approved yet: 1 blocking placement problem, 3 collision decisions).
 - ART `art/cave-corrections` @0aa8428: positions reviewed against data only (see ART message reply); in-game verification, collision of every new prop, outer-rim check and walking-route verification NOT done; ENG texture review and Redmi 14C pending.
 
+## D3. Evidence levels after the Director update of 2026-12-25 (read this before the tables)
+- **Automated, real server (DES-run):** integration 53/53 (scenarios, cooldown/rematch, recovery, staging taming, beach habitat), unit 156, engine card test (Wildlands, 26). ENG-reported: clean-clone runs.
+- **Browser-level, headless Chromium (DES-run):** journey 131/131 (one DES run on candidate content; ENG saw a test defect on an earlier version, fixed in 0e48ffd; repeatability is ENG's task), staging-configuration journey 15/15, layout, placement, CSP.
+- **Human playtest: NONE. Redmi 14C: NONE. Live Cloudflare journey in a normal browser: NONE.** VS-1 is NOT accepted.
+- Director ruling: Hollow ring front stones stay non-solid, no new collision rectangles.
+
 ## E. Not implemented / blocking external playtest (honest list)
 - No HTTPS staging URL and no deployment (ENG; no paid infrastructure approved).
 - No human desktop journey (Gate 2). No Android / Redmi 14C result (Gate 3).
