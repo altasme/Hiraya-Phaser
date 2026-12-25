@@ -21,7 +21,12 @@ interface Init { screen?: ScreenName; overlay?: boolean; npcId?: string; setup?:
 export interface ResultData { view: BattleView; beastsBefore: Record<string, number>; npcName?: string }
 
 /** Starter one-liners are ART's/Godot's shipped wording (not server data). */
-const BLURB: Record<string, string> = { beast_ph_01: 'Quick and light on its feet.', beast_ph_02: 'Sturdy and hard to knock down.', beast_ph_03: 'Poisons what it bites.' };
+// Director playtest directive: personality and fantasy only, never combat statistics, on the starter screen.
+const BLURB: Record<string, string> = {
+  beast_ph_01: 'A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.',
+  beast_ph_02: 'A steadfast beast shaped by the strength of the earth. Patient and powerful, it stands firm when the wilderness tests its limits.',
+  beast_ph_03: 'A cunning predator that moves quietly through the undergrowth. Its venomous nature makes it a creature best approached with respect.',
+};
 const rarityText = (r: string): string => r.charAt(0).toUpperCase() + r.slice(1);
 const elemText = (e: string): string => { const n = nameOf(e); return n === e ? prettyId(e.replace('elem_', '')) : n; };
 const accentOf = (e: string): number => ACCENT[e] ?? COL.gold;
@@ -170,12 +175,17 @@ export class UIScene extends Phaser.Scene {
     if (!this.starters.length) { p.add(text(this, 0, 0, str(services.data, 'ui.starter.not_configured', true) || 'Starter Beasts are not available yet.', 18 * k, COL.cream).setOrigin(0.5)); return; }
     const cw = (w - 100 * k) / 3;
     this.starters.forEach((s, i) => {
-      const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element);
-      const cardBg = this.add.rectangle(x, -8 * k, cw, h * 0.64, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.7).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
+      const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element), accHex = '#' + acc.toString(16).padStart(6, '0');
+      const ch = h * 0.62, cy = -h / 2 + 100 * k + ch / 2, top = cy - ch / 2, ph = h * 0.27, pw = cw - 28 * k;
+      const cardBg = this.add.rectangle(x, cy, cw, ch, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.55).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
       cardBg.on('pointerup', () => { this.selected = s.speciesId; this.build(); });
-      const portrait = this.add.image(x, -h * 0.14, s.speciesId + '_p'); portrait.setScale(Math.min(cw * 0.8 / portrait.width, h * 0.3 / portrait.height));
-      p.add([cardBg, portrait, text(this, x, h * 0.06, nameOf(s.speciesId), 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, h * 0.06 + 28 * k, elemText(s.element), 15 * k, '#' + acc.toString(16).padStart(6, '0')).setOrigin(0.5),
-        text(this, x, h * 0.06 + 54 * k, `${BLURB[s.speciesId] ?? ''}\nHP ${s.maxHp} · AP ${s.apMax}`, 14 * k, COL.cream, { align: 'center', wordWrap: { width: cw - 20 * k } }).setOrigin(0.5, 0)]);
+      // same-size portrait frame for every Beast: element-tinted backdrop, art fitted inside with the same margin, so framing and scale match across the three cards
+      const frame = this.add.rectangle(x, top + 14 * k + ph / 2, pw, ph, 0x120d08, 1).setStrokeStyle(2, acc, sel ? 0.95 : 0.5);
+      const tint = this.add.rectangle(x, top + 14 * k + ph / 2, pw - 4, ph - 4, acc, sel ? 0.26 : 0.12);
+      const portrait = this.add.image(x, top + 14 * k + ph / 2, s.speciesId + '_p'); portrait.setScale(Math.min((pw - 16 * k) / portrait.width, (ph - 12 * k) / portrait.height)); if (!sel) portrait.setAlpha(0.88);
+      const ty = top + 14 * k + ph + 26 * k;
+      p.add([cardBg, frame, tint, portrait, text(this, x, ty, nameOf(s.speciesId), (sel ? 25 : 22) * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, ty + 26 * k, elemText(s.element), 14 * k, accHex).setOrigin(0.5),
+        text(this, x, ty + 50 * k, BLURB[s.speciesId] ?? '', 13 * k, COL.cream, { align: 'center', lineSpacing: 3 * k, wordWrap: { width: cw - 28 * k } }).setOrigin(0.5, 0)]);
     });
     p.add(text(this, 0, h / 2 - 84 * k, str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.', 16 * k, COL.ok).setOrigin(0.5));
     const chosen = this.selected;
