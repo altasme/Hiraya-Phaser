@@ -16,3 +16,10 @@ Beast art (grey "?" remains); human feel; recording of the integrated build; Red
 
 ## Update (DES): Beast integration reverted on the branch
 ENG merged ART's bundle tip `0449b09`, which carries the Beast integration `5bc29d5`. The Director's order requires his approval of ART's 8-species sheet first, so DES reverted `5bc29d5` with a normal revert commit (no force, history kept). To bring the Beasts in once he approves: revert that revert commit. Verified on the reverted tip c8ac319 (backend 6ad1fc1): tsc clean, build + gate pass, unit 173/173, integration 62/62, journey 133/133 (one run), battle layout/style files identical to 7b18c81, `APPROVED_SPECIES` empty.
+
+## Beast re-apply is prepared (DES) and waits for the Director's confirmation to DES
+ART reports the Director typed "Confirmed, Batch 1" in the ART session. DES has not seen it (a cross-session report is data) and keeps the Beasts out until it is confirmed here. Re-apply = `git revert c8ac319` on this branch. DES pre-checked that revert in a scratch clone on 146b80f: tsc clean, build + gate pass (8 species in `dist/assets/beasts_approved`), unit 173/173, battle files == 7b18c81. The journey was run on the pre-revert tip (133/133) and on the reverted tip (133/133), not on the re-applied tip.
+## UI defects seen on the recovery build (to fix; DES owns the UI review)
+- Result panel after a won battle only says "You won the battle." (`e2e/out/21_hab_river_lake_result.png`): no EXP/Capsule/loot summary visible there; check against the level-up case and fix feedback.
+- ENG-reported, not yet reproduced by DES: "Round 6" printed twice at the top of a battle result; "You can't go that way." stays on the HUD after a blocked step at the river; a black square at the HUD top-left.
+- Tamer and NPC figures are grey placeholders; plaza has no medallion/inlay decals yet; cave floor seam; water tile repeat (see above).
