@@ -8,12 +8,12 @@ Your current Director orders are not cancelled. Finish the step in hand, then ta
 | # | Owner | Support | Defect | Done when |
 |---|---|---|---|---|
 | A1 | DES | ENG | Win screen omits "gained N EXP". Likely cause: `src/ui/UIScene.ts` `prepareResult` looks up `v.state.units[uid].ref`, which appears to be null for player units; the server uses the Beast id as the player unit's uid (`server/packages/collection/src/service.ts`). Found by reading code, not by a failing test | A test fails first, then passes; every recipient has an EXP line, level-ups too |
-| A2 | DES | ART | Sign-in: "Create an account" button crosses the panel edge; input fields sit right of centre (`s_login`) | Inside and centred at 1280x720, 844x390 and 820x360; check the register screen too |
+| A2 | ART | DES | Sign-in: "Create an account" button crosses the panel edge; input fields sit right of centre (`s_login`) | Inside and centred at 1280x720, 844x390 and 820x360; check the register screen too |
 | A3 | ENG | DES | Battle end: header round and the banner under it disagree ("Round 1" over "Round 2") or repeat the same number | One correct round label at battle end |
 | A4 | ENG | ART | Small black square at the top left of the world HUD (cause not investigated) | Gone, cause named in the commit |
 
-- A1 and A2 both touch `UIScene.ts`: one owner (DES). Tell ENG before editing shared files.
-- ART: visual sign-off on A2 and A4.
+- A1 (DES) and A2 (ART, moved there on 2026-12-25: already redesigning login) both touch `UIScene.ts`: coordinate before merging.
+- ART: visual sign-off on A4.
 - Each fix: own commit, before/after screenshot, typecheck, unit, integration and journey all green.
 
 ## Part B: gaps (after Part A)
