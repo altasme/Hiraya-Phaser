@@ -380,6 +380,7 @@ export class WorldScene extends Phaser.Scene {
     services.ctl.status = 'Battle over.'; services.rt.worldResume('world'); this.nearbyKey = ''; this.refreshHud();
   }
 
+  private restToastAt = 0;
   private beastCache: import('../net/protocol').Beast[] = []; private beastAt = 0; private riverSeen = false;
   /** The objective strip needs the player's Beasts (progress). Read from the server at most every 4 s, then redraw the strip. */
   private refreshBeasts(): void {
@@ -395,6 +396,8 @@ export class WorldScene extends Phaser.Scene {
     const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });
     this.objectiveT.setText(services.allowProposed ? str(services.data, key, true) : '');
     this.syncGate();
+    // No battle-ready Beast: the server starts no encounter, so say why (at most every 20 s, only inside an encounter zone and only once the Beast list is known). DES spec section 1.2.
+    if (habitatAt(services.data.region, ctl.x, ctl.y) && this.beastCache.length > 0 && !this.beastCache.some((b) => b.ready) && Date.now() - this.restToastAt > 20000) { this.restToastAt = Date.now(); toast(this, 'Your Beasts need rest. Visit the Tamer Center.', 4000, 'error'); }
     const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? plainName(nameOf(hab)) : '').setVisible(!!hab);
     if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); if (!hab) this.hideBanner(); }
     this.syncMarks();
