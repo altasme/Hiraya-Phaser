@@ -1,5 +1,6 @@
 import { TEST_TOOLS } from '../test_tools';
 import { hasArt, portraitUrl } from '../art/beasts';
+import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
@@ -134,7 +135,7 @@ export class UIScene extends Phaser.Scene {
     return p;
   }
   private fieldRow(y: number, w: number, k: number, ph: string, pw = false, value = ''): { value: () => string } {
-    const { width: W, height: H } = this.scale; return field(this, W / 2, H / 2 + y, w, 46 * k, ph, pw, value);
+    const { width: W, height: H } = this.scale; const f = field(this, W / 2 - w / 2, H / 2 + y - 23 * k, w, 46 * k, ph, pw, value); f.dom.setOrigin(0, 0); return f;   // top-left origin: Phaser measured the input's content width (not the border box) and centred it 16 px right (QA A2)
   }
   private closeBtn(p: Phaser.GameObjects.Container, w: number, h: number, k: number, label = 'Close', fn: () => void = () => this.close()): void { p.add(button(this, w / 2 - 70 * k, -h / 2 + 34 * k, label, 100 * k, 38 * k, fn, 'secondary').setName('close')); }
   private back(): void { if (this.overlay && this.init0.screen === 'hub') void this.show('hub'); else this.close(); }
@@ -142,7 +143,7 @@ export class UIScene extends Phaser.Scene {
   // ---- account ------------------------------------------------------------------------------------------------------------------------------------------------
   s_login(W: number, H: number, k: number): void {
     const logo = this.add.image(W / 2, H / 2 - 270 * k, 'logo').setScale(Math.min(0.22 * k, (H * 0.2) / this.textures.get('logo').getSourceImage().height * 1.0)); this.root.add(logo);
-    const w = Math.min(W * 0.92, 460 * k), h = 330 * k, p = this.card(w, h, 'Sign in', k);
+    const w = Math.min(W * 0.92, 460 * k), h = 366 * k, p = this.card(w, h, 'Sign in', k);
     const em = this.fieldRow(-36 * k, w - 60 * k, k, 'Email'), pw = this.fieldRow(24 * k, w - 60 * k, k, 'Password', true);
     p.add(button(this, 0, 92 * k, 'Sign in', w - 60 * k, 48 * k, async () => { const r = await services.api.login(em.value(), pw.value()); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'login'); } else { this.say(r.message || fail(r), 'error'); toast(this, 'Wrong email or password.', 2400, 'error'); } }).setName('login'));
     p.add(button(this, 0, 148 * k, 'New here? Create an account', w - 60 * k, 40 * k, () => void this.show('register'), 'ghost'));
@@ -364,7 +365,7 @@ export class UIScene extends Phaser.Scene {
   // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
   private async prepareResult(): Promise<void> {
     const rd = this.init0.result; if (!rd) return; const v = rd.view, r = v.result as BattleResult; const lines: string[] = [];
-    const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => { const ref = v.state.units[uid]?.ref; return beasts.find(b => b.id === ref); };
+    const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => recipientBeast(beasts, v.state.units, uid);
     const npcName = rd.npcName ?? '';
     switch (r.outcome) {
       case 'victory': this.resultTitle = 'Victory!'; lines.push(v.state.kind === 'npc' ? str(d, 'ui.result.npc_win', true, { npc_name: npcName }) || `You defeated ${npcName}!` : 'You won the battle.'); break;
