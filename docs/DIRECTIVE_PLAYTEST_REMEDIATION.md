@@ -1,6 +1,8 @@
 # DIRECTIVE: VS-1 playtest remediation (issued by DES on the Director's findings of 2026-12-25)
 
-**Status:** DRAFT DIRECTIVE from DES, based on the Director's message and a read of the repo. It overrides the playtest freeze for the items below only. The Director corrects or confirms it. **Playtest invitations are suspended until items 1 to 4 pass a DES check and a human look.** VS-1 is not accepted.
+**SUPERSEDED by the Director's typed directive "VS-1 PRESENTATION AND GAMEPLAY RECOVERY" (2026-12-25); see `docs/DES_PRESENTATION_RECOVERY_ACCEPTANCE.md`. In particular the Beast-art assumption in order 2 below is WITHDRAWN: the Director requires the policy in `docs/art/BEAST_PLACEHOLDER_POLICY.md` not to be silently overridden; ART submits a species-by-species approval sheet first.**
+
+(Original status: DRAFT DIRECTIVE from DES, based on the Director's message and a read of the repo. It overrides the playtest freeze for the items below only.) The Director corrects or confirms it. **Playtest invitations are suspended until items 1 to 4 pass a DES check and a human look.** VS-1 is not accepted.
 
 ## What the repo shows (facts, from the code on `des/integration-on-main`)
 1. **World art.** The client loads `public/assets/world/placeholder/world_ph__{terrain,overlay,props}_atlas.png` (`src/art/PreloadScene.ts:38-43`). Everything ART generated afterwards with credits sits on unmerged branches and is not in the build: `art/cave-corrections`, `art/cave-production`, `art/first-world-polish-v2`, `art/first-world-production` (Tier 1, 7 credits), `art/first-world-master-plan`. I reviewed their layer files for placement only; none was integrated. Reason: the earlier rule "no ART integration until DES/ENG review, Redmi 14C and Director approval", then the playtest freeze.
