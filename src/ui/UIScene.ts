@@ -176,7 +176,7 @@ export class UIScene extends Phaser.Scene {
     const cw = (w - 100 * k) / 3;
     this.starters.forEach((s, i) => {
       const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element), accHex = '#' + acc.toString(16).padStart(6, '0');
-      const ch = h * 0.62, cy = -h / 2 + 100 * k + ch / 2, top = cy - ch / 2, ph = h * 0.27, pw = cw - 28 * k;
+      const ch = h - (k >= 0.9 ? 210 : 196) * k, cy = -h / 2 + 100 * k + ch / 2, top = cy - ch / 2, ph = ch * (k >= 0.9 ? 0.43 : 0.3), pw = cw - 28 * k;   // card fills the space between the title and the 'first Beast is free' line at every size
       const cardBg = this.add.rectangle(x, cy, cw, ch, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.55).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
       cardBg.on('pointerup', () => { this.selected = s.speciesId; this.build(); });
       // ART presentation: same-size portrait frame for every Beast, element-tinted backdrop, art fitted with the same margin, so framing and scale match across the cards
