@@ -26,3 +26,11 @@ Login/register and guest entry; the full VS-1 journey as implemented by DES (see
 
 ## 5. Known limits to tell testers
 Chromium-only evidence (Firefox/Safari untested); no device result (Redmi 14C pending); performance unmeasured; refresh token stored in the browser (S-3 deferred); progress is lost when `npm run playtest` stops; this is not a production deployment.
+
+## 6. Start/stop with preserved logs (ENG, human playtest)
+```bash
+export TEST_DATABASE_URL=postgres://postgres:<password>@127.0.0.1:5432/postgres   # WILDLANDS_DIR defaults to ./.backend, PORT to 8080
+sh tools/playtest_start.sh   # background launcher; prints client commit, backend pin, build tree hash, URL, log folder; waits until ready
+sh tools/playtest_stop.sh    # SIGTERM (drops the throwaway database); logs stay in playtest-logs/<UTC start time>/ (launcher.log, api.log, realtime.log, identifiers.txt)
+```
+The server listens on 127.0.0.1 only: a tester must run it on their own machine (or the machine they sit at). Never expose this configuration to the internet: guest registration and demo taming are ON.

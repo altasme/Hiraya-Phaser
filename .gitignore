@@ -11,3 +11,6 @@ release
 test-results
 dist-e2e/
 dist-test/
+.playtest.pid
+.playtest.logdir
+playtest-logs/
