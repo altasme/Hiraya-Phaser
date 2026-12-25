@@ -1,0 +1,93 @@
+{
+ "candidate_base": "b0b342b4b36e8e38bd3a503ad9668a35d8234370",
+ "runtime_files": [
+  {
+   "status": "M",
+   "file": "public/assets/data/world_ph__art_layer_v2.json",
+   "sha256_16": "352443e42811c22a"
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__cave_gate_closed.png",
+   "sha256_16": "918cd7626d4b6f73"
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__cave_gate_open.png",
+   "sha256_16": "0c73e7431a970877"
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__glimmer_hollow.png",
+   "sha256_16": "3ea7d521ea8ec2e6"
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__props_atlas.png",
+   "sha256_16": "8a45e05d1d027cef"
+  },
+  {
+   "status": "M",
+   "file": "public/assets/world/placeholder/world_ph__terrain_atlas.png",
+   "sha256_16": "a220ac84af4617ef"
+  },
+  {
+   "status": "M",
+   "file": "src/art/PreloadScene.ts",
+   "sha256_16": "86d15f40ea8a1de1"
+  },
+  {
+   "status": "M",
+   "file": "src/art/WorldArt.ts",
+   "sha256_16": "1216a2c6d4d567d8"
+  },
+  {
+   "status": "M",
+   "file": "src/scenes/BootScene.ts",
+   "sha256_16": "83c94cd6a43c8aa2"
+  },
+  {
+   "status": "M",
+   "file": "src/scenes/WorldScene.ts",
+   "sha256_16": "8451604af1d116ff"
+  },
+  {
+   "status": "A",
+   "file": "public/assets/world/placeholder/world_ph__terrain_atlas_1.png",
+   "sha256_16": "2b6adb71b7c365cb"
+  },
+  {
+   "status": "A",
+   "file": "public/assets/world/placeholder/world_ph__terrain_atlas_2.png",
+   "sha256_16": "ac1b47633ec9154c"
+  }
+ ],
+ "layer": {
+  "props": 2104,
+  "frames": 92,
+  "uses_by_family": {
+   "pl": 681,
+   "x": 1243,
+   "cv": 104,
+   "prop": 76
+  }
+ },
+ "sources": {
+  "sample_pack": {
+   "branch": "art/world-sample-pack",
+   "credits": 8
+  },
+  "cave": {
+   "branches": [
+    "art/cave-production",
+    "art/cave-corrections"
+   ],
+   "credits": 9
+  },
+  "tier1": {
+   "branch": "art/first-world-production",
+   "credits": 7
+  }
+ },
+ "not_included": "plaza furnishings and medallion (collision gated), Phase 1 procedural proofs, STANDINS reference crops, all Beast art (approval pending)"
+}
