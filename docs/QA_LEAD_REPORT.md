@@ -19,7 +19,7 @@ Backend pin for all recovery builds: `6ad1fc1`. `main` of this repository is far
 |---|---|---|---|---|
 | Q1 | BLOCKER | ENG | Live build has no Beast art (`c4ff40b`) | Live site serves a build with all 8 species; checked on the site itself |
 | Q2 | BLOCKER | ENG | Playtest game server is offline. It runs from a session container, so it stops when that does | Server answers; a named owner and a restart step exist |
-| Q3 | MAJOR | DES + ENG | Victory panel often says only "You won the battle.": no EXP, loot or progress (it does show level-ups) | Every win shows what changed, from server data |
+| Q3 | MAJOR | DES + ENG | Victory panel omits EXP gained (likely a unit lookup bug in `prepareResult`, see the directive) | Every win shows what changed, from server data |
 | Q4 | MAJOR | ART | Tamer and NPCs are placeholder figures next to painted world and Beasts | Painted Tamer (4 directions, idle, walk) and 4 NPCs in game |
 | Q5 | MAJOR | ART | Cave and river battles use the forest backdrop | One backdrop per habitat |
 | Q6 | MAJOR | ENG + ART | No audio at all (no sound loading or playback in `src/`) | Music per area, hits, capture, level-up, UI; mute control |
