@@ -1,0 +1,306 @@
+{
+ "layer_order": {
+  "down": [
+   "hair_back",
+   "body_leg_far",
+   "pants_far",
+   "shoes_far",
+   "body_leg_near",
+   "pants_near",
+   "shoes_near",
+   "pack",
+   "top_torso",
+   "body_arm_far",
+   "top_far",
+   "body_arm_near",
+   "top_near",
+   "body_head",
+   "eyes",
+   "beard",
+   "hair_front"
+  ],
+  "up": [
+   "hair_back",
+   "body_leg_far",
+   "pants_far",
+   "shoes_far",
+   "body_leg_near",
+   "pants_near",
+   "shoes_near",
+   "top_torso",
+   "pack",
+   "body_arm_far",
+   "top_far",
+   "body_arm_near",
+   "top_near",
+   "body_head",
+   "hair_front"
+  ],
+  "left": [
+   "hair_back",
+   "body_leg_far",
+   "pants_far",
+   "shoes_far",
+   "body_arm_far",
+   "top_far",
+   "pack",
+   "top_torso",
+   "body_leg_near",
+   "pants_near",
+   "shoes_near",
+   "body_head",
+   "eyes",
+   "beard",
+   "hair_front",
+   "body_arm_near",
+   "top_near"
+  ],
+  "right": [
+   "hair_back",
+   "body_leg_far",
+   "pants_far",
+   "shoes_far",
+   "body_arm_far",
+   "top_far",
+   "pack",
+   "top_torso",
+   "body_leg_near",
+   "pants_near",
+   "shoes_near",
+   "body_head",
+   "eyes",
+   "beard",
+   "hair_front",
+   "body_arm_near",
+   "top_near"
+  ]
+ },
+ "sheet": [
+  1536,
+  576
+ ],
+ "frame": [
+  96,
+  144
+ ],
+ "pivot": [
+  48,
+  128
+ ],
+ "palettes": {
+  "skin": [
+   [
+    255,
+    224,
+    196
+   ],
+   [
+    240,
+    200,
+    160
+   ],
+   [
+    226,
+    178,
+    140
+   ],
+   [
+    198,
+    140,
+    100
+   ],
+   [
+    160,
+    104,
+    72
+   ],
+   [
+    110,
+    70,
+    50
+   ]
+  ],
+  "hair": [
+   [
+    44,
+    30,
+    26
+   ],
+   [
+    86,
+    54,
+    38
+   ],
+   [
+    152,
+    100,
+    54
+   ],
+   [
+    214,
+    172,
+    92
+   ],
+   [
+    172,
+    64,
+    42
+   ],
+   [
+    206,
+    206,
+    212
+   ]
+  ],
+  "eyes": [
+   [
+    110,
+    70,
+    40
+   ],
+   [
+    60,
+    140,
+    80
+   ],
+   [
+    70,
+    120,
+    190
+   ],
+   [
+    120,
+    130,
+    140
+   ]
+  ],
+  "cloth": [
+   [
+    58,
+    134,
+    112
+   ],
+   [
+    190,
+    70,
+    72
+   ],
+   [
+    70,
+    100,
+    180
+   ],
+   [
+    226,
+    178,
+    70
+   ],
+   [
+    150,
+    100,
+    170
+   ],
+   [
+    232,
+    232,
+    224
+   ]
+  ],
+  "pants": [
+   [
+    74,
+    80,
+    122
+   ],
+   [
+    110,
+    90,
+    66
+   ],
+   [
+    60,
+    66,
+    60
+   ],
+   [
+    180,
+    160,
+    120
+   ]
+  ],
+  "shoes": [
+   [
+    104,
+    70,
+    44
+   ],
+   [
+    60,
+    50,
+    50
+   ],
+   [
+    190,
+    190,
+    190
+   ]
+  ]
+ },
+ "options": {
+  "hair": [
+   "h1",
+   "h2"
+  ],
+  "top": [
+   "t1",
+   "t2"
+  ],
+  "pants": [
+   "p1",
+   "p2"
+  ],
+  "shoes": [
+   "s1",
+   "s2"
+  ],
+  "beard": [
+   "b1",
+   "b2"
+  ]
+ },
+ "fixed_pieces": [
+  "body_head",
+  "body_arm_far",
+  "body_arm_near",
+  "body_leg_far",
+  "body_leg_near",
+  "eyes",
+  "pack"
+ ],
+ "gender_params": {
+  "m": {
+   "sh": 15.0,
+   "hem": 12.5,
+   "head": [
+    12.5,
+    13.0
+   ],
+   "arm": 8.0,
+   "forearm": 7.0,
+   "leg": 10.0,
+   "shin": 8.2
+  },
+  "f": {
+   "sh": 13.2,
+   "hem": 11.4,
+   "head": [
+    12.0,
+    12.6
+   ],
+   "arm": 7.2,
+   "forearm": 6.4,
+   "leg": 9.4,
+   "shin": 7.6
+  }
+ }
+}

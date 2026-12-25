@@ -1,0 +1,8 @@
+# Tamer paper-doll FREE PROOF (ART, 2026-12-25) — script only, 0 credits
+Generator: `tools/art/make_tamer_layers_v1.py` (reuses the approved v6 walk rig: 96 px/cycle, sole row 128, pivot 48,128). Run `OUT=<dir> python3 tools/art/make_tamer_layers_v1.py`.
+- `layers/m`, `layers/f`: separate neutral-grey layer sheets, 1536x576 (16 cols x 4 rows of 96x144), 64 frames each. Per gender: fixed pieces (body_head, body_arm_far/near, body_leg_far/near, eyes, pack) and slot pieces with **2 options each**: hair h1/h2 (back+front), top t1/t2 (far/torso/near), pants p1/p2 (far/near), shoes s1/s2 (far/near); male also beard b1/b2 (2 options). 52 sheets total.
+- `baked/tamer_<g>_mix<N>.png`: four different mixes per gender composited in the per-direction z-order and tinted (multiply) from palettes in `rig.json` (6 skin, 6 hair, 4 eye, cloth/pants/shoe sets). Same grid as `world_ph__tamer_sheet_v4.png`, so they could replace it.
+- `gifs/walk_<g>_mix<N>_4dir.gif`: down/up/left/right walk cycle at 52 ms/frame (8 frames per 96 px cycle at the game's 230 px/s). Browser GIF timing only; not a game recording.
+- `contact_sheet_mixes.png`: 8 looks x 4 directions x (idle, 2 walk poses).
+Checked: every baked frame's lowest opaque row is the sole row (127/128), right = mirrored left.
+NOT done: no portrait; flat placeholder style (will not match the painted world); not wired into the game (needs ENG: appearance fields, bake-to-sheet at login, cache); not tested on a device; 2 options per slot only (plan wants 3-4); female facial hair not offered; eye shape/nose/mouth are portrait-only; no skin "keep" pass for lips/nails; hair option h1/h2 differ per gender; Director has not reviewed it.
