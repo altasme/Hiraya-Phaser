@@ -9,7 +9,7 @@ Replaces `world_ph__tamer_sheet_v3.png` with `world_ph__tamer_sheet_v4.png` (sam
 | Planted foot | moved on screen y in up/down (depth projection) | stays on the baseline; only the lifted foot rises (up/down) |
 | Leg stretch | IK reach clamped (hip-ankle > bone sum) | longer bones (26+26) so the stride is reachable; hip lifted 4.5 px so the sole sits on the pivot |
 | Ground per cycle (two steps) | 40 px up/down, 64 px left/right (5.8 / 3.6 cycles/s at 3.6 tiles/s) | **96 px all four directions = 2.4 cycles/s at 3.6 tiles/s** |
-| Side-view stance foot slide | n/a | 3 px per half cycle (measured, generator `drift`) |
+| Side-view stance foot slide | n/a | 4.5 px per half cycle (measured, generator `drift`) |
 | Bob | 1.4 px | 1.4 px, two per cycle, even |
 | Idle / stop | sole 130 / 133 | sole 128, stop and start poses on the same baseline |
 
@@ -19,3 +19,8 @@ Replaces `world_ph__tamer_sheet_v3.png` with `world_ph__tamer_sheet_v4.png` (sam
 - Not a painted sprite. Not tested on a device or by a human. GIFs are at 256 px/s (game straight speed is about 230 px/s).
 
 Files: `contact_sheet_4dir.png` (rows down, up, left, right; columns 8 walk frames then stop, start), `walk_<dir>_normal.gif`, `transition_down_idle_start_walk_stop_idle.gif`.
+
+## Revision 2 (QA fixes after review of e1d6824)
+- Front/back arms: swing angle x2.4 with depth foreshortening, hands travel several px in screen y (opposite arms), slight asymmetry in size read.
+- Standing (idle, stop) hip raised to 57 px (walk mean 54) so the legs stand straight; before, idle side view looked crouched. Walk-to-idle hip step is 3 px on the stop/idle pose only.
+- Bones 26.5+26.5, half-stride 42; sole row still 128 in all 64 frames.

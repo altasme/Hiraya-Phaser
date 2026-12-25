@@ -36,18 +36,19 @@ def ik(h, f, L1, L2, bend):
     return (h[0] + ux * a + bend * -uy * hh, h[1] + uy * a + bend * ux * hh), f
 def ease(t): return .5 - .5 * math.cos(math.pi * t)
 # ---------------- motion model (continuous in phi) ----------------
-S_SIDE, S_VERT = 44.0, 44.0; KP = 0.7; LIFT_FB = 11.0       # stance travel per half cycle; ground px per cycle = 2*S*... (see GROUND_PX_PER_CYCLE)
-LIFT = 9.0; L1 = L2 = 26.0; HIP_BASE = 84.0          # V6: slightly longer bones (same hip height) so a 44 px half-stride is reachable without stretching the leg
+S_SIDE, S_VERT = 42.0, 42.0; KP = 0.7; LIFT_FB = 11.0       # stance travel per half cycle; ground px per cycle = 2*S*... (see GROUND_PX_PER_CYCLE)
+LIFT = 9.0; L1 = L2 = 26.5; HIP_BASE = 84.0          # V6: slightly longer bones (same hip height) so a 44 px half-stride is reachable without stretching the leg
 def leg_f(p, S):   # forward offset of the foot relative to the hip, p in [0,1): stance first half
     p %= 1.0
     if p < .5: return S / 2 - S * (p / .5), 0.0
     t = (p - .5) / .5; return -S / 2 + S * ease(t), LIFT * math.sin(math.pi * t) ** .8
-def hip_h(phi, bobamp=1.4): return 50.0 - bobamp * math.cos(4 * math.pi * (phi - .06))
+HB, HI = 54.0, 57.0   # walk mean hip height / standing hip height above the pivot line (standing legs read straight, walk keeps a soft knee)
+def hip_h(phi, bobamp=1.4): return HB - bobamp * math.cos(4 * math.pi * (phi - .06))
 def pose(view, phi, ss=1.0):
     """returns joint dict for one instant; view in down/up/left (right = mirror of left)"""
     S = (S_SIDE if view == "left" else S_VERT) * ss; hh = hip_h(phi); hy = PY - hh
     nearp, farp = phi, phi + .5
-    P = {"hip_y": hy, "bob": hh - 50.0}
+    P = {"hip_y": hy, "bob": hh - HB}
     # weight transfer: torso shifts toward the stance leg (front/back), counter-rotation of shoulders against hips
     stance_side = math.sin(2 * math.pi * phi)           # +1 near leg stance (peaks mid-stance of near leg)
     P["sway"] = (2.2 * math.sin(2 * math.pi * phi + 0.0)) if view != "left" else 0.0
@@ -111,7 +112,9 @@ def build(view, P, extra):
             el = (sh[0] + d * math.sin(a1) * 15, sh[1] + math.cos(a1) * 15); a2 = a1 + bend
             ha = (el[0] + d * math.sin(a2) * 13, el[1] + math.cos(a2) * 13); return sh, el, ha
         dv = 1 if view == "down" else -1; sh = (cx + side * 14.5, sy + 3 + sw_tilt(side))
-        el = (sh[0] + side * 1.6, sh[1] + 15 * math.cos(math.radians(sw)) + dv * 0.10 * sw); ha = (el[0] + side * 0.8, el[1] + 13 * math.cos(math.radians(sw * 1.2 + 8)) + dv * 0.14 * sw); return sh, el, ha
+        swv = sw * 2.4                                                    # V6: front/back swing is foreshortened, so drive a larger angle; hand travels toward / away from the camera (screen y) and grows slightly when forward
+        a1 = math.radians(swv); a2 = math.radians(swv * 1.25 + 8)
+        el = (sh[0] + side * 1.6, sh[1] + 15 * math.cos(a1) + dv * 0.62 * 15 * math.sin(a1)); ha = (el[0] + side * 0.8, el[1] + 13 * math.cos(a2) + dv * 0.62 * 13 * math.sin(a2)); return sh, el, ha
     def sw_tilt(side): return P["sh_tilt"] * side * -0.35
     def draw_arm(name, side, col=None):
         far = (name == "far" and view == "left"); sh, el, ha = arm(name, side)
@@ -175,15 +178,15 @@ def frames(view, kind):
         phi = f / nf
         if kind == "walk": P = pose(view, phi)
         else:
-            br = math.sin(2 * math.pi * phi); P = {"hip_y": PY - 50.0 - 0.0, "bob": -0.9 * br, "sway": 1.0 * math.sin(2 * math.pi * phi + 0.6) if view != "left" else 0.0, "hip_tilt": 0.8 * math.sin(2 * math.pi * phi) if view != "left" else 0.0,
+            br = math.sin(2 * math.pi * phi); P = {"hip_y": PY - HI, "bob": -0.9 * br, "sway": 1.0 * math.sin(2 * math.pi * phi + 0.6) if view != "left" else 0.0, "hip_tilt": 0.8 * math.sin(2 * math.pi * phi) if view != "left" else 0.0,
                                                   "sh_tilt": -0.5 * math.sin(2 * math.pi * phi) if view != "left" else 0.0, "lean": 1.0, "phi": 0.0, "armgain": 0.0, "S": 0.0, "feet_raw": {"near": (3.0 if view == "left" else 0.0, 0.0), "far": (-3.0 if view == "left" else 0.0, 0.0)}}
-            P["hip_y"] = PY - 50.0 + 0.4 * P["bob"]
+            P["hip_y"] = PY - HI + 0.4 * P["bob"]
         im, legs = build(view, P, sp[f]); res.append(im); meta.append({"foot_near": legs["near"][2], "foot_far": legs["far"][2], "bob": P["bob"]})
     return res, meta
 
 
 def special(view, kind, spf):
-    if kind == "stop": P = pose(view, 0.0, 0.0); P["armgain"] = 0.0
+    if kind == "stop": P = pose(view, 0.0, 0.0); P["armgain"] = 0.0; P["hip_y"] = PY - HI; P["bob"] = 0.0
     else: P = pose(view, 0.88, 0.6); P["armgain"] = 0.5
     im, legs = build(view, P, spf); return im
 VIEWS = ["down", "up", "left", "right"]; NW, NI = 8, 6; NC = NI + NW + 2
