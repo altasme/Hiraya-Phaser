@@ -42,6 +42,8 @@ export class Services {
     for (let i = 0; i < 5; i++) { const t = await this.api.createTamer(`Demo${rnd(5)}`, APPEARANCE); if (t.ok) break; if (i === 4) return "login"; }
     const c = await this.api.claimStarter(starter); if (c.ok && c.data?.kit) this.kit = c.data.kit; return c.ok ? "ready" : "login";
   }
+  /** Sign-in skipped (SKIP_SIGN_IN test build): register a throwaway guest only. The caller continues with the normal flow, so the player still names the Tamer and picks a starter. */
+  async guestSignIn(): Promise<boolean> { const reg = await this.api.register(`guest-${rnd(16)}@${EMAIL_DOMAIN}`, rnd(32), true); return reg.ok; }
   /** Connects, then waits for the server's world snapshot so the first scene starts from the server's position. */
   async connectRealtime(): Promise<void> {
     await new Promise<void>((res, rej) => { const off = this.rt.on("authenticated", () => { off(); res(); }); const off2 = this.rt.on("closed", (c, r) => { off2(); rej(new Error(`closed ${c} ${r}`)); }); this.rt.open(); });

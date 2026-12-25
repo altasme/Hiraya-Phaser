@@ -4,6 +4,7 @@ import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
 import { services } from '../services';
 import { toast } from '../ui/kit';
 import { nameOf } from '../data/names';
+import { SKIP_SIGN_IN } from '../test_tools';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
@@ -89,6 +90,8 @@ export class BootScene extends Phaser.Scene {
   private async entry(q: URLSearchParams, then?: () => Promise<void>): Promise<void> {
     // ?guest=1 enters with a throwaway guest account through the NORMAL public endpoints (test and demo builds); otherwise the login screen.
     if (q.get('guest') === '1') { const r = await services.guestEntry('beast_ph_01'); if (r === 'ready') { await (then ?? (async () => this.openUi('login')))(); return; } }
+    // SKIP_SIGN_IN (labelled test build only): the plain URL enters as a new throwaway guest; a returning browser never gets here (its saved session is restored first); ?guest=0 keeps the sign-in screen.
+    if (SKIP_SIGN_IN && q.get('guest') !== '0' && then && await services.guestSignIn()) { await then(); return; }
     this.openUi('login');
   }
 }

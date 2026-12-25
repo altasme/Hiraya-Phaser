@@ -21,8 +21,10 @@ export async function startStack(o: StackOptions = {}): Promise<Stack> {
   if (!existsSync(join(BACKEND, "server"))) throw new Error("run `npm run backend:fetch` first");
   const admin = process.env["TEST_DATABASE_URL"];
   if (!admin) throw new Error("set TEST_DATABASE_URL to a superuser postgres URL");
-  const dbName = `hiraya_phaser_${process.pid}_${Math.floor(Math.random() * 1e6)}`;
-  const c = new pg.Client({ connectionString: admin }); await c.connect(); await c.query(`CREATE DATABASE ${dbName}`); await c.end();
+  // STACK_REUSE_DB=<existing database name>: keep and reuse that database (playtest link: accounts survive a restart of this machine); it is never created or dropped here.
+  const reuse = process.env["STACK_REUSE_DB"]; if (reuse && !/^[A-Za-z0-9_]+$/.test(reuse)) throw new Error("STACK_REUSE_DB must be a plain database name");
+  const dbName = reuse ?? `hiraya_phaser_${process.pid}_${Math.floor(Math.random() * 1e6)}`;
+  if (!reuse) { const c = new pg.Client({ connectionString: admin }); await c.connect(); await c.query(`CREATE DATABASE ${dbName}`); await c.end(); }
   const u = new URL(admin); u.pathname = `/${dbName}`; const dbUrl = u.toString();
   const apiPort = o.apiPort ?? 20000 + Math.floor(Math.random() * 20000), wsPort = apiPort + 1;
   const env = { ...process.env, DATABASE_URL: dbUrl, ACCESS_TOKEN_SECRET: "phaser-test-secret-phaser-test-secret-00", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", HIRAYA_ENV: o.env ?? "demo", NODE_ENV: o.env ?? "demo", DEMO_TAMING: o.demoTaming === false ? "0" : "1", GUEST_REGISTRATION: o.guestRegistration === false ? "0" : "1", ...(o.sandboxPayments ? { SANDBOX_PAYMENTS: "1" } : {}) };
@@ -39,6 +41,7 @@ export async function startStack(o: StackOptions = {}): Promise<Stack> {
     api: `http://127.0.0.1:${apiPort}`, ws: `ws://127.0.0.1:${wsPort}/ws`, dbUrl,
     async stop() {
       api.kill(); rt.kill(); await new Promise((r) => setTimeout(r, 300));
+      if (reuse) return;
       const a = new pg.Client({ connectionString: admin }); await a.connect(); await a.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`).catch(() => undefined); await a.end();
     },
   };
