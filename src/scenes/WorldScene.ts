@@ -280,22 +280,21 @@ export class WorldScene extends Phaser.Scene {
 
   // ---- live server connection ---------------------------------------------------------------------------------------------------------------------
 
-  /** One step request. True only when the controller actually sent it; every step is confirmed by the server before the Tamer moves. */
-  private requestStep(d: Dir): boolean {
-    if (this.panelOpen || services.ctl.locked) return false;
-    this.tamer.facing = d;
-    return services.ctl.step(d) === 'sent';
+  /** One step request (the server still checks every step in order against its own position). Returns the predicted target tile when the controller sent it. */
+  private requestStep(d: Dir): { x: number; y: number } | null {
+    if (this.panelOpen || services.ctl.locked) return null;
+    return services.ctl.step(d) === 'sent' ? services.ctl.predicted() : null;
   }
 
   private attachLive(): void {
     const s = services, rt = s.rt, ctl = s.ctl, flow = s.flow;
     ctl.onChange = () => this.refreshHud();
     this.offs.push(
-      rt.on('moveOk', (x, y) => { this.tamer.slideTo(x, y, this.time.now); }),
-      rt.on('moveReject', (_r, x, y) => { this.tamer.teleport(x, y); this.route = []; }),
+      rt.on('moveOk', () => { /* the Tamer is already walking to this tile (prediction); the controller keeps the server's position */ }),
+      rt.on('moveReject', (_r, x, y) => { this.tamer.correct(x, y); this.route = []; }),
       rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
       rt.on('serverError', (_c, _m, ref) => { if (['step', 'npc', 'poi'].includes(ref)) this.route = []; }),
-      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.touchDir = ''; }),
+      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.tamer.held2 = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
@@ -448,10 +447,18 @@ export class WorldScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE)) { if (!this.panelOpen && !services.ctl.locked) this.interactFirst(); }
     if (Phaser.Input.Keyboard.JustDown(k.M)) this.openUi('hub');
     let d: Dir | '' = this.panelOpen ? '' : (this.touchDir || this.tapDir); this.tapDir = '';
-    if (!d && !this.panelOpen) d = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
+    let d2: Dir | '' = '';
+    if (!d && !this.panelOpen) {                       // two keys on different axes = diagonal: alternating steps, never faster than walking along one axis
+      const v: Dir | '' = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : '';
+      const h: Dir | '' = k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
+      d = v || h; d2 = v && h ? h : '';
+    }
     if (d) this.route = [];
-    if (!d && this.route.length && !this.panelOpen) { d = this.route[0]!; if (!this.tamer.isMoving && services.ctl.step(d) === 'sent') { this.tamer.facing = d; this.route.shift(); } d = ''; }
-    this.tamer.held = d;
+    if (!d && this.route.length && !this.panelOpen) {
+      if (this.tamer.queued < 2) { const r = services.ctl.step(this.route[0]!); if (r === 'sent') { this.tamer.enqueue(services.ctl.predicted()); this.route.shift(); } else if (r !== 'throttled' && r !== 'busy') this.route = []; }
+      d = '';
+    }
+    this.tamer.held = d; this.tamer.held2 = d2;
     this.tamer.update(time, delta);
     const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
