@@ -14,7 +14,8 @@ npcs={'Scout':(28,51),'Angler':(68,55),'Prospector':(52,30),'Warden':(47,26)}; p
 def run(path,label):
     j=json.load(open(path)); fr=j['props_atlas']['frames']; props=j['props']
     sort=[p for p in props if p.get('layer')=='sort']; dec=[p for p in props if p.get('layer')=='decal']
-    solid=[p for p in sort if SOLID.search(p['id']) and not SOFT.search(p['id'])]
+    # a sort prop counts as solid unless it is clearly soft: names that look solid always win (pl_rock_moss is a rock), and an unknown name (e.g. pl_birch) is treated as solid so a new family can never slip through
+    solid=[p for p in sort if SOLID.search(p['id']) or not SOFT.search(p['id'])]
     onwalk=[p for p in solid if not bl[min(H-1,int(p['y']//64))][min(W-1,int(p['x']//64))]]
     print(f'== {label}: props {len(props)} (sort {len(sort)}, decal {len(dec)}); solid-looking sort props {len(solid)}; on a WALKABLE tile {len(onwalk)}')
     c=collections.Counter(p['id'] for p in onwalk); print('   by id:',dict(c.most_common(12)))
