@@ -34,3 +34,10 @@ Real payments and withdrawals (off, refused by the server); production guest reg
 - Cooldown (24 h) and recovery timers are tested with moved timestamps, not by waiting; testers will see real timers.
 - The headless journey cannot judge looks, readability or enjoyment.
 - Tester checklist: `docs/HUMAN_PLAYTEST_CHECKLIST.md`.
+
+---
+## Update 2026-12-25 (presentation and gameplay recovery): the candidate above is SUPERSEDED, not approved as a playtest build
+The first playtest candidate (`a0496cb`) is withdrawn by the Director. `des/integration-on-main` now also holds ENG's `eng/presentation-movement-battle` @bd69285 (continuous walking, encounter -> Canopy Iris transition -> battle, no pre-battle formation screen; merge commit recorded in git log). NOT in it yet: ART's world art bundle (`art/vs1-integration-bundle`) and the approved Beast art (waiting on the Director's confirmation to DES, runtime captures per species, ENG texture/memory review, Redmi 14C).
+DES-run on the merged tip (backend 6ad1fc1): tsc clean, unit 173/173, integration 58/58 (incl. client step prediction equals server rule on every tile), build + gate pass, audit 0; browser journey 133/133 on the ENG branch with DES's updated journey (the 131 old steps adapted to the removed Fight step, plus: no formation screen/Fight button at any of the battle entries, and the battle uses the saved formation); movement_check 6/6 at 0/150/400 ms latency, 3.60 tiles/s.
+**Known gap found by DES (e2e/battle_entry_invalid.mjs, FAILS by design, not part of CI):** when no Beast can battle (all fainted), walking in the forest produces no encounter and NO message at all; the player is not told to rest or visit the Tamer Center. The "can't battle" message/formation-menu path for a refused confirm is not exercised (the case with one fainted Beast out of several is not tested). Needs an ENG client message ("Your Beasts need rest. Visit the Tamer Center.").
+Still not verified: human feel, Redmi 14C, loss/reconnect mid-walk, diagonal feel, reduce-motion, NPC banner visual, transition recording. Playtest invitations remain suspended.

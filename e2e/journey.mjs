@@ -49,6 +49,9 @@ const clickAt = async (name, dx, dy) => { const p = await where(name); if (!p) t
 const click = async (name) => { const p = await where(name); if (!p) throw new Error("no such object on screen: " + name); await page.mouse.click(p.x, p.y); };
 const uiTexts = () => page.evaluate(() => window.__hirayaUI?.texts?.() ?? []);
 const battle = () => page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); return b && b.scene.isActive() ? b.rendered() : null; });
+// Battle entry (D-DES-092): encounter -> transition -> battle. The old pre-battle screen (formation screen + Fight button) must never open. Polls while the battle comes up and counts every time it does.
+let setupSeenTotal = 0, entries = 0;
+const enterBattle = async (ms = 25000) => { const t = Date.now(); let setupSeen = 0, ok = false; while (Date.now() - t < ms) { try { if ((await has("fight")) || (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "formation") setupSeen++; if ((await has("action-basic")) || (await has("action-defend"))) { ok = true; break; } } catch { /* page busy */ } await sleep(40); } setupSeenTotal += setupSeen; entries++; return { ok, setupSeen, ms: Date.now() - t }; };
 const sameAsServer = async (view) => { const r = await battle(); if (!r) return false; const st2 = view.state; let ok = true; for (const side of ["player", "enemy"]) for (const row of ["front", "mid", "back"]) { const uid = st2.rows[side][row]; const u = uid && st2.units[uid]; const d = uid && r.units.find((x) => x.id === uid); if (u) { if (!d || d.side !== side || d.row !== row || d.hpText !== `${u.hp} / ${u.maxHp}` || !d.name.includes(`Lv ${u.level}`)) ok = false; } else if (r.units.some((x) => x.side === side && x.row === row)) ok = false; } return ok; };
 // Every battle_events frame from the server is checked against the drawn battle once the animation has finished: the screen must show that exact state (unless a newer frame has already arrived).
 const verify = { checks: 0, misses: [], newest: 0 }; let chain = Promise.resolve();
@@ -114,11 +117,13 @@ try {
   let enc = frames.length; let dir = "ArrowDown";
   for (let i = 0; i < 160 && !seen("encounter_start", enc); i++) { await page.keyboard.down(dir); await sleep(300); await page.keyboard.up(dir); dir = dir === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
   step("walking in the forest triggers a server-rolled encounter (encounter_start, source habitat)", seen("encounter_start", enc)); const es = frames.find((m, i) => i >= enc && m.type === "encounter_start");
-  const setupView = await (async () => { await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "formation" && (await has("fight"))); return frames.slice(enc).reverse().find((m) => m.view?.setup)?.view; })();
-  const sx = setupView?.setup; const t1 = (await uiTexts()).join("\n");
-  step("the pre-battle screen shows the server's opponent (species and level) and my three Beasts", !!sx && sx.enemy.every((e) => t1.includes(`L${e.level}`)) && [st.id, b2, b3].length === 3 && ["Front", "Mid", "Back"].every((r) => t1.includes(r))); await shot("07_confirmation");
-  const beastsBefore = (await api("/beasts")).beasts; const cmark = frames.length; await click("fight");
-  step("Fight confirms the formation and the server starts the battle (battle_events, active view)", await until(() => frames.slice(cmark).some((m) => m.type === "battle_events" && m.view.status === "active"))); await until(async () => (await battle())?.units?.length > 0); await sleep(900); await shot("08_battle");
+  const entry = await enterBattle(); const cmark = enc;
+  step("the encounter goes straight into the battle: no formation screen and no Fight button at any moment, the action buttons appear (D-DES-092)", entry.ok && entry.setupSeen === 0, JSON.stringify(entry)); await shot("07_battle_entry");
+  const beastsBefore = (await api("/beasts")).beasts;
+  step("the server started the battle without a Fight press (battle_events, active view)", frames.slice(cmark).some((m) => m.type === "battle_events" && m.view.status === "active")); await until(async () => (await battle())?.units?.length > 0); await sleep(900); await shot("08_battle");
+  { const v = lastView(cmark); const rows = v?.state?.rows?.player ?? {}; const bl = (await api("/beasts")).beasts; const want = { front: st.id, mid: b2, back: b3 }; const got = {}; let same = true;   // the engine view does not carry the database id: compare species and level of the unit in each row with the saved Beast
+    for (const r of ["front", "mid", "back"]) { const u = v?.state?.units?.[rows[r]]; const w = bl.find((x) => x.id === want[r]); got[r] = u ? `${u.speciesId} L${u.level}` : null; if (!u || !w || u.speciesId !== w.speciesId || u.level !== w.level) same = false; }
+    step("the battle uses the SAVED formation: the Beast in front, mid and back is the one saved in the menu (B3)", same, JSON.stringify(got)); }
 
   // the screen against the server: every unit the server has in a row is drawn in that row with the server's HP; the Beast art is on screen
   step("battle display == server snapshot (rows, names, levels, HP text of every Beast)", await until(async () => sameAsServer(lastView(cmark)), 10000));
@@ -158,7 +163,7 @@ try {
   await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); step("next to the Trail Scout the world offers the Talk button", await until(() => has("npc-npc_ph_01"))); await shot("10_npc_nearby");
   await click("npc-npc_ph_01"); step("the dialogue box shows the Tamer's name and Battle / Not now", await until(async () => (await has("dialogue-battle")) && (await uiTexts()).some((t) => t.includes("Trail Scout")))); await shot("11_dialogue");
   const nm = frames.length; await click("dialogue-battle"); step("Battle sends the challenge and the server opens a Tamer encounter (source npc)", await until(() => frames.slice(nm).some((m) => m.type === "encounter_start" && m.source === "npc")));
-  await until(() => has("fight")); await click("fight"); await until(() => has("action-basic") || has("action-defend")); const nb = frames.length;
+  await enterBattle(); const nb = frames.length;
   guard = 0; while (guard++ < 250 && !(await has("continue"))) { if (await targetFirst()) { await sleep(100); continue; } const cn = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const o = b.children.list.flatMap((x) => x.list ?? [x]).find((x) => x.name?.startsWith("card-")); return o?.name ?? null; }); if (cn) { const p = await where(cn); if (p) { await page.mouse.click(p.x, p.y); await sleep(150); continue; } } if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; } await sleep(200); }
   step("the Tamer battle ends with the server's result on screen", await has("continue") && frames.slice(nb).some((m) => m.type === "battle_events" && m.view.status === "ended")); await shot("12_npc_result");
   await click("continue"); await until(() => frames.slice(nb).some((m) => m.type === "world_state")); await sleep(500);
@@ -172,7 +177,7 @@ try {
   step("next to the Gate Warden the world offers the Talk button", await until(() => has("npc-npc_ph_04"))); await shot("10b_warden_nearby");
   await click("npc-npc_ph_04"); step("the Warden's dialogue shows the Warden's name", await until(async () => (await has("dialogue-battle")) && (await uiTexts()).some((t) => t.includes("Gate Warden")))); await shot("11b_warden_dialogue");
   { const nw = frames.length; await click("dialogue-battle"); step("the server opens the Warden encounter (source npc)", await until(() => frames.slice(nw).some((m) => m.type === "encounter_start" && m.source === "npc")));
-    await until(() => has("fight")); await click("fight"); await until(() => has("action-basic") || has("action-defend")); const nb2 = frames.length;
+    await enterBattle(); const nb2 = frames.length;
   guard = 0; while (guard++ < 250 && !(await has("continue"))) { if (await targetFirst()) { await sleep(100); continue; } const cn = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const o = b.children.list.flatMap((x) => x.list ?? [x]).find((x) => x.name?.startsWith("card-")); return o?.name ?? null; }); if (cn) { const p = await where(cn); if (p) { await page.mouse.click(p.x, p.y); await sleep(150); continue; } } if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; } await sleep(200); }
     step("the Warden battle ends with the server's result on screen", await has("continue") && frames.slice(nb2).some((m) => m.type === "battle_events" && m.view.status === "ended")); await shot("12b_warden_result");
     const wres = [...frames].reverse().find((m) => m.type === "battle_events" && m.view.status === "ended")?.view.result?.outcome;
@@ -189,7 +194,7 @@ try {
   for (let round = 0; round < 12 && !caught; round++) {
     stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = ${30 + (round % 3)} WHERE account_id = '${accountId}'`); stack.sql(`UPDATE beasts SET level = 8 WHERE account_id = '${accountId}' AND state = 'tamed'`); await healAll(); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(500);
     const m0 = frames.length; let d2 = "ArrowDown"; for (let i = 0; i < 160 && !seen("encounter_start", m0); i++) { await page.keyboard.down(d2); await sleep(300); await page.keyboard.up(d2); d2 = d2 === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
-    if (!(await until(() => has("fight"), 8000))) continue; await click("fight"); await until(() => has("action-basic"));
+    if (!(await enterBattle(8000)).ok) continue;
     guard = 0; while (guard++ < 250 && !(await has("continue"))) {
       const v = lastView(m0); const foe = v && Object.values(v.state.units).find((u) => u.side === "enemy" && !u.fainted);
       if (await targetFirst()) { await sleep(100); continue; }
@@ -224,7 +229,7 @@ try {
   const beside = (px, py) => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (openTile(px + dx, py + dy)) return { x: px + dx, y: py + dy }; return null; };
   const strongParty = async () => { stack.sql(`UPDATE beasts SET level = 30 WHERE account_id = '${accountId}' AND state = 'tamed'`); await healAll(); };
   const playOut = async () => { let g = 0; while (g++ < 250 && !(await has("continue"))) { if (await targetFirst()) { await sleep(100); continue; } const cn = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const o = b.children.list.flatMap((x) => x.list ?? [x]).find((x) => x.name?.startsWith("card-")); return o?.name ?? null; }); if (cn) { const p = await where(cn); if (p) { await page.mouse.click(p.x, p.y); await sleep(150); continue; } } if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; } await sleep(200); } };
-  const fightThrough = async (from) => { await until(() => has("fight")); await click("fight"); await until(() => has("action-basic") || has("action-defend")); await playOut(); const end = [...frames].reverse().find((m, i) => frames.length - 1 - i >= from && m.type === "battle_events" && m.view?.status === "ended"); const outcome = end?.view?.result?.outcome ?? null; return outcome; };
+  const fightThrough = async (from) => { await enterBattle(); await playOut(); const end = [...frames].reverse().find((m, i) => frames.length - 1 - i >= from && m.type === "battle_events" && m.view?.status === "ended"); const outcome = end?.view?.result?.outcome ?? null; return outcome; };
   const backToWorld = async (from) => { await click("continue"); await until(() => frames.slice(from).some((m) => m.type === "world_state")); await sleep(500); };
   const walkUntilEncounter = async (x, y) => { await strongParty(); await teleport(x, y); const from = frames.length; let d = "ArrowDown"; for (let i = 0; i < 200 && !seen("encounter_start", from); i++) { await page.keyboard.down(d); await sleep(300); await page.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); } return from; };
   const walkUntilEncounterKeep = async (x, y) => { await teleport(x, y); const from = frames.length; let d = "ArrowDown"; for (let i = 0; i < 200 && !seen("encounter_start", from); i++) { await page.keyboard.down(d); await sleep(300); await page.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); } return from; };
@@ -381,4 +386,5 @@ try {
 } catch (e) { step("journey aborted", false, String(e).slice(0, 400)); await shot("zz_failure").catch(() => {}); }
 finally { await browser.close(); preview.kill(); await stack.stop(); }
 writeFileSync(join(OUT, "results.json"), JSON.stringify({ at: new Date().toISOString(), results, http: http.slice(0, 80), framesSeen: [...new Set(frames.map((m) => m.type))] }, null, 1));
+step(`over the whole journey the pre-battle formation screen and Fight button never appeared (${entries} battle entries watched, ${setupSeenTotal} sightings)`, entries >= 8 && setupSeenTotal === 0);
 const failed = results.filter((r) => !r.ok).length; console.log(`\n${results.length - failed}/${results.length} steps passed`); process.exit(failed ? 1 : 0);
