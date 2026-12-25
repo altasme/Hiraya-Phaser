@@ -294,7 +294,8 @@ export class BattleScene extends Phaser.Scene {
       case 'down': return this.defeat(e.target);
       case 'capture': return this.capture(e);
       case 'end': return this.finish(e.result);
-      case 'log': this.ticker.setText(e.text); return this.wait(e.text.startsWith('Round') ? 120 : 260);
+      case 'log': if (/^Round \d+$/.test(e.text)) return this.wait(120);        // the header already shows the round: a second "Round N" under it repeated it and, at the end of a battle, could disagree with it (QA A3)
+      this.ticker.setText(e.text); return this.wait(260);
     }
   }
 
