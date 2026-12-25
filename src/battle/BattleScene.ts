@@ -33,6 +33,7 @@ export class BattleScene extends Phaser.Scene {
   private actionObjs: Phaser.GameObjects.Container[] = [];
   private ticker!: Phaser.GameObjects.Text;
   private roundText!: Phaser.GameObjects.Text;
+  private turnLayer?: Phaser.GameObjects.Container; private turnRing?: Phaser.GameObjects.Ellipse;
   private targetLayer: Phaser.GameObjects.Container | null = null;
   private busyHint!: Phaser.GameObjects.Text;
   private pending: BattleView | null = null;
@@ -193,6 +194,28 @@ export class BattleScene extends Phaser.Scene {
     this.roundText.setPosition(W / 2, 8).setFontSize(Math.round(20 * uiScale(this))).setText(this.view.units.length ? `Round ${this.view.turn}${this.view.capsules !== undefined ? '  ·  Capsules ' + this.view.capsules : ''}` : '');
     this.renderDock();
     this.renderAp();
+    this.renderTurn();
+  }
+
+  /** QA B6: whose turn it is. A pulsing gold ring under the acting Beast, a "YOUR TURN" / "FOE'S TURN" tag, and a turn-order strip (the server's order for this round; the acting Beast is gold and larger, yours have a green rim, foes red). Display only: it reads the snapshot. */
+  private renderTurn(): void {
+    this.turnLayer?.destroy(); this.turnRing?.destroy(); this.turnLayer = undefined; this.turnRing = undefined;
+    const v = this.view; if (!v || !v.current) return; const cur = this.units.get(v.current); if (!cur) return;
+    const { width: W } = this.scale; const k = uiScale(this); const mine = cur.view.side === 'player';
+    const gw = Math.min(cur.img.displayWidth * 0.9, 260 * k);
+    this.turnRing = this.add.ellipse(cur.feet.x, cur.feet.y - 2, gw, gw * 0.2, 0xf0c84a, 0).setStrokeStyle(Math.max(3, 4 * k), 0xf0c84a, 0.95).setDepth(100 + cur.feet.y / 100 - 0.01);
+    this.tweens.add({ targets: this.turnRing, scaleX: 1.12, scaleY: 1.12, alpha: 0.55, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const c = this.add.container(0, 0).setDepth(885); this.turnLayer = c;
+    const label = this.add.text(0, 0, mine ? `YOUR TURN · ${cur.view.name}` : `FOE'S TURN · ${cur.view.name}`, { fontFamily: FONT, fontSize: Math.round(15 * k) + 'px', color: mine ? '#cfeeb0' : '#f0b0a0', stroke: '#000', strokeThickness: 4, fontStyle: 'bold' }).setOrigin(0.5, 0);
+    const ids = (v.order ?? []).filter(id => this.units.has(id) && !this.units.get(id)!.view.down); const r = 17 * k, gap = 6 * k;
+    const total = ids.length * (2 * r + gap) - gap; let x = W / 2 - total / 2 + r; const y = 36 * k + r;
+    for (const id of ids) {
+      const o = this.units.get(id)!, isCur = id === v.current, rr = isCur ? r * 1.2 : r, side = o.view.side === 'player' ? 0x6fc25a : 0xd8584a;
+      c.add(this.add.circle(x, y, rr, 0x1a1410, 0.92).setStrokeStyle(isCur ? 4 : 2, isCur ? 0xf0c84a : side, 1));
+      if (this.textures.exists(o.view.species + '_b')) { const im = this.add.image(x, y, o.view.species + '_b'); const s = (rr * 1.7) / Math.max(im.width, im.height); im.setScale(s); c.add(im); }
+      x += 2 * r + gap + (isCur ? r * 0.4 : 0);
+    }
+    label.setPosition(W / 2, y + r * 1.3 + 4 * k); c.add(label);
   }
 
   // ---- card dock -----------------------------------------------------------------------------------------------------------------------------------
@@ -457,7 +480,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.view || sig(v) !== sig(this.view)) { this.setView(v); return; }
     this.view = v;
     for (const nu of v.units) { const o = this.units.get(nu.id)!; o.view = nu; this.refreshUnit(o); }
-    this.layoutLabels(); this.renderDock(); this.renderAp();
+    this.layoutLabels(); this.renderDock(); this.renderAp(); this.renderTurn();
   }
   private layoutLabels(): void { this.roundText.setText(`Round ${this.view.turn}${this.view.capsules !== undefined ? '  ·  Capsules ' + this.view.capsules : ''}`); }
 

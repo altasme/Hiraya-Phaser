@@ -9,4 +9,6 @@ export function showTestBuildLabel(): void {
   tag.textContent = `VS-1 TEST BUILD · demo taming on · not for release${commit ? ' · ' + commit : ''}`;
   tag.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:9;font:11px sans-serif;color:#ffe27a;background:#000a;padding:2px 6px;border-radius:3px;pointer-events:none';
   document.body.appendChild(tag);
+  // Installable on phones (PWA): an install-only worker that caches nothing, so a new publish is always what an installed app loads. Test build only; production never registers it.
+  if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
 }
