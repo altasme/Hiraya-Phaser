@@ -6,7 +6,7 @@ export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
 const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
-const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: 40, up: 40, left: 64, right: 64 };
+const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: 72, up: 72, left: 96, right: 96 };   // ART: longer stride, about 2.4 (horizontal) and 3.2 (vertical) cycles per second at 3.6 tiles/s instead of 3.6 and 5.8 (the old values made the legs spin)
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
 /** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
 export const TILES_PER_S = 3.6;
