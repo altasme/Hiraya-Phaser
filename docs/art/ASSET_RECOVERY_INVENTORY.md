@@ -29,7 +29,7 @@ Actual game build of this branch (not a scratch preview), 1920x1080: `integratio
 ## 6. Remaining placeholders and why
 | Placeholder | Why it is still there |
 |---|---|
-| All 8 Beasts (grey silhouette) | Policy 2026-12-24: 0 of 8 approved. Approval sheet: `docs/art/beast_approval/` (see section 7) |
+| ~~All 8 Beasts~~ now real art | Batch 1 approved 2026-12-25 and integrated (section 7). Remaining corrections: card backgrounds, 4 portrait crops |
 | Tamer (grey mannequin sheet `world_ph__tamer_sheet_v3.png`) and the four NPC figures | Never commissioned beyond the accepted walk-cycle behaviour; needs a character art decision (credits) |
 | Plaza stalls, cafe, notice board, planters, medallion | Produced; withheld until DES rectangles and Director approval |
 | Water, shoreline, bridge, Eel Pool landmark (original tiles) | Items 8-9 and Phase 2/3 not authorised; Phase 1 water proof held for ENG tile budget |
@@ -38,5 +38,7 @@ Actual game build of this branch (not a scratch preview), 1920x1080: `integratio
 | Warden court and SE yard paving (sparse) | Dressing not authorised/placed |
 | Battle backgrounds, UI chrome | Out of scope of this audit (frozen battle baseline) |
 
-## 7. Beast art (policy respected, not overridden)
+## 7. Beast art (Director approved Batch 1 on 2026-12-25: "The latest batch of beasts are the ones approved")
+**Integrated in this branch:** `beasts_v2` moved to `public/assets/beasts_approved/`, `APPROVED_SPECIES` = all 8, tests updated (156/156), release gate passes on a fresh `dist`, only `assets/beasts_approved` ships (24 images). Runtime evidence from the 131-step real-server browser journey on this branch (131/131 passed): `integration_bundle/runtime_beasts/` (battle with the wide-V, collection, starter choice, party list, capture). Original audit text follows.
+
 Inventory and approval sheets for all 8 species, battler/portrait/card for both the rejected M1 set and the unapproved Batch 1 (v2) set, with sizes and alpha bounds: `docs/art/beast_approval/BEAST_APPROVAL_SHEET_1.jpg`, `_2.jpg`, `beast_asset_facts.json`. ART observations for the Director's species-by-species decision: Batch 1 battlers are the more aggressive and exaggerated (closer to "battle-ready"); Scalewall v2 is a different design (siege-engine machine) from M1 (tortoise); Batch 1 cards use inconsistent backgrounds (green meadow, sunset, dark studio) and need one unified background; Batch 1 portraits of Sprigdeer, Hoodfang, Sailback and Scalewall have awkward crops or soft edges and need correction; Stinkbloom, Mudhorn, Glimmerbat, Sparkeel portraits are usable. Nothing is integrated into the runtime until each species is approved.
