@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { Tamer, FRAME, type Dir } from '../world/tamer';
+import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
@@ -36,6 +37,7 @@ export class WorldScene extends Phaser.Scene {
   private touchDir: Dir | '' = '';
   private tapDir: Dir | '' = '';   // a very short tap still moves one step: remembered until the next frame reads it
   private route: Dir[] = [];
+  private lastUpdateAt = -1;
   private gateClosed: Phaser.GameObjects.Image[] = [];
   private gateOpenImgs: Phaser.GameObjects.Image[] = [];
   private status!: Phaser.GameObjects.Text;
@@ -280,30 +282,33 @@ export class WorldScene extends Phaser.Scene {
 
   // ---- live server connection ---------------------------------------------------------------------------------------------------------------------
 
-  /** One step request. True only when the controller actually sent it; every step is confirmed by the server before the Tamer moves. */
-  private requestStep(d: Dir): boolean {
-    if (this.panelOpen || services.ctl.locked) return false;
-    this.tamer.facing = d;
-    return services.ctl.step(d) === 'sent';
+  /** One step request (the server still checks every step in order against its own position). Returns the predicted target tile when the controller sent it. */
+  private requestStep(d: Dir): { x: number; y: number } | null {
+    if (this.panelOpen || services.ctl.locked) return null;
+    return services.ctl.step(d) === 'sent' ? services.ctl.predicted() : null;
   }
 
   private attachLive(): void {
     const s = services, rt = s.rt, ctl = s.ctl, flow = s.flow;
     ctl.onChange = () => this.refreshHud();
     this.offs.push(
-      rt.on('moveOk', (x, y) => { this.tamer.slideTo(x, y, this.time.now); }),
-      rt.on('moveReject', (_r, x, y) => { this.tamer.teleport(x, y); this.route = []; }),
+      rt.on('moveOk', () => { /* the Tamer is already walking to this tile (prediction); the controller keeps the server's position */ }),
+      rt.on('moveReject', (_r, x, y) => { this.tamer.correct(x, y); this.route = []; }),
       rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
       rt.on('serverError', (_c, _m, ref) => { if (['step', 'npc', 'poi'].includes(ref)) this.route = []; }),
-      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.touchDir = ''; }),
+      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.tamer.held2 = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
     flow.hooks = {
       onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
-      onLeft: (persisted) => { ctl.locked = false; this.panelOpen = false; this.waiting = persisted; ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud(); },
-      onError: (c) => { ctl.status = c; this.refreshHud(); },
+      onLeft: (persisted) => {
+        ctl.locked = false; this.panelOpen = false; this.waiting = persisted; this.tr = null;
+        if (this.entryFailed) { this.entryFailed = false; this.refreshHud(); toast(this, "Your formation can't battle yet. Set it in the Party menu.", 4000, 'error'); this.time.delayedCall(300, () => this.openUi('formation')); return; }
+        ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud();
+      },
+      onError: (c) => { if (this.tr) { this.entryRefused(c); this.refreshHud(); return; } ctl.status = c; this.refreshHud(); },
     };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (this.panelOpen || ctl.locked || over.length) return;
@@ -341,16 +346,32 @@ export class WorldScene extends Phaser.Scene {
     if (v.phase === 'pending') { services.flow.open(); return; }          // the server shows the same encounter again whenever it is opened
     this.encNpc = v.setup?.npcId ?? ''; this.beastsBefore = {};
     void services.api.beasts().then(r => { for (const b of r.data?.beasts ?? []) this.beastsBefore[b.id] = b.level; });
-    this.scene.stop('UI'); this.scene.launch('UI', { screen: 'formation', overlay: true, setup: v, source: src });
+    // Encounter -> transition -> battle. No formation screen: positions are set in the menu only, the server uses the saved formation (battle_confirm without a formation).
+    this.scene.stop('UI'); this.tr?.dispose();
+    const ctl = services.ctl;
+    this.tr = playBattleTransition(this, { kind: this.encNpc ? 'npc' : 'wild', habitat: habitatAt(services.data.region, ctl.x, ctl.y), ...(this.encNpc ? { banner: `${plainName(nameOf(this.encNpc))} challenges you!` } : {}) });
+    services.flow.confirm();
+  }
+  private tr: Transition | null = null; private entryFailed = false;
+  /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
+  private entryRefused(code: string): void {
+    this.entryFailed = true; this.tr?.cancel(); this.tr = null;
+    if (code !== 'invalid_formation') this.entryFailed = false;
+    services.ctl.status = code === 'invalid_formation' ? "Your formation can't battle yet. Set it in the Party menu." : code;
+    services.flow.cancel();
   }
   private encNpc = ''; private beastsBefore: Record<string, number> = {};
   private startBattle(v: import('../net/protocol').BattleView): void {
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
-    this.cameras.main.fadeOut(180, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
+    const runBattle = (): void => {
       this.scene.sleep();
       this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
-    });
+      const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => b.cameras.main.fadeIn(300, 6, 17, 11));   // the iris opens into the battle
+    };
+    const tr = this.tr;
+    if (tr) { this.tr = null; void tr.covered.then(() => { runBattle(); tr.dispose(); }); return; }       // encounter or NPC challenge: the transition already covers the screen
+    this.cameras.main.fadeOut(180, 0, 0, 0);                                                         // a battle that was already running (reload): short fade
+    this.cameras.main.once('camerafadeoutcomplete', runBattle);
   }
   private endBattle(): void {
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
@@ -448,11 +469,21 @@ export class WorldScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE)) { if (!this.panelOpen && !services.ctl.locked) this.interactFirst(); }
     if (Phaser.Input.Keyboard.JustDown(k.M)) this.openUi('hub');
     let d: Dir | '' = this.panelOpen ? '' : (this.touchDir || this.tapDir); this.tapDir = '';
-    if (!d && !this.panelOpen) d = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
+    let d2: Dir | '' = '';
+    if (!d && !this.panelOpen) {                       // two keys on different axes = diagonal: alternating steps, never faster than walking along one axis
+      const v: Dir | '' = k.UP.isDown || k.W.isDown ? 'up' : k.DOWN.isDown || k.S.isDown ? 'down' : '';
+      const h: Dir | '' = k.LEFT.isDown || k.A.isDown ? 'left' : k.RIGHT.isDown || k.D.isDown ? 'right' : '';
+      d = v || h; d2 = v && h ? h : '';
+    }
     if (d) this.route = [];
-    if (!d && this.route.length && !this.panelOpen) { d = this.route[0]!; if (!this.tamer.isMoving && services.ctl.step(d) === 'sent') { this.tamer.facing = d; this.route.shift(); } d = ''; }
-    this.tamer.held = d;
-    this.tamer.update(time, delta);
+    if (!d && this.route.length && !this.panelOpen) {
+      if (this.tamer.queued < 2) { const r = services.ctl.step(this.route[0]!); if (r === 'sent') { this.tamer.enqueue(services.ctl.predicted()); this.route.shift(); } else if (r !== 'throttled' && r !== 'busy') this.route = []; }
+      d = '';
+    }
+    this.tamer.held = d; this.tamer.held2 = d2;
+    // Real elapsed time, not Phaser's smoothed delta (the smoothing averages frame times and made walking about 7 % slow when frames are long); capped so a stall does not teleport the Tamer.
+    const realDt = this.lastUpdateAt < 0 ? delta : Math.min(100, Math.max(0, time - this.lastUpdateAt)); this.lastUpdateAt = time;
+    this.tamer.update(time, realDt);
     const px = (this.tamer.fx + 0.5) * T, py = (this.tamer.fy + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);

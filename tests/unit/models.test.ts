@@ -129,10 +129,13 @@ describe("WorldController (server-confirmed movement)", () => {
     const rt = { moveStep: (x: number, y: number) => calls.push(`step ${x},${y}`), npcInteract: (id: string) => calls.push(`npc ${id}`), poiInteract: (id: string) => calls.push(`poi ${id}`), worldResume: () => calls.push("resume") };
     const c = new WorldController(d.region, rt, () => t); c.onWorldState(snap(at.x, at.y)); return { c, calls, tick: (ms: number) => (t += ms) };
   }
-  it("sends one step, waits for the server, never moves before move_ok, throttles to the step gap", async () => {
-    const { c, calls, tick } = await rig(); tick(1000);
-    expect(c.step("down")).toBe("sent"); expect(c.y).toBe(51); expect(c.step("down")).toBe("busy");
-    c.onMoveOk(48, 52); expect(c.y).toBe(52); expect(c.step("down")).toBe("throttled"); tick(STEP_GAP_MS); expect(c.step("down")).toBe("sent"); expect(calls).toEqual(["step 48,52", "step 48,53"]);
+  it("pipelines steps (never moves the confirmed position before move_ok), keeps the step gap, caps unanswered steps", async () => {
+    const { c, calls, tick } = await rig({ x: 48, y: 50 }); tick(1000);
+    expect(c.step("down")).toBe("sent"); expect(c.y).toBe(50); expect(c.step("down")).toBe("throttled");
+    tick(STEP_GAP_MS); expect(c.step("down")).toBe("sent"); expect(c.predicted()).toEqual({ x: 48, y: 52 }); expect(c.y).toBe(50);
+    tick(STEP_GAP_MS); expect(c.step("down")).toBe("sent"); tick(STEP_GAP_MS); expect(c.step("down")).toBe("sent"); tick(STEP_GAP_MS); expect(c.step("down")).toBe("busy");
+    c.onMoveOk(48, 51); expect(c.y).toBe(51); expect(c.inflight.length).toBe(3); expect(c.step("down")).toBe("sent");
+    expect(calls).toEqual(["step 48,51", "step 48,52", "step 48,53", "step 48,54", "step 48,55"]);
   });
   it("does not send a step the server would certainly refuse (blocked, edge, NPC tile) and shows the approved text", async () => {
     const { c, calls, tick } = await rig({ x: 10, y: 25 }); tick(1000);

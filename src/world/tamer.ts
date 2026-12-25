@@ -1,53 +1,83 @@
-// Tamer presentation (ART). Ports the accepted Godot behaviour (sheet v3, walk v5): the walk phase is distance travelled, not a clock; start pose, contact frame, stop pose, idle.
-// Rules (who may walk where) are NOT here. The scene asks `requestStep`, which sends one step to the server; the Tamer only slides AFTER the server confirmed it (slideTo).
+// Tamer presentation (ART animation rules, ENG movement model). Continuous walking: the Tamer moves every frame at a constant speed along a short queue of tiles
+// (the steps the controller sent and the server has not answered yet), so there is no stop between tiles while a direction is held. The walk phase is distance
+// travelled (accepted Godot behaviour: start pose, contact frame, stop pose, idle). Rules (who may walk where) are NOT here: `requestStep` asks the controller, which
+// predicts with the server's region data and sends the step; a server reject or resync calls `correct`/`teleport` and the Tamer eases back to the server's tile.
 export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
-const STEP_MS = 260, START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 180;
+const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
 const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: 40, up: 40, left: 64, right: 64 };
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
+/** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
+export const TILES_PER_S = 3.6;
+const EASE_BACK_FACTOR = 1.6, MAX_QUEUE = 2;
+export interface Tile { x: number; y: number }
 
 export class Tamer {
-  cx: number; cy: number;           // tile
-  fx: number; fy: number;           // float tile position while sliding
+  cx: number; cy: number;           // last tile reached
+  fx: number; fy: number;           // float tile position (drawn)
   facing: Dir = 'down';
-  private moving = false;
-  private fromX = 0; private fromY = 0; private toX = 0; private toY = 0; private t0 = 0;
-  private phase = 0; private wasWalking = false; private walkBegan = 0; private stoppedAt = -1e9; private slideEnd = -1e9;
-  held: Dir | '' = '';
+  held: Dir | '' = ''; held2: Dir | '' = '';   // held2: second axis for diagonal input (alternating steps)
+  private queue: Tile[] = []; private easing = false; private lastAxisFirst = false;
+  private phase = 0; private wasWalking = false; private walkBegan = 0; private stoppedAt = -1e9; private lastMoveAt = -1e9;
+  /** meters of progress this frame, for tests and the velocity-driven animation */
+  speedTilesPerS = 0;
+  /** render velocity in tiles per second this frame (read by the animation); (0,0) when standing */
+  vx = 0; vy = 0;
 
-  /** `requestStep(dir)` returns true when a step request was sent (the server answers with move_ok -> slideTo, or move_reject -> teleport back). */
-  constructor(x: number, y: number, private requestStep: (d: Dir) => boolean) { this.cx = this.fx = x; this.cy = this.fy = y; }
+  /** `requestStep(dir)` returns the tile the controller predicted and sent, or null when the step was refused or throttled. */
+  constructor(x: number, y: number, private requestStep: (d: Dir) => Tile | null) { this.cx = this.fx = x; this.cy = this.fy = y; }
 
-  teleport(x: number, y: number): void { this.cx = this.fx = x; this.cy = this.fy = y; this.moving = false; this.phase = 0; }
-
-  /** The server confirmed a step to (x, y): slide there (a longer jump, e.g. a resume, snaps instead). */
-  slideTo(x: number, y: number, now: number): void {
-    if (Math.abs(x - this.cx) + Math.abs(y - this.cy) !== 1) { this.teleport(x, y); return; }
-    this.moving = true; this.fromX = this.cx; this.fromY = this.cy; this.toX = x; this.toY = y; this.t0 = now;
+  get isMoving(): boolean { return this.queue.length > 0; }
+  get queued(): number { return this.queue.length; }
+  teleport(x: number, y: number): void { this.cx = this.fx = x; this.cy = this.fy = y; this.queue = []; this.easing = false; this.phase = 0; this.speedTilesPerS = 0; }
+  enqueue(t: Tile): void { this.queue.push(t); }
+  /** Drop the unanswered steps and stay where the Tamer is drawn (an encounter or a panel took over). */
+  clearQueue(): void { this.queue = []; this.easing = false; }
+  /** The server's position differs from the prediction: ease back to it (a big jump, for example a resume, snaps). */
+  correct(x: number, y: number): void {
+    if (Math.hypot(x - this.fx, y - this.fy) > 1.6) { this.teleport(x, y); return; }
+    this.queue = [{ x, y }]; this.easing = true;
   }
-  get isMoving(): boolean { return this.moving; }
+
+  private pump(): void {
+    if (this.queue.length >= MAX_QUEUE || this.easing || !this.held) return;
+    const order: Dir[] = this.held2 ? (this.lastAxisFirst ? [this.held2, this.held] : [this.held, this.held2]) : [this.held];
+    if (this.queue.length === 0) this.facing = this.held2 ? this.horizontal(order) : this.held;   // turn in place against a wall
+    for (const d of order) {
+      const t = this.requestStep(d);
+      if (t) { this.queue.push(t); if (this.held2) this.lastAxisFirst = d === this.held; return; }
+    }
+  }
+  private horizontal(order: Dir[]): Dir { return order.find((d) => d === 'left' || d === 'right') ?? order[0]!; }
 
   update(now: number, dtMs: number): void {
-    if (this.moving) {
-      const p = Math.min(1, (now - this.t0) / STEP_MS);
-      this.fx = this.fromX + (this.toX - this.fromX) * p;
-      this.fy = this.fromY + (this.toY - this.fromY) * p;
-      this.phase = (this.phase + (dtMs / STEP_MS) * 64 / GROUND_PX_PER_CYCLE[this.facing]) % 1;
-      if (p >= 1) { this.moving = false; this.cx = this.toX; this.cy = this.toY; this.fx = this.cx; this.fy = this.cy; this.slideEnd = now; }
+    this.pump();
+    const px0 = this.fx, py0 = this.fy;
+    let budget = TILES_PER_S * (dtMs / 1000) * (this.easing ? EASE_BACK_FACTOR : 1), moved = 0;
+    if (this.queue.length === 1 && !this.held && !this.easing) {                 // smooth stop: slow down over the last 0.4 tile
+      const t = this.queue[0]!; budget *= Math.min(1, Math.max(0.45, Math.hypot(t.x - this.fx, t.y - this.fy) / 0.4));
     }
-    if (!this.moving && this.held) {
-      const d = this.held;
-      this.facing = d;
-      this.requestStep(d);
+    while (budget > 1e-9 && this.queue.length) {
+      const t = this.queue[0]!, dx = t.x - this.fx, dy = t.y - this.fy, len = Math.hypot(dx, dy);
+      if (len <= 1e-9) { this.cx = t.x; this.cy = t.y; this.queue.shift(); continue; }
+      if (!this.held2 && !this.easing) this.facing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const step = Math.min(budget, len);
+      this.fx += (dx / len) * step; this.fy += (dy / len) * step; budget -= step; moved += step;
+      if (step >= len - 1e-9) { this.fx = t.x; this.fy = t.y; this.cx = t.x; this.cy = t.y; this.queue.shift(); }
     }
+    if (!this.queue.length) this.easing = false;
+    this.phase = (this.phase + (moved * 64) / GROUND_PX_PER_CYCLE[this.facing]) % 1;
+    this.speedTilesPerS = dtMs > 0 ? moved / (dtMs / 1000) : 0;
+    this.vx = dtMs > 0 ? (this.fx - px0) / (dtMs / 1000) : 0; this.vy = dtMs > 0 ? (this.fy - py0) / (dtMs / 1000) : 0;
+    if (moved > 0) this.lastMoveAt = now;
   }
 
   private contactFrame(): number { return (this.phase % 1) < 0.25 || (this.phase % 1) >= 0.75 ? 0 : 4; }
 
   /** Sheet frame index (row * 16 + column) for this instant. */
   frame(now: number): number {
-    const walking = this.moving || (this.held !== '' && now - this.slideEnd <= LINGER_MS);
+    const walking = now - this.lastMoveAt <= (this.held ? LINGER_MS : 40);
     if (walking && !this.wasWalking && this.phase === 0) this.walkBegan = now;
     if (this.wasWalking && !walking) this.stoppedAt = now;
     this.wasWalking = walking;
