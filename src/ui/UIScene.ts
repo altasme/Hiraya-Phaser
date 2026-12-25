@@ -4,6 +4,7 @@ import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
+import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { nameOf, prettyId } from '../data/names';
 import { str } from '../data/gamedata';
@@ -134,30 +135,73 @@ export class UIScene extends Phaser.Scene {
     this.root.add(p);
     return p;
   }
-  private fieldRow(y: number, w: number, k: number, ph: string, pw = false, value = ''): { value: () => string } {
-    const { width: W, height: H } = this.scale; const f = field(this, W / 2 - w / 2, H / 2 + y - 23 * k, w, 46 * k, ph, pw, value); f.dom.setOrigin(0, 0); return f;   // top-left origin: Phaser measured the input's content width (not the border box) and centred it 16 px right (QA A2)
+  private fieldRow(y: number, w: number, k: number, ph: string, pw = false, value = '', dx = 0): { value: () => string; setError: (on: boolean) => void } {
+    const { width: W, height: H } = this.scale; return field(this, W / 2 + dx, H / 2 + y, w, 46 * k, ph, pw, value);
   }
+  /** Login / register backdrop (ART): the forest scene under a dark vignette, warm light shafts and slow drifting motes, so the sign-in feels like the edge of the world, not a form on a flat page. */
+  private atmosphere(W: number, H: number, k: number): void {
+    const g = this.add.graphics();
+    // vignette: four dark bands with soft inner edges
+    for (let i = 0; i < 6; i++) { const a = 0.13 - i * 0.02, t = (i + 1) * 0.045; g.fillStyle(0x050805, a);
+      g.fillRect(0, 0, W * t, H); g.fillRect(W * (1 - t), 0, W * t, H); g.fillRect(0, 0, W, H * t); g.fillRect(0, H * (1 - t), W, H * t); }
+    // light shafts from the upper left, additive and faint
+    const shafts = [0.18, 0.34, 0.5].map((x, i) => this.add.rectangle(W * x, H * 0.35, 90 * k * (1 + i * 0.5), H * 1.5, 0xffe9a8, 0.05 + i * 0.01).setAngle(-24).setBlendMode(Phaser.BlendModes.ADD));
+    this.tweens.add({ targets: shafts, alpha: { from: 0.55, to: 1 }, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const motes: Phaser.GameObjects.Arc[] = []; const rng = (n: number) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+    for (let i = 0; i < 26; i++) { const m = this.add.circle(rng(i + 1) * W, rng(i + 50) * H, (1 + rng(i + 99) * 2.2) * k, 0xffe9a8, 0.25 + rng(i + 7) * 0.4).setBlendMode(Phaser.BlendModes.ADD); motes.push(m);
+      this.tweens.add({ targets: m, y: m.y - (40 + rng(i + 13) * 60) * k, x: m.x + (rng(i + 3) - 0.5) * 50 * k, alpha: { from: m.alpha, to: 0.05 }, duration: 5000 + rng(i + 21) * 5000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: rng(i + 31) * 3000 }); }
+    this.root.add([g, ...shafts, ...motes]);
+  }
+  private busyBtn(btn: Phaser.GameObjects.Container, on: boolean): void { btn.setAlpha(on ? 0.55 : 1); }
   private closeBtn(p: Phaser.GameObjects.Container, w: number, h: number, k: number, label = 'Close', fn: () => void = () => this.close()): void { p.add(button(this, w / 2 - 70 * k, -h / 2 + 34 * k, label, 100 * k, 38 * k, fn, 'secondary').setName('close')); }
   private back(): void { if (this.overlay && this.init0.screen === 'hub') void this.show('hub'); else this.close(); }
 
   // ---- account ------------------------------------------------------------------------------------------------------------------------------------------------
   s_login(W: number, H: number, k: number): void {
-    const logo = this.add.image(W / 2, H / 2 - 270 * k, 'logo').setScale(Math.min(0.22 * k, (H * 0.2) / this.textures.get('logo').getSourceImage().height * 1.0)); this.root.add(logo);
-    const w = Math.min(W * 0.92, 460 * k), h = 366 * k, p = this.card(w, h, 'Sign in', k);
-    const em = this.fieldRow(-36 * k, w - 60 * k, k, 'Email'), pw = this.fieldRow(24 * k, w - 60 * k, k, 'Password', true);
-    p.add(button(this, 0, 92 * k, 'Sign in', w - 60 * k, 48 * k, async () => { const r = await services.api.login(em.value(), pw.value()); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'login'); } else { this.say(r.message || fail(r), 'error'); toast(this, 'Wrong email or password.', 2400, 'error'); } }).setName('login'));
-    p.add(button(this, 0, 148 * k, 'New here? Create an account', w - 60 * k, 40 * k, () => void this.show('register'), 'ghost'));
-    this.statusObj?.setPosition(0, h / 2 + 30 * k);
+    this.authScreen(W, H, k, 'login');
   }
   s_register(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 460 * k), h = 400 * k, p = this.card(w, h, 'Create account', k);
-    const em = this.fieldRow(-70 * k, w - 60 * k, k, 'Email'), pw = this.fieldRow(-10 * k, w - 60 * k, k, 'Password', true), pw2 = this.fieldRow(50 * k, w - 60 * k, k, 'Repeat password', true);
-    p.add(button(this, 0, 118 * k, 'Create account', w - 60 * k, 48 * k, async () => {
-      if (pw.value() !== pw2.value()) { this.say("The two passwords don't match.", 'error'); return; }
-      const r = await services.api.register(em.value(), pw.value()); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'register'); } else this.say(r.message || fail(r), 'error');
-    }).setName('register'));
-    p.add(button(this, 0, 172 * k, 'I already have an account', w - 60 * k, 40 * k, () => void this.show('login'), 'ghost'));
-    this.statusObj?.setPosition(0, h / 2 + 30 * k);
+    this.authScreen(W, H, k, 'register');
+  }
+  /** Shared login / register layout (ART design): atmosphere, large logo with a gold glow, a token-styled panel with labelled fields, a primary action, a quiet secondary action and honest states.
+   *  States: idle, loading ("Signing in..." and the button dims, repeat clicks ignored), error (red message and red field border), success (green message, then the game opens). */
+  private authScreen(W: number, H: number, k: number, mode: 'login' | 'register'): void {
+    const reg = mode === 'register', side = H < 560 && W / H > 1.55;               // short landscape (phones): logo on the left, form on the right
+    this.atmosphere(W, H, k);
+    const pw0 = Math.min(W * 0.92, 460 * k), w = side ? Math.min(W * 0.46, 430 * k) : pw0, pitch = (side ? 68 : 76) * k, h = (reg ? 468 : 446) * k - (side ? (reg ? 3 : 2) * 8 * k : 0), dx = side ? W * 0.24 : 0;
+    const panelTop = H / 2 - h / 2, logoH = Math.max(40, Math.min(H * 0.2, panelTop - 24 * k));
+    const lx = side ? W * 0.27 : W / 2, ly = side ? H / 2 - 20 * k : panelTop - logoH / 2 - 10 * k;
+    const logo = this.add.image(lx, ly, 'logo'); logo.setScale(Math.min(side ? (W * 0.36) / logo.width : logoH / logo.height, (W * 0.8) / logo.width));
+    if (!this.textures.exists('hw_glow')) { const t = this.textures.createCanvas('hw_glow', 256, 256)!, c = t.getContext(), gr = c.createRadialGradient(128, 128, 4, 128, 128, 128); gr.addColorStop(0, 'rgba(240,200,74,0.55)'); gr.addColorStop(0.5, 'rgba(240,200,74,0.18)'); gr.addColorStop(1, 'rgba(240,200,74,0)'); c.fillStyle = gr; c.fillRect(0, 0, 256, 256); t.refresh(); }
+    const glow = this.add.image(lx, ly, 'hw_glow').setDisplaySize(logo.displayWidth * 1.5, logo.displayHeight * 2.1).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: glow, alpha: { from: 0.6, to: 1 }, scaleX: { from: glow.scaleX * 0.96, to: glow.scaleX * 1.04 }, duration: 3600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.root.add([glow, logo]);
+    if (side) this.root.add(text(this, lx, ly + logo.displayHeight / 2 + 12 * k, 'Where the wild remembers you.', 15 * k, TEXT.teal, { fontFamily: FONT, fontStyle: 'italic' }).setOrigin(0.5));
+    const p = this.card(w, h, reg ? 'Create account' : 'Sign in', k); p.x += dx;
+    this.statusObj?.setPosition(0, h / 2 - 16 * k);
+    const fw = w - 60 * k, lab = (y: number, s: string) => p.add(text(this, -fw / 2, y, s, 11 * k, TEXT.dim, { fontStyle: 'bold' }).setOrigin(0, 0.5).setLetterSpacing(1.5));
+    p.add(text(this, 0, -h / 2 + 66 * k, reg ? 'Begin your journey, Tamer.' : 'Welcome back, Tamer.', 14 * k, TEXT.dim, { fontFamily: FONT, fontStyle: 'italic' }).setOrigin(0.5));
+    const top = -h / 2 + 100 * k; let y = top;
+    lab(y, 'EMAIL'); const em = this.fieldRow(y + 28 * k, fw, k, 'Email', false, '', dx); y += pitch;
+    lab(y, 'PASSWORD'); const pw = this.fieldRow(y + 28 * k, fw, k, 'Password', true, '', dx); y += pitch;
+    let pw2: ReturnType<typeof this.fieldRow> | undefined;
+    if (reg) { lab(y, 'REPEAT PASSWORD'); pw2 = this.fieldRow(y + 28 * k, fw, k, 'Repeat password', true, '', dx); y += pitch; }
+    else { const fg = text(this, fw / 2, y - 8 * k, 'Forgot password?', 12 * k, TEXT.dim, { fontStyle: 'italic' }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true }); fg.setName('forgot-password');
+      fg.on('pointerover', () => fg.setColor(TEXT.heading)).on('pointerout', () => fg.setColor(TEXT.dim)); fg.on('pointerup', () => this.say('Password reset is not available in this test build.', 'info')); p.add(fg); y += 20 * k; }
+    let busy = false;
+    const act = async (): Promise<void> => {
+      if (busy) return; em.setError(false); pw.setError(false); pw2?.setError(false);
+      if (!em.value().trim()) { em.setError(true); this.say('Enter your email address.', 'error'); return; }
+      if (!pw.value()) { pw.setError(true); this.say('Enter your password.', 'error'); return; }
+      if (pw2 && pw.value() !== pw2.value()) { pw2.setError(true); this.say("The two passwords don't match.", 'error'); return; }
+      busy = true; this.busyBtn(main, true); this.say(reg ? 'Creating your account...' : 'Signing in...', 'info');
+      const r = reg ? await services.api.register(em.value(), pw.value()) : await services.api.login(em.value(), pw.value());
+      if (r.ok) { this.say(reg ? 'Account created. Welcome!' : 'Welcome back!', 'ok'); this.statusMsg = ''; this.game.events.emit('ui-done', mode); return; }
+      busy = false; this.busyBtn(main, false); em.setError(true); pw.setError(true); this.say(r.message || fail(r), 'error');
+    };
+    const main = button(this, 0, y + 14 * k, reg ? 'Create account' : 'Sign in', fw, 48 * k, () => void act(), 'primary').setName(reg ? 'register' : 'login'); p.add(main); y += 62 * k;
+    p.add(this.add.rectangle(0, y + 8 * k, fw, 1, PALETTE.gold, 0.35)); y += 34 * k;
+    p.add(button(this, 0, y + 2 * k, reg ? 'I already have an account' : 'New here? Create an account', fw, 40 * k, () => void this.show(reg ? 'login' : 'register'), 'ghost'));
   }
   s_creation(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.95, 640 * k), h = Math.min(H * 0.8, 380 * k), p = this.card(w, h, 'Create your Tamer', k);
