@@ -1,0 +1,1 @@
+# Body redrawn as smooth shapes on the approved walk (QA, 2026-12-26). Painted head, script body. Run: python3 redraw.py <checkout of art commit 2067a85 with the walk_test_qa STILL block>. Not Director-approved, not on the test link.
