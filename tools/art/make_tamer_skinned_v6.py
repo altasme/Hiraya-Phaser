@@ -64,13 +64,15 @@ def paste_at(c, tex, anchor, target, w, h, ang=0.0, f=1.0):
     if ang: sq = sq.rotate(ang, resample=Image.BICUBIC, center=(S / 2, S / 2))
     c.im.alpha_composite(sq, (int(round(target[0] * K - S / 2)), int(round(target[1] * K - S / 2))))
 class Skin(RC):
-    def __init__(s, view): super().__init__(); s.view = view; s.tx = TXV[view]; s.legcount = 0; s.armcount = 0; s.lastfore = None; s.torso_done = False; s.head_done = False; s.vn = {"down": "F", "up": "B", "left": "S"}[view]
+    def out(s):
+        base = s.under.copy(); base.alpha_composite(s.im); return base.resize((FW, FH), Image.LANCZOS)
+    def __init__(s, view): super().__init__(); s.view = view; s.tx = TXV[view]; s.legcount = 0; s.armcount = 0; s.lastfore = None; s.torso_done = False; s.head_done = False; s.under = Image.new("RGBA", s.im.size, (0, 0, 0, 0)); s.vn = {"down": "F", "up": "B", "left": "S"}[view]
     def cap(s, a, b, w, fill, ow=1.1):
-        far = fill in (ns["TROUSER_FAR"], ns["BOOT_FAR"], ns["CLOTH_FAR"], ns["SKIN_FAR"]); f = 0.80 if far else 1.0
+        far = fill in (ns["TROUSER_FAR"], ns["BOOT_FAR"], ns["CLOTH_FAR"], ns["SKIN_FAR"]); f = (1.0 if (s.view != "left" and CUR.get("lvl")) else (0.93 if s.view != "left" else 0.80)) if far else 1.0
         if fill in (ns["TROUSER"], ns["TROUSER_FAR"]):
             if w >= 9.4:   # thigh: a = hip, b = knee
                 s.leg_i = 0 if s.view != "left" and a[0] < PX else (1 if s.view != "left" else 0); idx = min(s.leg_i, len(s.tx["leg"]) - 1); sh, sk, bt = leg_parts(s.tx["leg"][idx]); sk = rows(sk, 0.18, 0.82); L = math.hypot(b[0] - a[0], b[1] - a[1])
-                s.cur_leg = (idx, sh, sk, bt); hs = min(L * 0.62 + 1.0, 13.5); comp = Image.new("RGBA", (int(13.5 * K), int((L + 3) * K)), (0, 0, 0, 0))
+                s.cur_leg = (idx, sh, sk, bt); hs = min(L * 0.62 + 1.0, 13.5) if s.view != "left" else min(L * 0.88 + 1.0, 17.0); comp = Image.new("RGBA", (int(13.5 * K), int((L + 3) * K)), (0, 0, 0, 0))
                 comp.alpha_composite(sk.resize((int(9.0 * K), int((L + 3 - hs + 2) * K)), Image.LANCZOS), (int(2.25 * K), int((hs - 2) * K))); comp.alpha_composite(sh.resize((int(13.5 * K), int(hs * K)), Image.LANCZOS), (0, 0))
                 paste_axis(s, comp, a, b, 13.5, f, pad=3.0) if False else s._stack(comp, a, b, f)
             else:          # shin: a = knee, b = foot (ankle)
@@ -79,16 +81,20 @@ class Skin(RC):
         if fill in (ns["BOOT"], ns["BOOT_FAR"]):
             if w >= 7.3:
                 sh, sk, bt = s.cur_leg[1:]; bh = 17.0; bw = min(bh * bt.width / bt.height, 16.0); sa, sb = s.shin; th = math.degrees(math.atan2(sb[0] - sa[0], sb[1] - sa[1]))
-                lift = (PY - 4.7) - b[1]; wt = max(0.0, min(1.0, lift / 4.0)) * 0.85; ay = 0.28; sole = b[1] + 4.7; ang = th * wt
+                lift = (PY - 4.7) - b[1]; wt = max(0.0, min(1.0, lift / 4.0)) * 0.85; ay = 0.28; sole = b[1] + 4.7; ang = max(-35.0, min(35.0, th * wt))
                 paste_at(s, bt, (0.5, ay), (b[0], sole - bh * (1 - ay)), bw, bh, ang=ang, f=f)
             return
         if fill in (ns["CLOTH"], ns["CLOTH_FAR"]):     # sleeve = upper arm
             idx = min(s.armcount, len(s.tx["arm"]) - 1); up, fo, mi = arm_parts(s.tx["arm"][idx]); s.cur_arm = (up, fo, mi)
+            side_ = -1 if s.armcount == 0 else 1
+            if s.view != "left": a = (a[0] - side_ * 2.2, a[1] + 0.5)   # rev 5: shoulder tucked under the tunic armhole
             if s.view != "left" and AMP > 0:   # REV 3: relaxed front/back arms (replaces the v6 mannequin's punch-like arm path); sagittal swing shown as small vertical / inward hand motion
                 side = -1 if s.armcount == 0 else 1; ph = (CUR["phi"] + (0.0 if s.armcount == 0 else 0.5)) % 1.0; fw = math.sin(2 * math.pi * ph)
                 dy = -AMP * fw * (1.0 if fw > 0 else 0.6); dx = -side * (0.8 * AMP / 3.0 * max(fw, 0.0) + 0.5 * max(-fw, 0.0))
                 el = (a[0] + side * 0.6, a[1] + 14.5 + dy * 0.45); ha = (el[0] + side * 0.3 + dx, el[1] + 13.0 + dy * 0.55); s.myarm = (el, ha); b = el
-            paste_axis(s, up, a, b, 8.6, f, pad=2.0); s.armcount += 1; return
+            if s.view != "left": tmp = s.im; s.im = s.under; paste_axis(s, up, a, b, 8.6, f, pad=3.0); s.im = tmp   # upper arm BEHIND the torso (front/back), forearm and mitten in front
+            else: paste_axis(s, up, a, b, 8.6, f, pad=2.0)
+            s.armcount += 1; return
         if fill in (ns["SKIN"], ns["SKIN_FAR"]) and w == 7.0:     # forearm
             up, fo, mi = s.cur_arm
             if s.view != "left" and AMP > 0: a, b = s.myarm
@@ -110,7 +116,7 @@ class Skin(RC):
         if fill == ns["CLOTH"] and not s.torso_done:
             s.torso_done = True; xs = [p[0] for p in pts]; ys = [p[1] for p in pts]; x0, x1, y0, y1 = min(xs), max(xs), min(ys) - 3.0, max(ys); t = s.tx["torso"]
             wid = (x1 - x0) * (1.18 if s.view == "left" else 1.12); cxm = (x0 + x1) / 2
-            paste_at(s, t, (0.5, 0.0), (cxm, y0), wid, y1 - y0)
+            paste_at(s, t, (0.5, 0.0), (cxm + (1.7 if s.view == "left" else 0.0), y0), wid, y1 - y0)
 def botc(h):
     a = np.asarray(h)[..., 3] > 40; ys, xs = np.where(a[-8:]); return float(xs.mean()) / h.width if len(xs) else 0.5
 orig_build = ns["build"]; orig_Cv = ns["Cv"]
@@ -119,7 +125,7 @@ def build_skinned(view, P, extra):
         hs = [ns["hip_h"](i / 8.0) for i in range(8)]   # tiny bob (BOB px), in step with the legs
         up = 0.0 if P.get("armgain", 1.0) == 0.0 else float(os.environ.get("BOB", "1")) * max(0.0, min(1.0, (ns["hip_h"](P["phi"]) - min(hs)) / (max(hs) - min(hs))))
         P = dict(P, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, bob=0.0, hip_y=ns["PY"] - ns["HI"] - up)
-    CUR["phi"] = P["phi"]
+    CUR["phi"] = P["phi"]; fr_ = P["feet_raw"]; CUR["lvl"] = abs(fr_["near"][0] - fr_["far"][0]) < 0.6 and abs(fr_["near"][1] - fr_["far"][1]) < 0.6
     CUR["hx0"] = (PX + P["sway"]) + ((-1 if view == "left" else 1) * P["lean"] if view == "left" else 0); CUR["sy"] = P["hip_y"] - 34 - 0.4 * P["bob"]
     ns["Cv"] = lambda: Skin(view)
     try: return orig_build(view, P, extra)
