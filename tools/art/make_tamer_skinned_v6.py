@@ -47,7 +47,7 @@ class RC:
     def __init__(s): s.im = Image.new("RGBA", (FW * K, FH * K), (0, 0, 0, 0)); s.d = Dummy()
     def P(s, pts): return [(x * K, y * K) for x, y in pts]
     def out(s): return s.im.resize((FW, FH), Image.LANCZOS)
-CUR = {}   # per-build state
+AMP = float(os.environ.get("AMP", "0")); CUR = {}   # per-build state
 def shade(img, f):
     if f == 1.0: return img
     a = np.asarray(img, np.float32).copy(); a[..., :3] *= f; return Image.fromarray(a.astype(np.uint8), "RGBA")
@@ -83,15 +83,24 @@ class Skin(RC):
                 paste_at(s, bt, (0.5, ay), (b[0], sole - bh * (1 - ay)), bw, bh, ang=ang, f=f)
             return
         if fill in (ns["CLOTH"], ns["CLOTH_FAR"]):     # sleeve = upper arm
-            idx = min(s.armcount, len(s.tx["arm"]) - 1); up, fo, mi = arm_parts(s.tx["arm"][idx]); s.cur_arm = (up, fo, mi); paste_axis(s, up, a, b, 8.6, f, pad=2.0); s.armcount += 1; return
+            idx = min(s.armcount, len(s.tx["arm"]) - 1); up, fo, mi = arm_parts(s.tx["arm"][idx]); s.cur_arm = (up, fo, mi)
+            if s.view != "left" and AMP > 0:   # REV 3: relaxed front/back arms (replaces the v6 mannequin's punch-like arm path); sagittal swing shown as small vertical / inward hand motion
+                side = -1 if s.armcount == 0 else 1; ph = (CUR["phi"] + (0.0 if s.armcount == 0 else 0.5)) % 1.0; fw = math.sin(2 * math.pi * ph)
+                dy = -AMP * fw * (1.0 if fw > 0 else 0.6); dx = -side * (0.8 * AMP / 3.0 * max(fw, 0.0) + 0.5 * max(-fw, 0.0))
+                el = (a[0] + side * 0.6, a[1] + 14.5 + dy * 0.45); ha = (el[0] + side * 0.3 + dx, el[1] + 13.0 + dy * 0.55); s.myarm = (el, ha); b = el
+            paste_axis(s, up, a, b, 8.6, f, pad=2.0); s.armcount += 1; return
         if fill in (ns["SKIN"], ns["SKIN_FAR"]) and w == 7.0:     # forearm
-            up, fo, mi = s.cur_arm; paste_axis(s, fo, a, b, 7.4, f, pad=1.5); s.lastfore = (a, b, f); return
+            up, fo, mi = s.cur_arm
+            if s.view != "left" and AMP > 0: a, b = s.myarm
+            paste_axis(s, fo, a, b, 7.4, f, pad=1.5); s.lastfore = (a, b, f); return
     def _stack(s, comp, a, b, f):
         L = math.hypot(b[0] - a[0], b[1] - a[1]) + 3; t = shade(comp, f); S = int(max(t.size) * 2) // 2 * 2; sq = Image.new("RGBA", (S, S), (0, 0, 0, 0)); sq.alpha_composite(t, (S // 2 - t.width // 2, S // 2 - int(1.5 * K)))
         sq = sq.rotate(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])), resample=Image.BICUBIC, center=(S // 2, S // 2)); s.im.alpha_composite(sq, (int(round(a[0] * K - S / 2)), int(round(a[1] * K - S / 2))))
     def ell(s, cx, cy, rx, ry, fill, ow=1.1):
         if fill in (ns["SKIN"], ns["SKIN_FAR"]) and abs(rx - 3.8) < .01 and s.lastfore:        # hand -> mitten
-            a, b, f = s.lastfore; up, fo, mi = s.cur_arm; th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); mh = 11.0; mw = min(mh * mi.width / mi.height, 10.5)
+            a, b, f = s.lastfore; up, fo, mi = s.cur_arm
+            if s.view != "left" and AMP > 0: cx, cy = b[0], b[1] - 1.5
+            th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); mh = 11.0; mw = min(mh * mi.width / mi.height, 10.5)
             paste_at(s, mi, (0.5, 0.15), (cx, cy - 1.2), mw, mh, ang=th, f=f); return
         if fill == ns["SKIN"] and abs(rx - 12.5) < .01 and not s.head_done:                      # head
             s.head_done = True; h = s.tx["head"]; sc = 0.086; hw, hh_ = h.width * sc, h.height * sc
@@ -106,6 +115,7 @@ def botc(h):
     a = np.asarray(h)[..., 3] > 40; ys, xs = np.where(a[-8:]); return float(xs.mean()) / h.width if len(xs) else 0.5
 orig_build = ns["build"]; orig_Cv = ns["Cv"]
 def build_skinned(view, P, extra):
+    CUR["phi"] = P["phi"]
     CUR["hx0"] = (PX + P["sway"]) + ((-1 if view == "left" else 1) * P["lean"] if view == "left" else 0); CUR["sy"] = P["hip_y"] - 34 - 0.4 * P["bob"]
     ns["Cv"] = lambda: Skin(view)
     try: return orig_build(view, P, extra)

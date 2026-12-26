@@ -10,3 +10,6 @@ Honest limits: skin textures are stretched, not repainted per bone, so the shin 
 4. Shorts are per thigh, shortened (max 13.5 px, 62 percent of the thigh) instead of the whole thigh.
 5. Mittens 9 to 11 px tall.
 Still weak: the satchel does not swing, no hair motion, front/back arms reuse the side-arm painting, rotated boots on the trailing leg look a little big.
+
+## Revision 3 (Director: front/back arms unnatural; side view FROZEN; 0 credits)
+v6's front/back arm path folded the forward hand up to the chest (punch/wave) and barely moved the other arm, so it is NOT copied. Front/back arms are now relaxed: nearly straight elbow, shoulders fixed under the tunic, both hands stay at hip/thigh level. Same sine and phase as the legs (arm opposite the same-side leg). Forward hand rises AMP px and moves slightly inward; rear hand drops 0.6 x AMP and tucks slightly toward the torso; elbow moves 45 percent of the hand. Option SUBTLE `arms_subtle/` AMP=2 px; option MEDIUM `arms_medium/` AMP=3 px. Each folder: full sheet (side rows byte-identical to rev 2, verified by pixel diff) and a front/back GIF (left pair = new down/up, right pair = rev 2). Generator: `AMP=2|3` env var (AMP=0 keeps the rev 2 v6 arms). Legs unchanged. Not Director-judged.
