@@ -15,7 +15,7 @@ Director, 2026-12-26: "what the tamer looks like during the customization is wha
 - It is drawn at high resolution and scaled down in the world, so the enlarged view stays sharp.
 - Proportions are chosen for the game: about 3.5-4 heads tall with a large head and large eyes, so face choices can be seen.
 - Head parts need front, side and back drawings (right is the mirrored left). The head only bobs while walking, so these are not redrawn per frame.
-- Nose and mouth differences will be small at world size. They are clear on the creation screen's close view.
+- Nose and mouth are NOT choices (Director, 2026-12-26: "Keep eyes, drop nose and mouth"); each base face has a fixed, simple nose and mouth.
 
 ## 3. Options at launch (proposed counts)
 | Choice | Male | Female | Visible at world size |
@@ -25,8 +25,6 @@ Director, 2026-12-26: "what the tamer looks like during the customization is wha
 | Hair colour (kept from design) | 6 | 6 | yes |
 | Eyes (shape) | 3 | 3 | barely (clear on creation screen) |
 | Eye colour (new, proposed) | 4 | 4 | yes |
-| Nose | 3 | 3 | barely (clear on creation screen) |
-| Mouth | 3 | 3 | barely (clear on creation screen) |
 | Facial hair | none + 3 | not offered | yes |
 | Clothes (top) | 3 | 3 | yes |
 | Pants | 3 | 3 | yes |
@@ -60,7 +58,7 @@ The character itself, large, with a turn button; tabs Body, Face, Hair, Outfit; 
 3. Full option set.
 4. NPC Tamers, from the same parts.
 
-Engineering work in step 2: new appearance fields on the server (`eye_style, eye_color, nose_style, mouth_style, facial_hair, top, bottom, shoes` replacing `outfit`), layered drawing in the client, the creation screen, and defaults for accounts that already exist. This also carries into the D1 test.
+Engineering work in step 2: new appearance fields on the server (`eye_style, eye_color, facial_hair, top, bottom, shoes` replacing `outfit`), layered drawing in the client, the creation screen, and defaults for accounts that already exist. This also carries into the D1 test.
 
 ## 8. Decisions needed
 1. Art source and budget for step 2 (section 5), after ART's quote.
