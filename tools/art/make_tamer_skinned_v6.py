@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""SKINNED v6 RIG (ART, 2026-12-26). The LIVE v6 walk rig (joints, knees, elbows, timing, 96 px/cycle) is run UNCHANGED; every mannequin capsule/ellipse/polygon it draws is recorded and
+replaced by a concept-B painted texture stretched along the same bone. Order, motion and sole row are v6's. Procedural colours -> painted pieces (keyed from the male walk-test piece sheets).
+Run: SRC=<dir with k_02_head.png ..k_05_legs.png> OUT=<dir> python3 make_tamer_skinned_v6.py"""
+import os, math, json
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.environ.get("SRC", "."); OUTP = os.environ.get("OUT", "out"); os.makedirs(OUTP, exist_ok=True)
+src = open(HERE + "/make_tamer_walk_v6.py").read(); src = src[:src.index("OUTD = os.environ")]
+ns = {"__file__": HERE + "/make_tamer_walk_v6.py", "__name__": "v6rig"}; exec(src, ns)
+FW, FH, PX, PY, K = ns["FW"], ns["FH"], ns["PX"], ns["PY"], ns["K"]
+# ---------- painted pieces ----------
+def load(n): return Image.open(f"{SRC}/k_{n}.png").convert("RGBA")
+def comps(im, v, minsz=800):
+    a = np.asarray(im)[:, v * 512:(v + 1) * 512, 3] > 40; lab, nc = ndi.label(a); objs = ndi.find_objects(lab); sz = ndi.sum(a, lab, range(1, nc + 1)); out = []
+    for o, s in zip(objs, sz):
+        if s > minsz: out.append((o[1].start + v * 512, o[0].start, o[1].stop + v * 512, o[0].stop))
+    return sorted(out)
+def trim(im): bb = im.getbbox(); return im.crop(bb) if bb else im
+def rows(im, a, b): return trim(im.crop((0, int(im.height * a), im.width, int(im.height * b))))
+head_s, torso_s, arms_s, legs_s = load("02_head"), load("03_torso"), load("04_arms"), load("05_legs")
+def straight(im):  # painted arms are drawn in a slight A-pose: rotate so the principal axis is vertical
+    a = np.asarray(im)[..., 3] > 40; ys, xs = np.where(a); 
+    if len(xs) < 50: return im
+    c = np.cov(np.vstack([xs, ys])); w, v = np.linalg.eigh(c); vx, vy = v[:, 1]; ang = math.degrees(math.atan2(vx, vy)); ang = (ang + 90) % 180 - 90
+    return im.rotate(-ang if abs(ang) < 40 else 0, resample=Image.BICUBIC, expand=True)
+VN = ("F", "S", "B"); TX = {}
+for v, vn in enumerate(VN):
+    h = head_s.crop(comps(head_s, v)[0]); t = torso_s.crop(comps(torso_s, v)[0]); ac = [arms_s.crop(b) for b in comps(arms_s, v)]; lc = comps(legs_s, v, 3000)
+    if len(lc) == 1 and vn != "S":
+        p = legs_s.crop(lc[0]); a = np.asarray(p)[..., 3] > 40; low = a[int(p.height * .75):]; col = np.where(~low.any(0))[0]; gap = int(col[np.argmin(abs(col - p.width // 2))]) if len(col) else p.width // 2
+        lg = [p.crop((0, 0, gap, p.height)), p.crop((gap, 0, p.width, p.height))]
+    else: lg = [legs_s.crop(b) for b in lc]
+    TX[vn] = dict(head=h, torso=t, arm=[trim(straight(x)) for x in ac], leg=[trim(x) for x in lg])
+def arm_parts(im):  # painted arm piece -> upper arm, forearm, mitten
+    return rows(im, 0.0, 0.30), rows(im, 0.30, 0.57), rows(im, 0.57, 1.0)
+def leg_parts(im):  # shorts, bare shin, boot
+    return rows(im, 0.0, 0.24), rows(im, 0.24, 0.47), rows(im, 0.47, 1.0)
+def flipv(vn):  # left view uses the side textures mirrored (painted side faces right)
+    return {k: ([x.transpose(Image.FLIP_LEFT_RIGHT) for x in v] if isinstance(v, list) else v.transpose(Image.FLIP_LEFT_RIGHT)) for k, v in TX[vn].items()}
+TXV = {"down": TX["F"], "up": TX["B"], "left": flipv("S")}
+# ---------- recording canvas ----------
+class Dummy:
+    def __getattr__(s, n): return lambda *a, **k: None
+class RC:
+    def __init__(s): s.im = Image.new("RGBA", (FW * K, FH * K), (0, 0, 0, 0)); s.d = Dummy()
+    def P(s, pts): return [(x * K, y * K) for x, y in pts]
+    def out(s): return s.im.resize((FW, FH), Image.LANCZOS)
+CUR = {}   # per-build state
+def shade(img, f):
+    if f == 1.0: return img
+    a = np.asarray(img, np.float32).copy(); a[..., :3] *= f; return Image.fromarray(a.astype(np.uint8), "RGBA")
+def paste_axis(c, tex, a, b, w, f=1.0, pad=0.0):
+    """stretch tex to (w x |ab|+pad) and lay it along a->b (tex top at a)"""
+    L = math.hypot(b[0] - a[0], b[1] - a[1]) + pad
+    t = shade(tex.resize((max(1, round(w * K)), max(1, round(L * K))), Image.LANCZOS), f); S = int(max(t.size) * 2) // 2 * 2
+    sq = Image.new("RGBA", (S, S), (0, 0, 0, 0)); sq.alpha_composite(t, (S // 2 - t.width // 2, S // 2 - int(pad * K / 2)))
+    th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); sq = sq.rotate(th, resample=Image.BICUBIC, center=(S // 2, S // 2))
+    c.im.alpha_composite(sq, (int(round(a[0] * K - S / 2)), int(round(a[1] * K - S / 2))))
+def paste_at(c, tex, anchor, target, w, h, ang=0.0, f=1.0):
+    t = shade(tex.resize((max(1, round(w * K)), max(1, round(h * K))), Image.LANCZOS), f); ax, ay = anchor[0] * w * K, anchor[1] * h * K; S = int(max(t.size) * 2.2) // 2 * 2
+    sq = Image.new("RGBA", (S, S), (0, 0, 0, 0)); sq.alpha_composite(t, (int(S / 2 - ax), int(S / 2 - ay)))
+    if ang: sq = sq.rotate(ang, resample=Image.BICUBIC, center=(S / 2, S / 2))
+    c.im.alpha_composite(sq, (int(round(target[0] * K - S / 2)), int(round(target[1] * K - S / 2))))
+class Skin(RC):
+    def __init__(s, view): super().__init__(); s.view = view; s.tx = TXV[view]; s.legcount = 0; s.armcount = 0; s.lastfore = None; s.torso_done = False; s.head_done = False; s.vn = {"down": "F", "up": "B", "left": "S"}[view]
+    def cap(s, a, b, w, fill, ow=1.1):
+        far = fill in (ns["TROUSER_FAR"], ns["BOOT_FAR"], ns["CLOTH_FAR"], ns["SKIN_FAR"]); f = 0.80 if far else 1.0
+        if fill in (ns["TROUSER"], ns["TROUSER_FAR"]):
+            if w >= 9.4:   # thigh: a = hip, b = knee
+                s.leg_i = 0 if s.view != "left" and a[0] < PX else (1 if s.view != "left" else 0); idx = min(s.leg_i, len(s.tx["leg"]) - 1); sh, sk, bt = leg_parts(s.tx["leg"][idx]); L = math.hypot(b[0] - a[0], b[1] - a[1])
+                s.cur_leg = (idx, sh, sk, bt); hs = L * 0.93; comp = Image.new("RGBA", (int(13.5 * K), int((L + 3) * K)), (0, 0, 0, 0))
+                comp.alpha_composite(sk.resize((int(9.0 * K), int((L + 3 - hs + 2) * K)), Image.LANCZOS), (int(2.25 * K), int((hs - 2) * K))); comp.alpha_composite(sh.resize((int(13.5 * K), int(hs * K)), Image.LANCZOS), (0, 0))
+                paste_axis(s, comp, a, b, 13.5, f, pad=3.0) if False else s._stack(comp, a, b, f)
+            else:          # shin: a = knee, b = foot (ankle)
+                sh, sk, bt = s.cur_leg[1:]; paste_axis(s, sk, a, b, 8.6, f, pad=2.0)
+            return
+        if fill in (ns["BOOT"], ns["BOOT_FAR"]):
+            if w >= 7.3:
+                sh, sk, bt = s.cur_leg[1:]; bh = 17.0; bw = bh * bt.width / bt.height
+                bw = min(bw, 16.0); paste_at(s, bt, (0.5, 1.0), (b[0] + (ns["OUT"] and 0), b[1] + 4.7 - 0.0), bw, bh, f=f)
+            return
+        if fill in (ns["CLOTH"], ns["CLOTH_FAR"]):     # sleeve = upper arm
+            idx = min(s.armcount, len(s.tx["arm"]) - 1); up, fo, mi = arm_parts(s.tx["arm"][idx]); s.cur_arm = (up, fo, mi); paste_axis(s, up, a, b, 8.6, f, pad=2.0); s.armcount += 1; return
+        if fill in (ns["SKIN"], ns["SKIN_FAR"]) and w == 7.0:     # forearm
+            up, fo, mi = s.cur_arm; paste_axis(s, fo, a, b, 7.4, f, pad=1.5); s.lastfore = (a, b, f); return
+    def _stack(s, comp, a, b, f):
+        L = math.hypot(b[0] - a[0], b[1] - a[1]) + 3; t = shade(comp, f); S = int(max(t.size) * 2) // 2 * 2; sq = Image.new("RGBA", (S, S), (0, 0, 0, 0)); sq.alpha_composite(t, (S // 2 - t.width // 2, S // 2 - int(1.5 * K)))
+        sq = sq.rotate(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])), resample=Image.BICUBIC, center=(S // 2, S // 2)); s.im.alpha_composite(sq, (int(round(a[0] * K - S / 2)), int(round(a[1] * K - S / 2))))
+    def ell(s, cx, cy, rx, ry, fill, ow=1.1):
+        if fill in (ns["SKIN"], ns["SKIN_FAR"]) and abs(rx - 3.8) < .01 and s.lastfore:        # hand -> mitten
+            a, b, f = s.lastfore; up, fo, mi = s.cur_arm; th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); mh = 9.0; mw = min(mh * mi.width / mi.height, 8.5)
+            paste_at(s, mi, (0.5, 0.15), (cx, cy - 1.2), mw, mh, ang=th, f=f); return
+        if fill == ns["SKIN"] and abs(rx - 12.5) < .01 and not s.head_done:                      # head
+            s.head_done = True; h = s.tx["head"]; sc = 0.093; hw, hh_ = h.width * sc, h.height * sc
+            nx = CUR["hx0"]; paste_at(s, h, (botc(h), 0.0 if False else 1.0), (nx, CUR["sy"] + 2.5), hw, hh_)
+            return
+    def poly(s, pts, fill, ow=1.1):
+        if fill == ns["CLOTH"] and not s.torso_done:
+            s.torso_done = True; xs = [p[0] for p in pts]; ys = [p[1] for p in pts]; x0, x1, y0, y1 = min(xs), max(xs), min(ys) - 3.0, max(ys); t = s.tx["torso"]
+            wid = (x1 - x0) * (1.18 if s.view == "left" else 1.12); cxm = (x0 + x1) / 2
+            paste_at(s, t, (0.5, 0.0), (cxm, y0), wid, y1 - y0)
+def botc(h):
+    a = np.asarray(h)[..., 3] > 40; ys, xs = np.where(a[-8:]); return float(xs.mean()) / h.width if len(xs) else 0.5
+orig_build = ns["build"]; orig_Cv = ns["Cv"]
+def build_skinned(view, P, extra):
+    CUR["hx0"] = (PX + P["sway"]) + ((-1 if view == "left" else 1) * P["lean"] if view == "left" else 0); CUR["sy"] = P["hip_y"] - 34 - 0.4 * P["bob"]
+    ns["Cv"] = lambda: Skin(view)
+    try: return orig_build(view, P, extra)
+    finally: ns["Cv"] = orig_Cv
+ns["build"] = build_skinned
+VIEWS = ["down", "up", "left", "right"]; NW, NI = 8, 6; NC = NI + NW + 2
+sheet = Image.new("RGBA", (FW * NC, FH * 4))
+for r, v in enumerate(VIEWS):
+    s_ = "left" if v == "right" else v; w_, _ = ns["frames"](s_, "walk"); i_, _ = ns["frames"](s_, "idle")
+    seq = i_ + w_ + [ns["special"](s_, "stop", {"tail": (0, 0), "pack": (0, 0)}), ns["special"](s_, "start", {"tail": (-0.6, 0.3), "pack": (0, 0.2)})]
+    for c_, im in enumerate(seq):
+        if v == "right": im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        sheet.alpha_composite(im, (c_ * FW, r * FH))
+sheet.save(f"{OUTP}/tamer_m_skinned_v6_sheet.png")
+live = Image.open(os.environ.get("LIVE", HERE + "/../../public/assets/world/placeholder/world_ph__tamer_sheet_v4.png")).convert("RGBA")
+bg = (126, 150, 112, 255); fr = []
+for k in range(24):
+    cv = Image.new("RGBA", (FW * 8 + 70, FH + 10), bg)
+    for j, v in enumerate(VIEWS): cv.alpha_composite(sheet.crop(((NI + k % NW) * FW, j * FH, (NI + k % NW + 1) * FW, (j + 1) * FH)), (j * (FW + 10), 5))
+    for j, v in enumerate(VIEWS): cv.alpha_composite(live.crop(((NI + k % NW) * FW, j * FH, (NI + k % NW + 1) * FW, (j + 1) * FH)), ((j + 4) * (FW + 10) + 20, 5))
+    fr.append(cv.resize((cv.width * 2, cv.height * 2), Image.LANCZOS).convert("P", palette=Image.ADAPTIVE))
+fr[0].save(f"{OUTP}/skinned_vs_live_4dir.gif", save_all=True, append_images=fr[1:], duration=int(os.environ.get("MS", "52")), loop=0, disposal=2)
+cs = Image.new("RGBA", (FW * 12, FH * 2), bg)
+for ci, (v, c) in enumerate([(v, c) for v in VIEWS for c in (0, NI + 1, NI + 5)]):
+    cs.alpha_composite(sheet.crop((c * FW, VIEWS.index(v) * FH, (c + 1) * FW, VIEWS.index(v) * FH + FH)), (ci * FW, 0)); cs.alpha_composite(live.crop((c * FW, VIEWS.index(v) * FH, (c + 1) * FW, VIEWS.index(v) * FH + FH)), (ci * FW, FH))
+cs.convert("RGB").resize((cs.width * 2, cs.height * 2), Image.LANCZOS).save(f"{OUTP}/contact_skinned_top_live_bottom.png"); print("ok")
