@@ -71,9 +71,9 @@ def render(view, P, legs, arms):
         elif side and lifted[n] > 0.3:
             th = math.degrees(math.atan2(foot[0] - knee[0], foot[1] - knee[1])); ang = max(-32.0, min(32.0, th * min(1.0, lifted[n] / 4.0)))
         if not side and "zz" in P:
-            z_, up_ = P["zz"][n]; k_ = 1.0 + 0.13 * z_
-            tmp = Image.new("RGBA", S, (0, 0, 0, 0)); boot(tmp, view, foot, 0, f * (1.0 + 0.07 * min(0.0, z_) ))
-            if view == "up" and up_ > 0.45:
+            z_, up_ = P["zz"][n]; k_ = 1.0 + (0.11 if view == "down" else 0.0) * z_
+            tmp = Image.new("RGBA", S, (0, 0, 0, 0)); boot(tmp, view, foot, 0, f * (1.0 + (0.07 if view == "down" else 0.0) * min(0.0, z_)))
+            if False:
                 m2 = mask(); ell(m2, (foot[0], foot[1] + 0.6), 4.6, 2.7); put(tmp, m2, (188, 134, 90), 1.0)
             box = (int((foot[0] - 14) * K), int((foot[1] - 14) * K), int((foot[0] + 14) * K), int((foot[1] + 12) * K))
             cr = tmp.crop(box); cr = cr.resize((round(cr.width * k_), round(cr.height * k_)), Image.LANCZOS)
@@ -143,7 +143,7 @@ def polished(view, P):
             knee = ((hip[0] + foot[0]) / 2 - dy / D * bend, (hip[1] + foot[1]) / 2 + dx / D * bend); P["ang"][n] = a
         else:
             s_ = 1 if n == "near" else -1; v = 1 if view == "down" else -1
-            foot = (cx + s_ * (7.2 - 0.8 * up), PY - 7.4 + v * 3.4 * z - 5.0 * up); hip = (cx + s_ * 6.2, hy); P.setdefault("zz", {})[n] = (v * z, up)
+            foot = (cx + s_ * (7.2 - 0.8 * up), PY - 7.4 + v * (3.4 if v > 0 else 2.2) * z - (5.0 if v > 0 else 3.8) * up); hip = (cx + s_ * 6.2, hy); P.setdefault("zz", {})[n] = (v * z, up)
             knee = (cx + s_ * (6.2 + 0.5 * up), (hip[1] + foot[1]) / 2 - 1.2 * up)
         legs[n] = (hip, knee, foot)
     if side:
