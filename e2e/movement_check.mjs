@@ -37,9 +37,9 @@ try {
   const mid = run.filter((s) => s[0] - run[0][0] > 600 && run[run.length - 1][0] - s[0] > 600); let rest = 0; for (let i = 1; i < mid.length; i++) if (mid[i][1] - mid[i - 1][1] < 0.01) rest = Math.max(rest, mid[i][0] - mid[i - 1][0]);
   const dist = (mid[mid.length - 1][1] - mid[0][1]) / T, secs = (mid[mid.length - 1][0] - mid[0][0]) / 1000, speed = dist / secs;
   step(`the drawn Tamer advances smoothly while the key is held (longest rest between samples ${rest.toFixed(0)} ms, frames sampled ${mid.length})`, mid.length > 100 && rest < 100);
-  step(`walking speed is about 3.6 tiles/s (measured ${speed.toFixed(2)} in software GL)`, Math.abs(speed - 3.6) / 3.6 < 0.12, `${dist.toFixed(1)} tiles in ${secs.toFixed(1)} s`);
+  step(`walking speed is about 2.0 tiles/s (measured ${speed.toFixed(2)} in software GL)`, Math.abs(speed - 2.0) / 2.0 < 0.12, `${dist.toFixed(1)} tiles in ${secs.toFixed(1)} s`);
   const gaps = sent.slice(1).map((t, i) => t - sent[i]); const rate = sent.length / 8;
-  step(`step requests stay under the server cap (${rate.toFixed(2)}/s average, min gap ${Math.min(...gaps)} ms)`, rate <= 4 && sent.length > 20);
+  step(`step requests stay under the server cap (${rate.toFixed(2)}/s average, min gap ${Math.min(...gaps)} ms)`, rate <= 4 && sent.length > 10);
   const row = (await sql(`select pos_x, pos_y from tamers where account_id = '${acct}'`))[0]; const drawnTile = Math.round(run[run.length - 1][1] / T - 0.5);
   step(`the server's tile matches the drawn tile after stopping (server ${row.pos_x}, drawn ${drawnTile})`, Math.abs(row.pos_x - drawnTile) <= 0 && row.pos_y === 55);
   await page.screenshot({ path: `${OUT}/after_walk.png` });

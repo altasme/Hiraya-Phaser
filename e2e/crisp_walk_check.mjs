@@ -31,10 +31,10 @@ const analyse = (r, label) => { const { s, ev } = r; const down = ev.keydown ?? 
   console.log(`   ${label}: press->start ${start === null ? "n/a" : start.toFixed(0) + " ms"}, release->stop ${stop === null ? "n/a" : stop.toFixed(0) + " ms"}, legs idle ${legsIdleAt === null ? "n/a" : legsIdleAt.toFixed(0) + " ms after the body stopped"}`); return { start, stop, legsIdleAt }; };
 const tap = async (k, ms) => { await page.keyboard.down(k); await sleep(ms); await page.keyboard.up(k); await sleep(1100); };
 try {
-  await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1&tamer=test`);
+  await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`);
   step("guest enters the world", await until(() => frames.some((m) => m.type === "world_state"), 90000)); await sleep(2500);
   const used = await page.evaluate(() => performance.getEntriesByType("resource").map((r) => r.name).filter((n) => /tamer_sheet/.test(n)).map((n) => n.split("/").pop()));
-  step("?tamer=test uses the default sheet (no separate test sheet)", used.length >= 1 && used.every((n) => n === "world_ph__tamer_sheet_redraw.png"), JSON.stringify(used));
+  step("the default build uses the default sheet and crisp walking", used.length >= 1 && used.every((n) => n === "world_ph__tamer_sheet_redraw.png"), JSON.stringify(used));
   await goTo(40, 55);
   for (const ms of [60, 120, 200, 300, 400]) { const a = await tile(); await tap("d", ms); const b = await tile(); step(`a ${ms} ms tap (D) moves exactly one tile`, b[0] - a[0] === 1 && b[1] === a[1], `${a} -> ${b}`); }
   { const a = await tile(); await tap("a", 80); const b = await tile(); step("a tap (A) moves exactly one tile left", a[0] - b[0] === 1 && b[1] === a[1], `${a} -> ${b}`); }

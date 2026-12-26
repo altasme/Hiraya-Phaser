@@ -2,7 +2,6 @@
 // (the steps the controller sent and the server has not answered yet), so there is no stop between tiles while a direction is held. The walk phase is distance
 // travelled (accepted Godot behaviour: start pose, contact frame, stop pose, idle). Rules (who may walk where) are NOT here: `requestStep` asks the controller, which
 // predicts with the server's region data and sends the step; a server reject or resync calls `correct`/`teleport` and the Tamer eases back to the server's tile.
-import { TEST_TOOLS } from '../test_tools';
 export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
@@ -10,15 +9,15 @@ const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
 /** The player sheet for everyone is the redrawn Tamer (QA frontback_proposal @a57158e, md5 9ea71bf4...), 96 ground pixels per cycle in all four directions.
  *  Rollback: the old v4 sheet stays in the repo; ?tamer=v4 loads it in the test build, and the default is changed in TAMER_SHEET below. */
 export const TAMER_USE_V4: boolean = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'v4';
-/** ?tamer=test (labelled test build only, NOT the default): "crisp" walking for the Walk buttons (Director): 2.0 tiles/s, movement and legs start on press, the Tamer finishes the tile it is on
- *  and stops there (never a second queued tile; a tap is exactly one tile), and the legs stop the same frame the body does (no stop/linger frames). The sheet is the default one. */
-export const TAMER_USE_TEST: boolean = TEST_TOOLS && !TAMER_USE_V4 && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'test';
+/** DEFAULT walking (Director, QA b1a523c): "crisp" mode for the Walk buttons and keys: 2.0 tiles/s, movement and legs start on press, the Tamer finishes the tile it is on and stops there
+ *  (never a second queued tile; a tap is exactly one tile), and the legs stop the same frame the body does (no stop/linger frames). Rollback: ?tamer=v4 loads the old v4 sheet AND the old continuous 3.6 tiles/s walking. */
+export const TAMER_USE_TEST: boolean = !TAMER_USE_V4;
 export const TAMER_SHEET = TAMER_USE_V4 ? 'world/placeholder/world_ph__tamer_sheet_v4.png' : 'world/placeholder/world_ph__tamer_sheet_redraw.png';
 const PX = 96;   // ground pixels per cycle (two steps): 1.5 tiles in all four directions
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
 /** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
 export const TILES_PER_S = 3.6;
-/** crisp mode (?tamer=test only): the pace the Director chose from a video. */
+/** crisp mode (the default): the pace the Director chose from a video. */
 export const TILES_PER_S_TEST = 2.0;
 const EASE_BACK_FACTOR = 1.6, MAX_QUEUE = 2;   // one-tile mode queues one step at a time (a tap = exactly one tile)
 export interface Tile { x: number; y: number }
