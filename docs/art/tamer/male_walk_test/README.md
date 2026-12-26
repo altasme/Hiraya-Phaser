@@ -17,3 +17,9 @@ Deliverables: `tamer_m_painted_sheet.png` (the sheet), `tamer_m_painted_walk_4di
 - NOT wired into the game build: the sheet is not loaded by the game and `GROUND_PX_PER_CYCLE` is still 96 in the live code (needs the 72 value for this sheet only, ENG owns the pump); "walking in the test build" is therefore NOT delivered yet, only the sheet and GIFs.
 - Front and back walks are weak (legs lift and squash, arms barely swing); no secondary motion on hair or satchel; stop/start frames are plain standing; no eyes blink; one outfit, no options, no female; GIFs are browser GIFs not a game recording; no SwiftShader/GPU or device test; not reviewed by QA or the Director.
 - Concept B detail is reduced by the 0.094 scale (96x144 frame): faces read, small details vanish.
+
+## REVISION 2 (QA review of ab39f31: front/back arms failed; 0 credits, script only; 5 of 8 credits still the total spent)
+- Arms: each painted arm is rotated to hang vertical (the painting has an A-pose tilt), shoulders tucked under the tunic edge (5 percent inset), NO length scaling. Swing opposite the same-side leg: the forward arm rises 3.4 px, tilts in 9 degrees and passes IN FRONT of the tunic (front view; behind in the back view), the back arm drops 1.6 px and tucks behind.
+- Shorts split closed: a pelvis block (top 27 percent of the original joined shorts) is drawn over the two leg pieces.
+- Side torso widened by 14 percent: concept-B base tunic width side/front = 146/172 = 0.85, my torso piece was 171/230 = 0.74.
+- Still weak: the swing in front/back is small (3 px), the hands overlap the shorts edge, legs still squash a little; not Director-reviewed.

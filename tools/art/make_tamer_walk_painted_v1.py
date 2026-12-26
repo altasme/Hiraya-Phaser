@@ -30,17 +30,17 @@ def piece(img, bb): p = crop(img, bb); return p
 for v, vn in enumerate(("F", "S", "B")):
     h = piece(head, comps(head, v)[0]); P.setdefault("head", {})[vn] = dict(img=h, a=(botc(h), h.height - 4))
     t = piece(torso, comps(torso, v)[0]); P.setdefault("torso", {})[vn] = dict(img=t, a=(topc(t, 30), 0), bot=(botc(t, 6), t.height))
-    ac = comps(arms, v); P.setdefault("arms", {})[vn] = [dict(img=piece(arms, b), a=(topc(piece(arms, b)), 14)) for b in ac]
+    ac = comps(arms, v); P.setdefault("arms", {})[vn] = [dict(img=piece(arms, b), a=(topc(piece(arms, b)), 14), a0=math.degrees(math.atan2(topc(piece(arms, b)) - botc(piece(arms, b), 60), piece(arms, b).height))) for b in ac]
     lc = comps(legs, v, 3000)
     if len(lc) == 1 and vn != "S":     # front/back: the shorts join the legs: cut at the gap column below the shorts
-        b = lc[0]; p = piece(legs, b); a = np.asarray(p)[..., 3] > 40; low = a[int(p.height * .75):]; col = np.where(~low.any(0))[0]; mid = p.width // 2
+        b = lc[0]; p = piece(legs, b); pel = p.crop((0, 0, p.width, int(p.height * 0.27))); P.setdefault("pelvis", {})[vn] = dict(img=pel, a=(p.width / 2, 2)); a = np.asarray(p)[..., 3] > 40; low = a[int(p.height * .75):]; col = np.where(~low.any(0))[0]; mid = p.width // 2
         gap = int(col[np.argmin(abs(col - mid))]) if len(col) else mid
         L = p.crop((0, 0, gap, p.height)); R = p.crop((gap, 0, p.width, p.height)); lists = [(L, (b[0] - 0 + gap / 2 - p.width / 2)), (R, (b[0] + gap + (p.width - gap) / 2 - p.width / 2))]
         P.setdefault("legs", {})[vn] = [dict(img=L, a=(L.width / 2 + (0 if True else 0), 6), ox=-(p.width / 2 - gap / 2)), dict(img=R, a=(R.width / 2, 6), ox=(p.width - gap) / 2 + gap - p.width / 2)]
     else:
         P.setdefault("legs", {})[vn] = [dict(img=piece(legs, b), a=(topc(piece(legs, b)), 6), ox=0) for b in lc]
-for n in ("head", "torso", "arms", "legs"):
-    for vn in "FSB":
+for n in ("head", "torso", "arms", "legs", "pelvis"):
+    for vn in ("F", "B") if n == "pelvis" else "FSB":
         L = P[n][vn]; L = L if isinstance(L, list) else [L]
         for e in L: e["k"] = e["img"].resize((max(1, round(e["img"].width * SC * K)), max(1, round(e["img"].height * SC * K))), Image.LANCZOS)
 def put(canvas, e, anchor_src, target, ang=0.0, sy=1.0, sx=1.0, shade=1.0):
@@ -79,20 +79,30 @@ def frame(view, phi, walk=True, idle_t=0.0):
         # far arm, far leg, near leg, torso, head, near arm
         sw = lambda f: math.atan2(f, hh)
         ea = armlist[0]
-        put(cv, ea, (ea["a"][0], ea["a"][1]), (tcx + 1.0, ttop + th * .2), ang=math.degrees(sw(fn)) * .8, shade=.80)
+        put(cv, ea, (ea["a"][0], ea["a"][1]), (tcx + 1.0, ttop + th * .2), ang=math.degrees(sw(fn)) * .8 + ea["a0"], shade=.80)
         legdraw("far", ff, lf, .80); legdraw("near", fn, ln, 1.0)
         tilt = 1.2 * math.sin(2 * math.pi * phi) if walk else 0
-        put(cv, dict(k=tor["k"]), (tor["bot"][0], tor["img"].height), (tcx, tbot), ang=tilt)
+        put(cv, dict(k=tor["k"]), (tor["bot"][0], tor["img"].height), (tcx, tbot), ang=tilt, sx=1.14)
         hbx = tcx - (tor["bot"][0] - tor["a"][0]) * SC * 0 + 0.0
         put(cv, dict(k=hd["img"].resize(hd["k"].size) if False else hd["k"]), hd["a"], (tcx - 0.0, ttop + 3.0 + 0.5 * math.sin(2 * math.pi * phi * 2) * (1 if walk else 0)))
-        put(cv, ea, (ea["a"][0], ea["a"][1]), (tcx + 1.0, ttop + th * .2), ang=-math.degrees(sw(fn)) * .8 * -1 if False else -math.degrees(sw(ff)) * .8)
+        put(cv, ea, (ea["a"][0], ea["a"][1]), (tcx + 1.0, ttop + th * .2), ang=-math.degrees(sw(fn)) * .8 * -1 if False else -math.degrees(sw(ff)) * .8 + ea["a0"])
     else:
         legdraw("l", fn if vn == "F" else ff, ln if vn == "F" else lf, 1.0, 0); legdraw("r", ff if vn == "F" else fn, lf if vn == "F" else ln, 1.0, 1)
+        pe = P["pelvis"][vn]; put(cv, pe, pe["a"], (tcx - sway * .5, hy - 0.5))
+        arm_calls = []
         for i, e in enumerate(armlist):
-            side = -1 if i == 0 else 1; fq = (fn if (i == 0) == (vn == "F") else ff) if walk else 0.0
-            q = (fq / (S_STRIDE / 2)) * (-1 if vn == "F" else 1); sy = 1.0 - 0.17 * q; sx_ = tcx + side * (tw / 2 - 0.06 * tw)
-            put(cv, e, e["a"], (sx_, ttop + th * .17 + 0.8 * q), ang=side * 7 * q, sy=sy)
+            side = -1 if i == 0 else 1
+            fl = (fn if i == 0 else ff) if vn == "F" else (ff if i == 0 else fn)          # forward offset of the SAME-side leg
+            q = (-fl / (S_STRIDE / 2)) if walk else 0.0                                        # arm is opposite the leg; q>0 = arm forward
+            front = (q > 0.15) if vn == "F" else (q < -0.15)
+            qf, qb = max(q, 0.0), max(-q, 0.0)                                                 # forward / backward swing amounts
+            sx_ = tcx + side * (tw / 2 - 0.05 * tw) - side * (2.0 * qf)
+            arm_calls.append((front, lambda e=e, sx_=sx_, qf=qf, qb=qb, side=side: put(cv, e, e["a"], (sx_, ttop + th * .15 - 3.4 * qf + 1.6 * qb), ang=e["a0"] - side * (9 * qf - 3 * qb))))
+        for fr, f in arm_calls:
+            if not fr: f()
         put(cv, dict(k=tor["k"]), (tor["bot"][0], tor["img"].height), (tcx, tbot))
+        for fr, f in arm_calls:
+            if fr: f()
         put(cv, dict(k=hd["k"]), hd["a"], (tcx, ttop + 3.0 + (0.5 * math.sin(4 * math.pi * phi) if walk else 0)))
     if vn == "S":      # keep the sole row at 127/128: the rotated boot corner must not dip below the ground line
         low = np.where(np.asarray(cv)[..., 3].max(1) > 60)[0].max() / K
