@@ -116,6 +116,7 @@ def botc(h):
 orig_build = ns["build"]; orig_Cv = ns["Cv"]
 def build_skinned(view, P, extra):
     CUR["phi"] = P["phi"]
+    if view != "left": P = dict(P, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, bob=0.0, hip_y=ns["PY"] - ns["HI"])   # rev 4: front/back shoulders and hips fixed (QA fix)
     CUR["hx0"] = (PX + P["sway"]) + ((-1 if view == "left" else 1) * P["lean"] if view == "left" else 0); CUR["sy"] = P["hip_y"] - 34 - 0.4 * P["bob"]
     ns["Cv"] = lambda: Skin(view)
     try: return orig_build(view, P, extra)
