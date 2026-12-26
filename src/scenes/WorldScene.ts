@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
-import { Tamer, FRAME, type Dir } from '../world/tamer';
+import { Tamer, FRAME, TAMER_USE_TEST, type Dir } from '../world/tamer';
 import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
@@ -320,6 +320,10 @@ export class WorldScene extends Phaser.Scene {
       const w = this.cameras.main.getWorldPoint(p.x, p.y); this.walkTo(Math.floor(w.x / T), Math.floor(w.y / T));
     });
     const ge = this.game.events;
+    if (TAMER_USE_TEST) {   // ?tamer=test only: losing focus or hiding the page (app switch, lock screen) must stop the walk even if the finger-up never arrives
+      const release = (): void => { this.touchDir = ''; this.tapDir = ''; this.pressOrder = []; };
+      ge.on('blur', release); ge.on('hidden', release); this.events.once('shutdown', () => { ge.off('blur', release); ge.off('hidden', release); });
+    }
     const fight = (formation?: Partial<Record<'front' | 'mid' | 'back', string>>): void => { this.scene.stop('UI'); flow.confirm(formation); };
     const notNow = (): void => { this.scene.stop('UI'); flow.cancel(); };
     const resultDone = (): void => this.endBattle();
