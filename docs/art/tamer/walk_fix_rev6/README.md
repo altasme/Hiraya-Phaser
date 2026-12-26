@@ -1,0 +1,8 @@
+# Front/back arm fix on the approved walk (rev 6; ART, 2026-12-26; 0 credits)
+QA on rev 5 (f14c83e): legs and shorts pass, side torso better; front/back arms FAIL (step where the upper arm behind the tunic met the forearm in front; dark armhole blobs read as holes). Changes in `tools/art/make_tamer_skinned_v6.py`, front/back only; motion, timing, feet and head untouched.
+1. Each arm is ONE continuous layer again (upper arm, forearm and mitten composited together, in front), shoulder 1.2 px in; no step.
+2. The tunic is laid back over the top 9 px of each shoulder with a 3 px feathered fade (env SHOULDER_H), so the arm top disappears under the tunic and the arm reads as coming out of the armhole.
+3. The dark armhole interiors of the front and back tunic pieces are painted over with the tunic colour by script (`fix_armholes`: dark teal pixels in the side zones, colour sampled from the tunic skirt); the outline arc stays as a sleeve seam. Side view untouched.
+Files: `tamer_m_skinned_v6_rev6_sheet.png`, `front_back_before_rev5_top_after_rev6_bottom.png` (4x; front idle/walk x3, back idle/walk x3 in cell order 0,8,10,12), `front_back_walk_rev5_top_rev6_bottom.gif`. Appearance test regenerated.
+Verified vs the approved walk_test_qa sheet: head rows 0-30 identical in all 64 frames; legs region differs at most 24 px per frame (same as rev 5); sole rows 126/127.
+Limits: the shoulder top shows a small ragged nick where the feathered tunic ends; the armhole seam arc is an outline, not a painted sleeve; mittens still meet the forearm by overlap; satchel does not swing; not browser or device tested; not Director-judged.
