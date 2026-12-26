@@ -2,6 +2,9 @@
 
 Director (via QA, 2026-12-25): test moving the server to Cloudflare Containers with ONE D1 database; migrate the real database only after the client review. Existing paid plan only; no new provider or add-on; smallest instance, sleeps when idle; the live link and its PostgreSQL stay untouched.
 
+## HOLD (2026-12-26)
+Director via QA: "Hold the database port until after the client review." No further D1/Containers work, no container started, nothing deleted: this branch and the D1 database `hiraya-wildlands-test` stay as they are. The live link stays on PostgreSQL. Resume only on the Director's word.
+
 ## State
 - One D1 database `hiraya-wildlands-test` exists (id kept out of the repo). Nothing else on the account was read or changed.
 - Spike (throwaway tables in that database): a guarded debit `UPDATE wallet SET bc = bc - n WHERE id = ? AND bc >= n` followed by `INSERT INTO ledger ... SELECT ... WHERE changes() = 1` runs as one execution; two purchases of 60 from 100 BC left 40 BC and one ledger row. `BEFORE UPDATE/DELETE ... RAISE(ABORT)` triggers fire (append-only ledger), and a UNIQUE idempotency key works.
