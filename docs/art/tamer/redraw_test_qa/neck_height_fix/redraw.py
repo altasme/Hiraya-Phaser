@@ -91,7 +91,9 @@ def render(view, P, legs, arms):
     m = mask(); ell(m, (cx + (d * 1.0 if side else 0), sy + 1), 3.8, 5.0); put(im, m, SKIN, 0.92)
     t = mask()
     if side:
-        x = cx + d * 0.6; poly(t, [(x - 7.0, sy + 1.5), (x + 7.0, sy + 1.5), (x + 9.4, sy + 7), (x + 8.4, sy + 20), (x + 9.6, hy + 5), (x - 9.6, hy + 5), (x - 8.8, sy + 20), (x - 9.6, sy + 7)])
+        x = cx + d * 0.4
+        ell(t, (x + 0.6, sy + 9.5), 9.6, 8.5)
+        poly(t, [(x - 9.0, sy + 9), (x + 10.2, sy + 9), (x + 8.6, sy + 21), (x + 10.4, hy + 5), (x - 10.4, hy + 5), (x - 8.8, sy + 21)])
     else:
         poly(t, [(cx - 8, sy + 0.5), (cx + 8, sy + 0.5), (cx + 14.2, sy + 4.5), (cx + 12.2, sy + 12), (cx + 11.4, sy + 22), (cx + 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("near", (0, 0))[0]), (cx - 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("far", (0, 0))[0]), (cx - 11.4, sy + 22), (cx - 12.2, sy + 12), (cx - 14.2, sy + 4.5)])
     put(im, t, TUNIC)
@@ -111,10 +113,15 @@ def render(view, P, legs, arms):
     m = mask(); tube(m, (pouch[0], pouch[1] - 1.4), (pouch[0], pouch[1] + 1.4), 6.4, 6.8); put(im, m, STRAP)
     detail(im, m, [(pouch[0] - 4, pouch[1] - 1.6), (pouch[0] + 4, pouch[1] - 1.6)], (86, 50, 32), 1.0)
     if side:
-        sh, el, ha = arms["near"]; draw_arm(sh, el, ha, 1.0)
-    if side:   # collar closes the gap between chin and top
-        m = mask(); poly(m, [(cx - 7.0, sy + 6.0), (cx - 5.6, sy - 0.6), (cx + 5.6, sy - 1.2), (cx + 7.2, sy + 6.0)]); put(im, m, TUNIC, shade=False)
+        sh, el, ha = arms["near"]
+        detail(im, t, [(cx - 4, sy + 7), (pouch[0] - 1, pouch[1] - 3)], STRAP, 2.6)
+        detail(im, t, [(cx - 7.2, by + 0.5), (cx - 7.8, by + 7)], ROPE, 2.2); m = mask(); ell(m, (cx - 7.0, by), 2.4, 2.4); put(im, m, ROPE)
+        m = mask(); ell(m, (sh[0] + 0.3, sh[1] + 0.6), 6.0, 6.0); put(im, m, TUNIC, 0.8, outline=False)
+        draw_arm(sh, el, ha, 1.0)
     head_on(im, view, cx + (d * P["lean"] if side else 0), sy)
+    if side:
+        hx = cx + d * P["lean"]
+        m = mask(); poly(m, [(hx - 6.0, sy + 4.2), (hx - 1.0, sy + 4.6), (hx + 3.0, sy + 3.0), (hx + 6.2, sy + 2.6), (hx + 7.2, sy + 7.4), (hx + 2.0, sy + 8.4), (hx - 3.6, sy + 9.4)]); put(im, m, CREAM)
     return im.resize((FW, FH), Image.LANCZOS)
 def lerp_tab(tab, p):
     n = len(tab); x = (p % 1.0) * n; i = int(x) % n; t = x - int(x); return tab[i] * (1 - t) + tab[(i + 1) % n] * t
@@ -151,8 +158,8 @@ def polished(view, P):
         sy = hy - 34
         for n, off in (("near", 0.0), ("far", 0.5)):
             c = math.cos(2 * math.pi * (phi + off - 0.06)); th = math.radians(-27.0 * c + 3); bend = math.radians(14 + 20 * max(0.0, -c))
-            sh = (cx - (0.4 if n == "near" else -0.4), sy + 11.0); el = (sh[0] - 12.0 * math.sin(th), sh[1] + 12.0 * math.cos(th))
-            arms[n] = (sh, el, (el[0] - 12.0 * math.sin(th + bend), el[1] + 12.0 * math.cos(th + bend)))
+            sh = (cx + (1.0 if n == "near" else -1.0), sy + 16.0); el = (sh[0] - 10.0 * math.sin(th), sh[1] + 10.0 * math.cos(th))
+            arms[n] = (sh, el, (el[0] - 10.5 * math.sin(th + bend), el[1] + 10.5 * math.cos(th + bend)))
     return P, legs, arms
 orig_build, Cv = ns["build"], ns["Cv"]
 class Rec(Cv):
