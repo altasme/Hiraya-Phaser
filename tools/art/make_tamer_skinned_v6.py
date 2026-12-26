@@ -115,8 +115,11 @@ def botc(h):
     a = np.asarray(h)[..., 3] > 40; ys, xs = np.where(a[-8:]); return float(xs.mean()) / h.width if len(xs) else 0.5
 orig_build = ns["build"]; orig_Cv = ns["Cv"]
 def build_skinned(view, P, extra):
+    if view != "left" and os.environ.get("STILL"):   # front/back: upper body held still, only arms and legs move
+        hs = [ns["hip_h"](i / 8.0) for i in range(8)]   # tiny bob (BOB px), in step with the legs
+        up = 0.0 if P.get("armgain", 1.0) == 0.0 else float(os.environ.get("BOB", "1")) * max(0.0, min(1.0, (ns["hip_h"](P["phi"]) - min(hs)) / (max(hs) - min(hs))))
+        P = dict(P, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, bob=0.0, hip_y=ns["PY"] - ns["HI"] - up)
     CUR["phi"] = P["phi"]
-    if view != "left": P = dict(P, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, bob=0.0, hip_y=ns["PY"] - ns["HI"])   # rev 4: front/back shoulders and hips fixed (QA fix)
     CUR["hx0"] = (PX + P["sway"]) + ((-1 if view == "left" else 1) * P["lean"] if view == "left" else 0); CUR["sy"] = P["hip_y"] - 34 - 0.4 * P["bob"]
     ns["Cv"] = lambda: Skin(view)
     try: return orig_build(view, P, extra)
