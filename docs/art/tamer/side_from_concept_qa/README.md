@@ -1,0 +1,1 @@
+# Side view built from the concept B painting (QA, 2026-12-26). key.py cuts the figure; build.py makes the frames (rows 2-3); rows 0-1 are copied from redraw_test_qa/chibi_proportions. Run from a folder next to cb/ (concept) and fb/. Not Director-approved, not live, in-game test pending.
