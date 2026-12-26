@@ -86,8 +86,8 @@ def render(view, P, legs, arms):
             tube(m, hip, knee, 12.0, 8.4); tube(m, knee, calf, 8.4, 10.0); tube(m, calf, ank, 10.0, 6.6)
         else: tube(m, hip, knee, 10.8, 9.2); tube(m, knee, ank, 9.2, 7.6)
         put(im, m, SKIN, f)
-        w0 = (knee[0] + (ank[0] - knee[0]) * 0.08, knee[1] + (ank[1] - knee[1]) * 0.08); w1 = (knee[0] + (ank[0] - knee[0]) * 0.28, knee[1] + (ank[1] - knee[1]) * 0.28)
-        wm = mask(); tube(wm, w0, w1, 9.6, 9.6); put(im, wm, CREAM, f)
+        w0 = (knee[0] + (ank[0] - knee[0]) * 0.08, knee[1] + (ank[1] - knee[1]) * 0.08); w1 = (knee[0] + (ank[0] - knee[0]) * 0.20, knee[1] + (ank[1] - knee[1]) * 0.20)
+        wm = mask(); tube(wm, w0, w1, 8.8, 8.8); put(im, wm, CREAM, f)
         detail(im, wm, [((w0[0] + w1[0]) / 2 - 7, (w0[1] + w1[1]) / 2 + 0.6), ((w0[0] + w1[0]) / 2 + 7, (w0[1] + w1[1]) / 2 - 0.6)], (186, 164, 132), 0.9)
         ang = 0.0
         if side and "ang" in P: ang = P["ang"][n]
