@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
+import { CREATOR_TEST, ensureLookTexture } from '../world/looktex';
 import { Tamer, FRAME, TAMER_USE_TEST, type Dir } from '../world/tamer';
 import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
@@ -73,6 +74,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
+    if (CREATOR_TEST && services.myLook) this.sprite.setTexture(ensureLookTexture(this, services.myLook), 0);   // ?creator=test: draw the saved look
 
     this.buildAmbient();
     this.buildOverBand();

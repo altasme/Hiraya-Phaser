@@ -1,3 +1,5 @@
+import { CREATOR_TEST } from '../world/looktex';
+import { fromServer, type ServerAppearance } from '../world/appearance';
 import Phaser from 'phaser';
 import { TEST_TOOLS } from '../test_tools';
 import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
@@ -86,6 +88,7 @@ export class BootScene extends Phaser.Scene {
       const me = await services.api.me();
       if (!me.ok) { this.openUi('login'); return; }
       if (!me.data!.tamer) { this.openUi('creation'); return; }
+      services.myLook = CREATOR_TEST ? fromServer((me.data!.tamer as { appearance?: Partial<ServerAppearance> }).appearance) : undefined;
       const beasts = await services.api.beasts();
       if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }
       try { await services.connectRealtime(); } catch { note.setText("Can't reach the game server. Reload to try again."); return; }

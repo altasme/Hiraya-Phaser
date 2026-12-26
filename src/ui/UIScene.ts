@@ -6,6 +6,8 @@ import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
+import { CREATOR_TEST } from '../world/looktex';
+import { buildCreator } from './creator';
 import { nameOf, prettyId } from '../data/names';
 import { str } from '../data/gamedata';
 import { errorText } from '../world/reasons';
@@ -204,6 +206,14 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, 0, y + 2 * k, reg ? 'I already have an account' : 'New here? Create an account', fw, 40 * k, () => void this.show(reg ? 'login' : 'register'), 'ghost'));
   }
   s_creation(W: number, H: number, k: number): void {
+    if (CREATOR_TEST) {   // ?creator=test only: the new creation screen (look editor); the default screen below is unchanged
+      buildCreator(this, this.root, {
+        say: (m, kind) => this.say(m, kind), nameAvailable: async (n) => { const a = await services.api.nameAvailable(n); return !(a.ok && !a.data!.available); },
+        create: async (n, ap) => { const r = await services.api.createTamer(n, { ...ap }); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); return true; } this.say(r.message || fail(r), 'error'); return false; },
+        signOut: () => { void services.api.logout().then(() => this.game.events.emit('ui-done', 'logout')); },
+      });
+      return;
+    }
     const w = Math.min(W * 0.95, 640 * k), h = Math.min(H * 0.8, 380 * k), p = this.card(w, h, 'Create your Tamer', k);
     const name = this.fieldRow(-30 * k, w * 0.6, k, 'Tamer name');
     p.add(text(this, 0, 20 * k, 'Pick a name other Tamers will see.', 15 * k, COL.dim).setOrigin(0.5));
