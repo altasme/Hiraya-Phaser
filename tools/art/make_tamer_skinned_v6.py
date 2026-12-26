@@ -69,17 +69,18 @@ class Skin(RC):
         far = fill in (ns["TROUSER_FAR"], ns["BOOT_FAR"], ns["CLOTH_FAR"], ns["SKIN_FAR"]); f = 0.80 if far else 1.0
         if fill in (ns["TROUSER"], ns["TROUSER_FAR"]):
             if w >= 9.4:   # thigh: a = hip, b = knee
-                s.leg_i = 0 if s.view != "left" and a[0] < PX else (1 if s.view != "left" else 0); idx = min(s.leg_i, len(s.tx["leg"]) - 1); sh, sk, bt = leg_parts(s.tx["leg"][idx]); L = math.hypot(b[0] - a[0], b[1] - a[1])
-                s.cur_leg = (idx, sh, sk, bt); hs = L * 0.93; comp = Image.new("RGBA", (int(13.5 * K), int((L + 3) * K)), (0, 0, 0, 0))
+                s.leg_i = 0 if s.view != "left" and a[0] < PX else (1 if s.view != "left" else 0); idx = min(s.leg_i, len(s.tx["leg"]) - 1); sh, sk, bt = leg_parts(s.tx["leg"][idx]); sk = rows(sk, 0.18, 0.82); L = math.hypot(b[0] - a[0], b[1] - a[1])
+                s.cur_leg = (idx, sh, sk, bt); hs = min(L * 0.62 + 1.0, 13.5); comp = Image.new("RGBA", (int(13.5 * K), int((L + 3) * K)), (0, 0, 0, 0))
                 comp.alpha_composite(sk.resize((int(9.0 * K), int((L + 3 - hs + 2) * K)), Image.LANCZOS), (int(2.25 * K), int((hs - 2) * K))); comp.alpha_composite(sh.resize((int(13.5 * K), int(hs * K)), Image.LANCZOS), (0, 0))
                 paste_axis(s, comp, a, b, 13.5, f, pad=3.0) if False else s._stack(comp, a, b, f)
             else:          # shin: a = knee, b = foot (ankle)
-                sh, sk, bt = s.cur_leg[1:]; paste_axis(s, sk, a, b, 8.6, f, pad=2.0)
+                sh, sk, bt = s.cur_leg[1:]; s.shin = (a, b); paste_axis(s, sk, a, b, 8.6, f, pad=4.0)
             return
         if fill in (ns["BOOT"], ns["BOOT_FAR"]):
             if w >= 7.3:
-                sh, sk, bt = s.cur_leg[1:]; bh = 17.0; bw = bh * bt.width / bt.height
-                bw = min(bw, 16.0); paste_at(s, bt, (0.5, 1.0), (b[0] + (ns["OUT"] and 0), b[1] + 4.7 - 0.0), bw, bh, f=f)
+                sh, sk, bt = s.cur_leg[1:]; bh = 17.0; bw = min(bh * bt.width / bt.height, 16.0); sa, sb = s.shin; th = math.degrees(math.atan2(sb[0] - sa[0], sb[1] - sa[1]))
+                lift = (PY - 4.7) - b[1]; wt = max(0.0, min(1.0, lift / 4.0)) * 0.85; ay = 0.28; sole = b[1] + 4.7; ang = th * wt
+                paste_at(s, bt, (0.5, ay), (b[0], sole - bh * (1 - ay)), bw, bh, ang=ang, f=f)
             return
         if fill in (ns["CLOTH"], ns["CLOTH_FAR"]):     # sleeve = upper arm
             idx = min(s.armcount, len(s.tx["arm"]) - 1); up, fo, mi = arm_parts(s.tx["arm"][idx]); s.cur_arm = (up, fo, mi); paste_axis(s, up, a, b, 8.6, f, pad=2.0); s.armcount += 1; return
@@ -90,11 +91,11 @@ class Skin(RC):
         sq = sq.rotate(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])), resample=Image.BICUBIC, center=(S // 2, S // 2)); s.im.alpha_composite(sq, (int(round(a[0] * K - S / 2)), int(round(a[1] * K - S / 2))))
     def ell(s, cx, cy, rx, ry, fill, ow=1.1):
         if fill in (ns["SKIN"], ns["SKIN_FAR"]) and abs(rx - 3.8) < .01 and s.lastfore:        # hand -> mitten
-            a, b, f = s.lastfore; up, fo, mi = s.cur_arm; th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); mh = 9.0; mw = min(mh * mi.width / mi.height, 8.5)
+            a, b, f = s.lastfore; up, fo, mi = s.cur_arm; th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); mh = 11.0; mw = min(mh * mi.width / mi.height, 10.5)
             paste_at(s, mi, (0.5, 0.15), (cx, cy - 1.2), mw, mh, ang=th, f=f); return
         if fill == ns["SKIN"] and abs(rx - 12.5) < .01 and not s.head_done:                      # head
-            s.head_done = True; h = s.tx["head"]; sc = 0.093; hw, hh_ = h.width * sc, h.height * sc
-            nx = CUR["hx0"]; paste_at(s, h, (botc(h), 0.0 if False else 1.0), (nx, CUR["sy"] + 2.5), hw, hh_)
+            s.head_done = True; h = s.tx["head"]; sc = 0.086; hw, hh_ = h.width * sc, h.height * sc
+            nx = CUR["hx0"]; paste_at(s, h, (botc(h), 0.0 if False else 1.0), (nx, CUR["sy"] + 3.5), hw, hh_)
             return
     def poly(s, pts, fill, ow=1.1):
         if fill == ns["CLOTH"] and not s.torso_done:
