@@ -70,6 +70,16 @@ export class BootScene extends Phaser.Scene {
     }
     const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
     try { await services.init(); } catch { note.setText("Can't load the game data. Reload to try again."); return; }
+    // Test build with sign-in skipped: if the game server is restarting, wait and retry instead of falling back to the sign-in form (which would look like sign-in was turned back on).
+    if (SKIP_SIGN_IN && q.get('guest') !== '0') {
+      for (let shown = false; ;) {
+        const up = await fetch(`${location.origin}/api/auth/config`, { cache: 'no-store' }).then((r) => r.ok, () => false);
+        if (up) break;
+        if (!shown) { note.setColor('#e8dcb0').setText('Server restarting, retrying...'); shown = true; }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      note.setText('');
+    }
     const ge = this.game.events;
     const step = async (): Promise<void> => {
       this.scene.stop('UI');
