@@ -2,7 +2,6 @@
 // (the steps the controller sent and the server has not answered yet), so there is no stop between tiles while a direction is held. The walk phase is distance
 // travelled (accepted Godot behaviour: start pose, contact frame, stop pose, idle). Rules (who may walk where) are NOT here: `requestStep` asks the controller, which
 // predicts with the server's region data and sends the step; a server reject or resync calls `correct`/`teleport` and the Tamer eases back to the server's tile.
-import { TEST_TOOLS } from '../test_tools';
 export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
@@ -10,9 +9,7 @@ const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
 /** The player sheet for everyone is the redrawn Tamer (QA frontback_proposal @a57158e, md5 9ea71bf4...), 96 ground pixels per cycle in all four directions.
  *  Rollback: the old v4 sheet stays in the repo; ?tamer=v4 loads it in the test build, and the default is changed in TAMER_SHEET below. */
 export const TAMER_USE_V4: boolean = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'v4';
-/** ?tamer=test (labelled test build only, never production): QA's tall-neck-fix side view for the Director to check; everyone else keeps the default sheet. */
-export const TAMER_USE_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'test';
-export const TAMER_SHEET = TAMER_USE_V4 ? 'world/placeholder/world_ph__tamer_sheet_v4.png' : TAMER_USE_TEST ? 'world/placeholder/world_ph__tamer_sheet_redraw_test.png' : 'world/placeholder/world_ph__tamer_sheet_redraw.png';
+export const TAMER_SHEET = TAMER_USE_V4 ? 'world/placeholder/world_ph__tamer_sheet_v4.png' : 'world/placeholder/world_ph__tamer_sheet_redraw.png';
 const PX = 96;
 const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: PX, up: PX, left: PX, right: PX };   // v4 sheet: one cycle (two steps) per 1.5 tiles in all four directions
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
