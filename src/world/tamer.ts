@@ -6,10 +6,11 @@ export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
 const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
-/** ?tamer=test (test build only): ART's male walk test sheet ("walk C"), (current sheet: skinned v6, 96 px per cycle like the default); normal testers see the v4 sheet unchanged. */
-import { TEST_TOOLS } from '../test_tools';
-export const TAMER_TEST_SHEET: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'test';
-const PX = 96;   // the current ?tamer=test sheet (skinned v6) uses the normal 96 ground pixels per cycle
+/** The player sheet for everyone is the redrawn Tamer (QA frontback_proposal @a57158e, md5 9ea71bf4...), 96 ground pixels per cycle in all four directions.
+ *  Rollback: the old v4 sheet stays in the repo; ?tamer=v4 loads it in the test build, and the default is changed in TAMER_SHEET below. */
+export const TAMER_USE_V4: boolean = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'v4';
+export const TAMER_SHEET = TAMER_USE_V4 ? 'world/placeholder/world_ph__tamer_sheet_v4.png' : 'world/placeholder/world_ph__tamer_sheet_redraw.png';
+const PX = 96;
 const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: PX, up: PX, left: PX, right: PX };   // v4 sheet: one cycle (two steps) per 1.5 tiles in all four directions
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
 /** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
