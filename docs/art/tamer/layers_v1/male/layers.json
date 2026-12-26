@@ -1,0 +1,51 @@
+{
+ "default": {
+  "skin": [
+   226,
+   158,
+   111
+  ],
+  "top": [
+   41,
+   98,
+   112
+  ],
+  "pants": [
+   158,
+   124,
+   84
+  ],
+  "shoes": [
+   96,
+   57,
+   41
+  ],
+  "hair": [
+   81,
+   49,
+   35
+  ],
+  "eyes": [
+   101,
+   50,
+   20
+  ]
+ },
+ "slots": [
+  "skin",
+  "top",
+  "pants",
+  "shoes",
+  "hair",
+  "eyes"
+ ],
+ "size": [
+  1536,
+  576
+ ],
+ "frame": [
+  96,
+  144
+ ],
+ "composite": "rgb = rest + sum(layer_s * new_s / default_s), clamp, alpha = rest.alpha"
+}
