@@ -1,0 +1,50 @@
+{
+ "cap": 8,
+ "jobs": [
+  {
+   "key": "tamer_m_walk_01_base",
+   "job_id": "aef3221b-8e23-4501-ac2d-7cfc3db4c074",
+   "w": "1536",
+   "h": "1024",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "Rig-friendly character turnaround sheet of the SAME boy as in the reference image (same face, same tousled dark-brown hair, same teal sleeveless tunic with cream collar and rope belt, same khaki shorts, brown gloves, brown boots, same painted cel style, same outline weight and palette), redrawn for 2D animation. THREE full-body views side by side on ONE shared ground line, all at exactly the same scale: front view (left), TRUE SIDE PROFILE facing right (middle), back view (right). Pose: standing perfectly straight and symmetric, feet parallel and flat on the ground, legs straight, arms hanging straight down a little away from the body with relaxed mitten-like hands. Chibi proportions: head about one third of the total height, large head, big eyes, short legs. SIMPLIFIED: no knee bandages, no wristbands, hands are simple mittens (thumb only), boots are smooth and plain with a dark sole, hair in a few big chunks, a small simple satchel on the hip with a thin strap. Always clothed. Original design, no text, no logo, no shadow. Everything outside the figures is plain flat magenta #FF00FF."
+  },
+  {
+   "key": "tamer_m_walk_02_head",
+   "job_id": "9019c5e5-3802-4820-90d3-8ec7a3659cf0",
+   "w": "1536",
+   "h": "1024",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a three-view character turnaround (front left, side middle, back right) on magenta. Produce a new image of EXACTLY the same canvas, with each of the three views at EXACTLY the same position and scale as in the reference, same painted style, outline weight, colours and lighting, but containing ONLY the HEAD with its hair, ears and a short neck stub (head, hair and neck only: no collar, no tunic, no shoulders). Everything else must be replaced by plain flat magenta #FF00FF so that only the three heads remain in each of the three views. Keep the faces, eyes and hair exactly as in the reference. No shadow, no text."
+  },
+  {
+   "key": "tamer_m_walk_03_torso",
+   "job_id": "42586fc5-eb63-4d79-9977-dcee6d5a1eb0",
+   "w": "1536",
+   "h": "1024",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a three-view character turnaround (front left, side middle, back right) on magenta. Produce a new image of EXACTLY the same canvas, with each of the three views at EXACTLY the same position and scale as in the reference, same painted style, outline weight, colours and lighting, but containing ONLY the TORSO: the teal sleeveless tunic with its cream collar, the rope belt and the satchel with its strap, as one piece with NO head, NO neck, NO arms, NO shorts and NO legs (cut straight under the belt and at the arm holes). Everything else must be replaced by plain flat magenta #FF00FF so that only the three torso pieces remain in each of the three views. In the side view the satchel hangs at the hip as in the reference. No shadow, no text."
+  },
+  {
+   "key": "tamer_m_walk_04_arms",
+   "job_id": "f206c804-9010-4d5a-8972-ac83aca53cb4",
+   "w": "1536",
+   "h": "1024",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a three-view character turnaround (front left, side middle, back right) on magenta. Produce a new image of EXACTLY the same canvas, with each of the three views at EXACTLY the same position and scale as in the reference, same painted style, outline weight, colours and lighting, but containing ONLY the ARMS: both arms detached, from the shoulder to the end of the mitten glove, hanging straight down, the bare upper arm, forearm and brown mitten glove (the front view shows both arms separated with a gap between them; the side view shows the near arm only; the back view shows both arms). No tunic, no head, no torso, no legs. Everything else must be replaced by plain flat magenta #FF00FF so that only the arms remain in each of the three views. The upper end of each arm is a clean rounded shoulder end that can be hidden under the tunic. No shadow, no text."
+  },
+  {
+   "key": "tamer_m_walk_05_legs",
+   "job_id": "037230ea-9076-4813-a065-0fb737554ba6",
+   "w": "1536",
+   "h": "1024",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a three-view character turnaround (front left, side middle, back right) on magenta. Produce a new image of EXACTLY the same canvas, with each of the three views at EXACTLY the same position and scale as in the reference, same painted style, outline weight, colours and lighting, but containing ONLY the LEGS: both legs detached, from the top of the khaki shorts down to the boots, standing straight and parallel (front and back views show two legs side by side with a gap between them; the side view shows the legs overlapping as one). No tunic, no belt, no torso, no head, no arms. Everything else must be replaced by plain flat magenta #FF00FF so that only the legs remain in each of the three views. The shorts leg ends at the top with a clean flat edge. No shadow, no text."
+  }
+ ]
+}
