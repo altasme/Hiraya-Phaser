@@ -1,0 +1,104 @@
+{
+ "cap": 12,
+ "jobs": [
+  {
+   "key": "m_base_t1",
+   "job_id": "907f0a15-11ec-4391-a6fa-ce46b1fd4deb",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "A painted 2D game character portrait PART, front view, in the soft painterly style of the reference image (hand-painted, gentle shading, clean dark-brown outline, muted warm natural colours). Subject: ONLY the bare base of a young adult male human: head, neck and bare shoulders down to the collarbone, symmetrical, facing straight at the viewer, centred. The face is completely BLANK: smooth skin, NO eyes, NO eyebrows, NO nose, NO mouth, NO hair, NO clothes, NO facial hair; only a soft shaded head shape with neck and shoulders. Medium warm skin tone. Everything outside the figure is plain flat magenta #FF00FF background, no shadow on the background, no ground, no text."
+  },
+  {
+   "key": "m_eyes_t1",
+   "job_id": "01155c1e-e8e1-4c4d-8d78-34e93fef739b",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted male face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY the two EYES with their upper and lower eyelids drawn at the correct place on the blank face: dark brown irises, white sclera, soft lashes, a thin dark-brown outline. Everything else, including the skin, head, ears, neck, shoulders, nose, mouth and eyebrows, must be replaced by plain flat magenta #FF00FF so that only the two eyes remain. No eyebrows, no nose, no mouth, no hair, no shadow, no text."
+  },
+  {
+   "key": "m_nose_t1",
+   "job_id": "0e62baf1-79fb-4eae-8bc5-7178b40fc7eb",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted male face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY the NOSE, painted at the correct place on the middle of the face: a soft natural nose with subtle shading, nostrils and a gentle outline. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the nose remains. No shadow on the background, no text."
+  },
+  {
+   "key": "m_mouth_t1",
+   "job_id": "e53d0f9e-d93d-4688-bfbf-3b4fb78b01c1",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted male face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY the MOUTH (closed lips with a calm, slightly friendly neutral expression), painted at the correct place on the lower face. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the mouth remains. No shadow on the background, no text."
+  },
+  {
+   "key": "m_hair_t1",
+   "job_id": "bd2307c7-5cea-4051-aa1d-88cf7b748c5d",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted male face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY short neat dark-brown HAIR sitting on top of the head with a natural hairline on the forehead and over the temples, ears left uncovered, hair painted over the skull exactly where the head is. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the hair remains. No shadow on the background, no text."
+  },
+  {
+   "key": "m_beard_t1",
+   "job_id": "764d9d90-ce63-4acb-8add-d8c901e5d2e6",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted male face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY a short neat dark-brown BEARD and moustache around the mouth and along the jaw, painted over the lower face exactly where the jaw and chin are, leaving the mouth area covered by moustache hair only. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the beard remains. No shadow on the background, no text."
+  },
+  {
+   "key": "f_base_t1",
+   "job_id": "44b9ccc1-c075-4037-9560-b9deb0698536",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "A painted 2D game character portrait PART, front view, in the soft painterly style of the reference image (hand-painted, gentle shading, clean dark-brown outline, muted warm natural colours). Subject: ONLY the bare base of a young adult female human (slender neck, softer jaw, narrower shoulders): head, neck and bare shoulders down to the collarbone, symmetrical, facing straight at the viewer, centred. The face is completely BLANK: smooth skin, NO eyes, NO eyebrows, NO nose, NO mouth, NO hair, NO clothes, NO facial hair; only a soft shaded head shape with neck and shoulders. Light-medium warm skin tone. Everything outside the figure is plain flat magenta #FF00FF background, no shadow on the background, no ground, no text."
+  },
+  {
+   "key": "f_eyes_t1",
+   "job_id": "461979e1-1428-4978-b207-fbdfae0189bb",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted female face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY the two EYES with their upper and lower eyelids drawn at the correct place on the blank face: dark brown irises, white sclera, soft lashes, a thin dark-brown outline. Everything else, including the skin, head, ears, neck, shoulders, nose, mouth and eyebrows, must be replaced by plain flat magenta #FF00FF so that only the two eyes remain. No eyebrows, no nose, no mouth, no hair, no shadow, no text."
+  },
+  {
+   "key": "f_nose_t1",
+   "job_id": "90ed8206-cc30-42ee-b6fa-7989cf983568",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted female face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY the NOSE, painted at the correct place on the middle of the face: a small soft natural nose with subtle shading, nostrils and a gentle outline. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the nose remains. No shadow on the background, no text."
+  },
+  {
+   "key": "f_mouth_t1",
+   "job_id": "2dcd9da4-5c6e-42c2-bc3c-535445b33190",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted female face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY the MOUTH (closed lips with a gentle friendly neutral expression), painted at the correct place on the lower face. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the mouth remains. No shadow on the background, no text."
+  },
+  {
+   "key": "f_hair_t1",
+   "job_id": "edfc87fa-a634-4809-b0c0-476bb7796f37",
+   "w": "1024",
+   "h": "1280",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "The reference image is a blank painted female face base on a magenta background. Produce a new image of EXACTLY the same canvas, the same head size and the same position, in exactly the same painted style, line weight and lighting, but containing ONLY shoulder-length wavy chestnut-brown HAIR with a side-swept fringe, framing the face sitting on top of the head with a natural hairline on the forehead and over the temples, ears left uncovered, hair painted over the skull exactly where the head is. Everything else, including the skin, head, ears, neck, shoulders and every other facial feature, must be replaced by plain flat magenta #FF00FF so that only the hair remains. No shadow on the background, no text."
+  }
+ ]
+}
