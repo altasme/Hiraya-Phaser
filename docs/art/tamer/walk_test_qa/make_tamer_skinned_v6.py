@@ -116,7 +116,7 @@ def botc(h):
 orig_build = ns["build"]; orig_Cv = ns["Cv"]
 def build_skinned(view, P, extra):
     if view != "left" and os.environ.get("STILL"):   # front/back: upper body held still, only arms and legs move
-        hs = [ns["hip_h"](i / 64.0) for i in range(64)]   # tiny bob (BOB px), in step with the legs
+        hs = [ns["hip_h"](i / 8.0) for i in range(8)]   # tiny bob (BOB px), in step with the legs
         up = 0.0 if P.get("armgain", 1.0) == 0.0 else float(os.environ.get("BOB", "1")) * max(0.0, min(1.0, (ns["hip_h"](P["phi"]) - min(hs)) / (max(hs) - min(hs))))
         P = dict(P, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, bob=0.0, hip_y=ns["PY"] - ns["HI"] - up)
     CUR["phi"] = P["phi"]
