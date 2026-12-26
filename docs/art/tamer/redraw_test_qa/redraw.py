@@ -53,8 +53,8 @@ def render(view, P, legs, arms):
     lifted = {n: max(0.0, (PY - 4.7) - legs[n][2][1]) for n in order}
     def shade_of(n): return 0.84 if (side and n == "far") else (0.93 if (not side and lifted[n] > 1.5) else 1.0)
     def arm_front(n):
-        s = 1 if n == "near" else -1; ph = (P["phi"] + (0.5 if n == "near" else 0.0)) % 1.0; fw = math.sin(2 * math.pi * ph) * P.get("armgain", 1.0)
-        dy = -3.0 * fw * (1.0 if fw > 0 else 0.6); dx = -s * (0.8 * max(fw, 0) + 0.5 * max(-fw, 0))
+        s = 1 if n == "near" else -1; ph = (P["phi"] + (0.5 if n == "near" else 0.0)) % 1.0; fw = (math.cos(2 * math.pi * (P["phi"] + (0.0 if n == "far" else 0.5) - 0.06)) if "phi" in P else 0.0) * P.get("armgain", 1.0)
+        dy = -3.6 * fw * (1.0 if fw > 0 else 0.7) * (1 if view == "down" else -1); dx = -s * (0.8 * max(fw, 0) + 0.5 * max(-fw, 0))
         sh = (cx + s * 10.0, sy + 7.5); el = (cx + s * 16.0, sy + 17.5 + dy * 0.45); ha = (cx + s * 16.6 + dx, sy + 29.0 + dy); return sh, el, ha
     def draw_arm(sh, el, ha, f):
         m = mask(); tube(m, sh, el, 8.2, 7.0); tube(m, el, ha, 7.0, 6.0); put(im, m, SKIN, f)
@@ -67,7 +67,8 @@ def render(view, P, legs, arms):
         hip, knee, foot = legs[n]; f = shade_of(n)
         m = mask(); tube(m, hip, knee, 10.8, 9.2); tube(m, knee, (foot[0], foot[1] - 4), 9.2, 7.6); put(im, m, SKIN, f)
         ang = 0.0
-        if side and lifted[n] > 0.3:
+        if side and "ang" in P: ang = P["ang"][n]
+        elif side and lifted[n] > 0.3:
             th = math.degrees(math.atan2(foot[0] - knee[0], foot[1] - knee[1])); ang = max(-32.0, min(32.0, th * min(1.0, lifted[n] / 4.0)))
         boot(im, view, foot, ang, f)
         def thigh(mm): tube(mm, (hip[0], hip[1]), (hip[0] + (knee[0] - hip[0]) * 0.74, hip[1] + (knee[1] - hip[1]) * 0.74), 13.0, 12.2)
@@ -82,7 +83,7 @@ def render(view, P, legs, arms):
     m = mask(); ell(m, (cx + (d * 1.0 if side else 0), sy + 1), 3.8, 5.0); put(im, m, SKIN, 0.92)
     t = mask()
     if side:
-        x = cx + d * 0.6; poly(t, [(x - 6.0, sy + 1.5), (x + 6.0, sy + 1.5), (x + 8.0, sy + 7), (x + 7.0, sy + 20), (x + 8.4, hy + 5), (x - 8.4, hy + 5), (x - 7.4, sy + 20), (x - 8.2, sy + 7)])
+        x = cx + d * 0.6; poly(t, [(x - 7.0, sy + 1.5), (x + 7.0, sy + 1.5), (x + 9.4, sy + 7), (x + 8.4, sy + 20), (x + 9.6, hy + 5), (x - 9.6, hy + 5), (x - 8.8, sy + 20), (x - 9.6, sy + 7)])
     else:
         poly(t, [(cx - 8, sy + 0.5), (cx + 8, sy + 0.5), (cx + 14.2, sy + 4.5), (cx + 12.2, sy + 12), (cx + 11.4, sy + 22), (cx + 13.6, hy + 6), (cx - 13.6, hy + 6), (cx - 11.4, sy + 22), (cx - 12.2, sy + 12), (cx - 14.2, sy + 4.5)])
     put(im, t, TUNIC)
@@ -99,13 +100,51 @@ def render(view, P, legs, arms):
         detail(im, t, [(cx + 10, sy + 3), (cx - 10, hy - 6)], STRAP, 3.0); pouch = (cx - 11.0, hy - 2)
     else:
         detail(im, t, [(cx + d * 6.4 + 0.6, sy + 2), (cx + d * 6.0, sy + 9)], CREAM, 2.4); pouch = (cx - d * 8.0, hy - 2)
-    m = mask(); tube(m, (pouch[0], pouch[1] - 2), (pouch[0], pouch[1] + 2), 8.0, 8.6); put(im, m, STRAP)
+    m = mask(); tube(m, (pouch[0], pouch[1] - 1.4), (pouch[0], pouch[1] + 1.4), 6.4, 6.8); put(im, m, STRAP)
     detail(im, m, [(pouch[0] - 4, pouch[1] - 1.6), (pouch[0] + 4, pouch[1] - 1.6)], (86, 50, 32), 1.0)
     if side:
         sh, el, ha = arms["near"]; draw_arm(sh, el, ha, 1.0)
         m = mask(); tube(m, (sh[0], sh[1]), (sh[0] + (el[0] - sh[0]) * 0.16, sh[1] + (el[1] - sh[1]) * 0.16), 8.4, 8.2); put(im, m, TUNIC, outline=False)   # short shoulder cap
     head_on(im, view, cx + (d * P["lean"] if side else 0), sy)
     return im.resize((FW, FH), Image.LANCZOS)
+def lerp_tab(tab, p):
+    n = len(tab); x = (p % 1.0) * n; i = int(x) % n; t = x - int(x); return tab[i] * (1 - t) + tab[(i + 1) % n] * t
+ANG = [-14, 0, 0, 9, 22, 30, 8, -10]      # side boot: heel strike, flat, heel raise, toe off, swing
+def leg_state(p):
+    p %= 1.0
+    if p < 0.5: return 1.0 - 4.0 * p, 0.0                      # planted: moves back at ground speed
+    u = (p - 0.5) * 2; e = 0.5 - 0.5 * math.cos(math.pi * u); return -1.0 + 2.0 * (0.35 * u + 0.65 * e), math.sin(math.pi * u ** 0.85)
+def ik2(h, f, L, d):
+    dx, dy = f[0] - h[0], f[1] - h[1]; D = math.hypot(dx, dy) or 1
+    if D >= 2 * L: return ((h[0] + f[0]) / 2, (h[1] + f[1]) / 2), f
+    off = math.sqrt(L * L - D * D / 4); nx, ny = dy / D, -dx / D
+    if (nx > 0) != (d > 0): nx, ny = -nx, -ny
+    return ((h[0] + f[0]) / 2 + nx * off, (h[1] + f[1]) / 2 + ny * off), f
+def polished(view, P):
+    phi = P["phi"]; side = view == "left"; rise = 0.5 - 0.5 * math.cos(4 * math.pi * phi)      # 0 at contact, 1 at passing
+    hy = PY - (41.5 + 2.0 * rise) if side else PY - ns["HI"] + 0.6 - 1.6 * rise
+    P = dict(P, hip_y=hy, bob=0.0, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, ang={})
+    legs, arms = {}, {}; cx = PX
+    for n, off in (("near", 0.0), ("far", 0.5)):
+        p = (phi + off) % 1.0; z, up = leg_state(p)
+        if side:
+            a = lerp_tab(ANG, p); heel = max(0.0, 5.5 * math.sin(math.radians(a))) if p < 0.55 else 0.0
+            foot = (PX - 22.5 * z, PY - 5.7 - 7.5 * up - heel); hip = (cx + (0.6 if n == "near" else -0.6), hy)
+            dx, dy = foot[0] - hip[0], foot[1] - hip[1]; D = math.hypot(dx, dy) or 1
+            bend = 1.2 if p < 0.5 else 1.2 + 7.5 * math.sin(math.pi * min(1.0, (p - 0.5) * 2.1)) ** 1.0
+            knee = ((hip[0] + foot[0]) / 2 - dy / D * bend, (hip[1] + foot[1]) / 2 + dx / D * bend); P["ang"][n] = a
+        else:
+            s_ = 1 if n == "near" else -1; v = 1 if view == "down" else -1
+            foot = (cx + s_ * 6.4, PY - 7.2 + v * 2.2 * z - 4.2 * up); hip = (cx + s_ * 6.0, hy)
+            knee = (cx + s_ * (6.2 + 0.5 * up), (hip[1] + foot[1]) / 2 - 1.2 * up)
+        legs[n] = (hip, knee, foot)
+    if side:
+        sy = hy - 34
+        for n, off in (("near", 0.0), ("far", 0.5)):
+            c = math.cos(2 * math.pi * (phi + off - 0.06)); th = math.radians(-27.0 * c + 3); bend = math.radians(14 + 20 * max(0.0, -c))
+            sh = (cx - (0.4 if n == "near" else -0.4), sy + 6.5); el = (sh[0] - 12.0 * math.sin(th), sh[1] + 12.0 * math.cos(th))
+            arms[n] = (sh, el, (el[0] - 12.0 * math.sin(th + bend), el[1] + 12.0 * math.cos(th + bend)))
+    return P, legs, arms
 orig_build, Cv = ns["build"], ns["Cv"]
 class Rec(Cv):
     def __init__(s): super().__init__(); s.caps = []
@@ -113,6 +152,8 @@ class Rec(Cv):
     def ell(s, *a, **kw): pass
     def poly(s, *a, **kw): pass
 def build(view, P, extra):
+    if P.get("armgain", 1.0) != 0.0 and "phi" in P:
+        P2, legs, arms = polished(view, P); return render(view, P2, legs, arms), legs
     if view != "left":
         hs = [ns["hip_h"](i / 8.0) for i in range(8)]
         up = 0.0 if P.get("armgain", 1.0) == 0.0 else max(0.0, min(1.0, (ns["hip_h"](P["phi"]) - min(hs)) / (max(hs) - min(hs))))
