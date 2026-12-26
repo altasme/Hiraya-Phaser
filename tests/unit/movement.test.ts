@@ -7,16 +7,16 @@ import { Tamer, TILES_PER_S, type Dir } from "../../src/world/tamer";
 
 interface Sim { fx: number[]; fy: number[]; steps: number; rejects: number; tamer: Tamer; ctl: WorldController; serverPos: () => { x: number; y: number } }
 /** Runs `seconds` of game time at `fps`; `held` is the held direction(s); the server answers each step after `latencyMs`, in order, and applies the real step rules and rate cap. */
-function run(region: RegionDef, start: { x: number; y: number }, held: [Dir, Dir | ''], opts: { fps: number; latencyMs: number; seconds: number; lossAfterMs?: number; extraBlocked?: { x: number; y: number } }): Sim {
+function run(region: RegionDef, start: { x: number; y: number }, held: [Dir, Dir | ''], opts: { oneTile?: boolean; releaseAfterMs?: number; fps: number; latencyMs: number; seconds: number; lossAfterMs?: number; extraBlocked?: { x: number; y: number } }): Sim {
   let now = 1000; const server = { ...start }; const pending: Array<{ at: number; x: number; y: number }> = []; let lastDone = 0;
   const bucket = { milli: region.movement.burst_steps * 1000, at: now }; let rejects = 0, steps = 0;
   const rt = { moveStep: (x: number, y: number) => { steps++; pending.push({ at: now + opts.latencyMs, x, y }); }, npcInteract: () => {}, poiInteract: () => {}, worldResume: () => {} };
   const ctl = new WorldController(region, rt, () => now); ctl.onWorldState({ regionId: region.id, x: start.x, y: start.y, serverTimeMs: 0, npcs: opts.extraBlocked ? [{ id: "npc_x", ...opts.extraBlocked, facing: "down", available: true }] : [], pois: [] });
-  const tamer = new Tamer(start.x, start.y, (d) => (ctl.step(d) === "sent" ? ctl.predicted() : null));
+  const tamer = new Tamer(start.x, start.y, (d) => (ctl.step(d) === "sent" ? ctl.predicted() : null), opts.oneTile ?? false); const t0 = now;
   tamer.held = held[0];
   const fx: number[] = [], fy: number[] = []; const dt = 1000 / opts.fps; const end = now + opts.seconds * 1000;
   while (now < end) {
-    now += dt;
+    now += dt; if (opts.releaseAfterMs !== undefined && now - t0 >= opts.releaseAfterMs) tamer.held = "";
     while (pending.length && pending[0]!.at <= now) {           // the server processes steps in order against ITS position
       const p = pending.shift()!; lastDone = now;
       bucket.milli = Math.min(region.movement.burst_steps * 1000, bucket.milli + (now - bucket.at) * region.movement.max_steps_per_second); bucket.at = now;
@@ -91,5 +91,30 @@ describe("continuous walking", async () => {
   it("a server reject eases the Tamer back to the server tile (no teleport for a small difference)", () => {
     const s = run(region, start, ["right", ""], { fps: 60, latencyMs: 300, seconds: 2, extraBlocked: { x: start.x + 6, y: start.y } });
     expect(s.rejects).toBeGreaterThanOrEqual(0); expect(s.tamer.fx).toBeLessThan(start.x + 6); expect(s.serverPos().x).toBeLessThan(start.x + 6);
+  });
+});
+
+describe("one-tile walking (?tamer=test sheet): a tap is one tile, a hold keeps walking, contacts land on tile arrival", async () => {
+  const d = await gameData(); const region = d.region; const start = corridor(region, 38);
+  for (const fps of [30, 60, 144]) for (const tapMs of [40, 80, 150, 250]) {
+    it(`a ${tapMs} ms tap moves exactly one tile (fps ${fps})`, () => {
+      const s = run(region, start, ["right", ""], { fps, latencyMs: 100, seconds: 2, oneTile: true, releaseAfterMs: tapMs });
+      expect(s.tamer.fx - start.x).toBe(1); expect(s.steps).toBe(1); expect(s.rejects).toBe(0);
+    });
+  }
+  for (const fps of [30, 60, 144]) for (const latencyMs of [0, 100, 300, 800]) {
+    it(`holding keeps walking at ${TILES_PER_S} tiles/s with no rest between tiles (fps ${fps}, latency ${latencyMs} ms)`, () => {
+      const s = run(region, start, ["right", ""], { fps, latencyMs, seconds: 9, oneTile: true });
+      const warm = Math.ceil(fps * 0.5); const v = s.fx.slice(warm); let plateau = 0, longest = 0;
+      for (let i = 1; i < v.length; i++) { if (v[i]! - v[i - 1]! < 1e-9) plateau++; else plateau = 0; longest = Math.max(longest, plateau); }
+      expect(longest).toBeLessThanOrEqual(1);
+      expect(Math.abs((v[v.length - 1]! - v[0]!) / ((v.length - 1) / fps) - TILES_PER_S) / TILES_PER_S).toBeLessThan(0.05);
+      expect(s.rejects).toBe(0);
+    });
+  }
+  it("the walk phase is exactly half a cycle per tile, so contact frames (phase 0 and 0.5) land on tile centres", () => {
+    let next = 10; const tt = new Tamer(10, 10, () => { next += 1; return { x: next, y: 10 }; }, true); tt.held = "right"; let now = 1000, worst = 0;
+    for (let i = 0; i < 600; i++) { now += 1000 / 60; tt.update(now, 1000 / 60); const want = (((tt.fx - 10) * 0.5) % 1 + 1) % 1, got = (tt as unknown as { phase: number }).phase; worst = Math.max(worst, Math.min(Math.abs(got - want), 1 - Math.abs(got - want))); }
+    expect(tt.fx).toBeGreaterThan(30); expect(worst).toBeLessThan(1e-6);
   });
 });

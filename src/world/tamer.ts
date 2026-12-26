@@ -2,6 +2,7 @@
 // (the steps the controller sent and the server has not answered yet), so there is no stop between tiles while a direction is held. The walk phase is distance
 // travelled (accepted Godot behaviour: start pose, contact frame, stop pose, idle). Rules (who may walk where) are NOT here: `requestStep` asks the controller, which
 // predicts with the server's region data and sends the step; a server reject or resync calls `correct`/`teleport` and the Tamer eases back to the server's tile.
+import { TEST_TOOLS } from '../test_tools';
 export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
@@ -9,13 +10,14 @@ const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
 /** The player sheet for everyone is the redrawn Tamer (QA frontback_proposal @a57158e, md5 9ea71bf4...), 96 ground pixels per cycle in all four directions.
  *  Rollback: the old v4 sheet stays in the repo; ?tamer=v4 loads it in the test build, and the default is changed in TAMER_SHEET below. */
 export const TAMER_USE_V4: boolean = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'v4';
-export const TAMER_SHEET = TAMER_USE_V4 ? 'world/placeholder/world_ph__tamer_sheet_v4.png' : 'world/placeholder/world_ph__tamer_sheet_redraw.png';
-const PX = 96;
-const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: PX, up: PX, left: PX, right: PX };   // v4 sheet: one cycle (two steps) per 1.5 tiles in all four directions
+/** ?tamer=test (labelled test build only, NOT the default): QA walk_one_tile sheet (d5a05e2, md5 77e4da7d...): 128 ground pixels per cycle = one step per tile, contact frames on tile arrival; a tap moves exactly one tile, holding keeps walking. */
+export const TAMER_USE_TEST: boolean = TEST_TOOLS && !TAMER_USE_V4 && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'test';
+export const TAMER_SHEET = TAMER_USE_V4 ? 'world/placeholder/world_ph__tamer_sheet_v4.png' : TAMER_USE_TEST ? 'world/placeholder/world_ph__tamer_sheet_redraw_test.png' : 'world/placeholder/world_ph__tamer_sheet_redraw.png';
+const PX = 96, PX_ONE_TILE = 128;   // ground pixels per cycle (two steps): 1.5 tiles for the default and v4 sheets, 2 tiles (one step per tile) for the one-tile sheet
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
 /** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
 export const TILES_PER_S = 3.6;
-const EASE_BACK_FACTOR = 1.6, MAX_QUEUE = 2;
+const EASE_BACK_FACTOR = 1.6, MAX_QUEUE = 2;   // one-tile mode queues one step at a time (a tap = exactly one tile)
 export interface Tile { x: number; y: number }
 
 export class Tamer {
@@ -32,7 +34,7 @@ export class Tamer {
   vx = 0; vy = 0;
 
   /** `requestStep(dir)` returns the tile the controller predicted and sent, or null when the step was refused or throttled. */
-  constructor(x: number, y: number, private requestStep: (d: Dir) => Tile | null) { this.cx = this.fx = this.rx = x; this.cy = this.fy = this.ry = y; }
+  constructor(x: number, y: number, private requestStep: (d: Dir) => Tile | null, private oneTile: boolean = TAMER_USE_TEST) { this.cx = this.fx = this.rx = x; this.cy = this.fy = this.ry = y; }
 
   get isMoving(): boolean { return this.queue.length > 0; }
   get queued(): number { return this.queue.length; }
@@ -47,7 +49,7 @@ export class Tamer {
   }
 
   private pump(): void {
-    if (this.queue.length >= MAX_QUEUE || this.easing || !this.held) return;
+    if (this.queue.length >= (this.oneTile ? 1 : MAX_QUEUE) || this.easing || !this.held) return;
     if (this.queue.length === 0) this.facing = this.held;   // turn in place against a wall
     const t = this.requestStep(this.held);
     if (t) this.queue.push(t);
@@ -60,7 +62,8 @@ export class Tamer {
     if (this.queue.length === 1 && !this.held && !this.easing) {                 // smooth stop: slow down over the last 0.4 tile
       const t = this.queue[0]!; budget *= Math.min(1, Math.max(0.45, Math.hypot(t.x - this.fx, t.y - this.fy) / 0.4));
     }
-    while (budget > 1e-9 && this.queue.length) {
+    while (budget > 1e-9) {
+      if (!this.queue.length) { if (this.oneTile && this.held && !this.easing) this.pump(); if (!this.queue.length) break; }   // one-tile mode: the next tile is requested the instant the last one is reached, so a held key does not stutter
       const t = this.queue[0]!, dx = t.x - this.fx, dy = t.y - this.fy, len = Math.hypot(dx, dy);
       if (len <= 1e-9) { this.cx = t.x; this.cy = t.y; this.queue.shift(); continue; }
       if (!this.easing) this.facing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -71,7 +74,7 @@ export class Tamer {
     if (!this.queue.length) this.easing = false;
     this.rx = this.fx; this.ry = this.fy;   // drawn = path position: tile steps only, no diagonal
     const drawn = Math.hypot(this.rx - px0, this.ry - py0);
-    this.phase = (this.phase + (drawn * 64) / GROUND_PX_PER_CYCLE[this.facing]) % 1;
+    this.phase = (this.phase + (drawn * 64) / (this.oneTile ? PX_ONE_TILE : PX)) % 1;
     this.speedTilesPerS = dtMs > 0 ? drawn / (dtMs / 1000) : 0;
     this.vx = dtMs > 0 ? (this.rx - px0) / (dtMs / 1000) : 0; this.vy = dtMs > 0 ? (this.ry - py0) / (dtMs / 1000) : 0;
     moved = drawn;
