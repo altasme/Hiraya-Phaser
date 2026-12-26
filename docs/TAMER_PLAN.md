@@ -17,6 +17,8 @@ Director, 2026-12-26: "what the tamer looks like during the customization is wha
 - Head parts need front, side and back drawings (right is the mirrored left). The head only bobs while walking, so these are not redrawn per frame.
 - Nose and mouth are NOT choices (Director, 2026-12-26: "Keep eyes, drop nose and mouth"); each base face has a fixed, simple nose and mouth.
 
+**Walk for the new Tamer** (Director, 2026-12-26, choosing "C: faster legs"): 72 px of ground per step cycle with short bent legs; walking speed unchanged (`docs/art/recovery/tamer_chibi_rig_test/C_bent_pace72` on `art/tamer-chibi-rig-test`).
+
 ## 3. Options at launch (proposed counts)
 | Choice | Male | Female | Visible at world size |
 |---|---|---|---|
