@@ -6,6 +6,7 @@ import os, math, json
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+from PIL import ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.environ.get("SRC", "."); OUTP = os.environ.get("OUT", "out"); os.makedirs(OUTP, exist_ok=True)
 src = open(HERE + "/make_tamer_walk_v6.py").read(); src = src[:src.index("OUTD = os.environ")]
 ns = {"__file__": HERE + "/make_tamer_walk_v6.py", "__name__": "v6rig"}; exec(src, ns)
@@ -28,9 +29,9 @@ def fix_armholes(t):
     m = zone & (a[..., 3] > 200) & (lum < bl * 0.86) & (lum > 38) & (np.abs(a[..., 2] - a[..., 0]) > 15)
     m = ndi.binary_opening(m, iterations=1); a[m, :3] = base; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
 _SYM = {}
-def sym_boot(bt):
+def sym_boot(bt, kind="F"):
     """front/back boots are painted as profile shapes (toe pointing outward): keep the straighter half and mirror it, so the boot is symmetric"""
-    k = id(bt)
+    k = (id(bt), kind)
     if k in _SYM: return _SYM[k]
     a = np.asarray(bt)[..., 3] > 40; W_, H_ = a.shape[1], a.shape[0]; lo = slice(int(H_ * .35), int(H_ * .85)); cx = W_ // 2
     def wob(half, left):
@@ -43,7 +44,15 @@ def sym_boot(bt):
     half = bt.crop((0, 0, cx, H_)) if keepL else bt.crop((cx, 0, W_, H_)); out = Image.new("RGBA", (half.width * 2, H_), (0, 0, 0, 0)); fl = half.transpose(Image.FLIP_LEFT_RIGHT)
     if keepL: out.alpha_composite(half, (0, 0)); out.alpha_composite(fl, (half.width, 0))
     else: out.alpha_composite(fl, (0, 0)); out.alpha_composite(half, (half.width, 0))
-    _SYM[k] = trim(out); return _SYM[k]
+    out = trim(out); W2, H2 = out.size; d = ImageDraw.Draw(out); a2 = np.asarray(out)[..., 3] > 200; mean = np.asarray(out)[a2][:, :3].mean(0); lw = max(3, int(W2 * .035)); dk = (34, 20, 16, 255)
+    if kind == "F":
+        lt = tuple(int(min(255, v * 1.16)) for v in mean) + (255,); d.ellipse([W2 * .14, H2 * .58, W2 * .86, H2 * .93], fill=lt, outline=dk, width=lw)
+    else:
+        d.line([(W2 * .5, H2 * .42), (W2 * .5, H2 * .84)], fill=dk, width=lw); d.arc([W2 * .16, H2 * .60, W2 * .84, H2 * 1.02], 20, 160, fill=dk, width=lw)
+    al = np.asarray(out).copy(); rr = W2 * .22; yy, xx = np.mgrid[0:H2, 0:W2]
+    for cx_ in (rr, W2 - rr):
+        m = (yy > H2 - rr) & (np.abs(xx - cx_) > 0) & ((xx < rr) if cx_ == rr else (xx > W2 - rr)); dd = np.hypot(xx - cx_, yy - (H2 - rr)); al[m & (dd > rr), 3] = 0
+    out = Image.fromarray(al, "RGBA"); _SYM[k] = out; return out
 def open_x(bt):
     a = np.asarray(bt)[..., 3] > 40; ys, xs = np.where(a[:max(2, int(a.shape[0] * .12))]); return float(xs.mean()) / bt.width if len(xs) else 0.5
 def straight(im):  # painted arms are drawn in a slight A-pose: rotate so the principal axis is vertical
@@ -102,13 +111,20 @@ class Skin(RC):
                 s.cur_leg = (idx, sh, sk, bt); hs = min(L * 0.62 + 1.0, 13.5) if s.view != "left" else min(L * 0.88 + 1.0, 17.0); comp = Image.new("RGBA", (int(13.5 * K), int((L + 3) * K)), (0, 0, 0, 0))
                 comp.alpha_composite(sk.resize((int(9.0 * K), int((L + 3 - hs + 2) * K)), Image.LANCZOS), (int(2.25 * K), int((hs - 2) * K))); comp.alpha_composite(sh.resize((int(13.5 * K), int(hs * K)), Image.LANCZOS), (0, 0))
                 paste_axis(s, comp, a, b, 13.5, f, pad=3.0) if False else s._stack(comp, a, b, f)
+                if s.view == "left":
+                    s.th_ang = getattr(s, "th_ang", []) + [math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))]
+                    if len(s.th_ang) == 2:
+                        iw, ih = sh.size; core = sh.crop((int(iw * .2), int(ih * .18), int(iw * .8), int(ih * .78)))
+                        paste_at(s, core, (0.5, 0.0), (a[0], a[1] - 4.2), 11.0, 9.0, ang=sum(s.th_ang) / 2.0 * 0.6)
             else:          # shin: a = knee, b = foot (ankle)
                 sh, sk, bt = s.cur_leg[1:]; q_ = (b[0], b[1] + 4.7 - 0.95 * 17.0); s.shin = (a, b); paste_axis(s, sk, a, q_, 8.6, f, pad=4.0)
+                if s.view == "left":   # rounded knee: skin disc over the joint hides the squared thigh end and shin top
+                    sk_ = np.asarray(sk)[:max(3, int(sk.height * .3))]; a_ = sk_[..., 3] > 200; col = tuple(int(v * f) for v in np.median(sk_[a_][:, :3], 0)) + (255,); r = 4.4; ImageDraw.Draw(s.im).ellipse([(a[0] - r) * K, (a[1] - r) * K, (a[0] + r) * K, (a[1] + r) * K], fill=col)
             return
         if fill in (ns["BOOT"], ns["BOOT_FAR"]):
             if w >= 7.3:
                 sh, sk, bt = s.cur_leg[1:]
-                if s.view != "left": bt = sym_boot(bt)
+                if s.view != "left": bt = sym_boot(bt, "F" if s.view == "down" else "B")
                 bh = 17.0; bw = min(bh * bt.width / bt.height, 16.0); sa, sb = s.shin; th = math.degrees(math.atan2(sb[0] - sa[0], sb[1] - sa[1]))
                 lift = (PY - 4.7) - b[1]; wt = max(0.0, min(1.0, lift / 4.0)) * 0.85; ang = max(-35.0, min(35.0, th * wt)); sole = b[1] + 4.7
                 q = (b[0], sole - 0.95 * bh)    # opening centre = where the shin ends; the boot hangs from it (rotates about it), sole stays on the pivot line
@@ -136,7 +152,8 @@ class Skin(RC):
             a, b, f = s.lastfore; up, fo, mi = s.cur_arm
             if s.view != "left" and AMP > 0: cx, cy = b[0], b[1] - 1.5
             th = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])); mh = 11.0; mw = min(mh * mi.width / mi.height, 10.5)
-            paste_at(s, mi, (0.5, 0.15), (cx, cy - 1.2), mw, mh, ang=th, f=f); return
+            if s.view != "left": cx, cy = b[0], b[1] - 1.5
+            paste_at(s, mi, (open_x(mi), 0.15), (cx, cy - 1.2), mw, mh, ang=th, f=f); return
         if fill == ns["SKIN"] and abs(rx - 12.5) < .01 and not s.head_done:                      # head
             s.head_done = True; h = s.tx["head"]
             if s.view != "left" and getattr(s, "tor", None):
