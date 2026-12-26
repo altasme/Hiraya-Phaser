@@ -48,3 +48,12 @@ Remove knee bandages and wristbands; hands = mittens (thumb only); boots = smoot
 - Occluded parts (under clothing) may not be painted properly by the model; requires the neutral under-layer prompt, not tested.
 - 64-frame alignment risk is removed (rig places pieces), the cut quality risk is not.
 - Not done: no generation, no cutter, no rig change, no Director review of the breakdown.
+
+## 7. UPDATE 2026-12-26 (Director via QA: "Keep eyes, drop nose and mouth") — re-quote, plan only, no spend
+- Nose and mouth are painted into the base face (fixed). Eye SHAPE is a painted layer with options; eye COLOUR is a tint of an iris mask (0 credits). The base head is painted WITHOUT eyes so the eye layer sits on it; the eye layer is needed in front and side views only (none in back view). Parts in the table in section 2 change as follows: base face now includes nose and mouth; a new slot `eyes` is added.
+- Correction of my section 2 count: it listed base, hair 2, top 2, pants 2, shoes 2, beard 1 (male), satchel 1 = 11 male and 10 female, not 10 and 9. The satchel is the same file for both genders, so the shared total is one image less than the sum.
+- **Slice with eyes (2 eye shapes per gender):** male base 1 + eyes 2 + hair 2 + top 2 + pants 2 + shoes 2 + beard 1 = 12; female base 1 + eyes 2 + hair 2 + top 2 + pants 2 + shoes 2 = 11; satchel (shared) 1 = **24 painted images**. At about 1.5 tries per accepted image: estimate **36 credits; HARD CAP 42** (stop and report if the cut test fails after 8, as before). Previous quote without eyes: 29 / cap 36 (with the miscount above, about 31).
+- **Full set with eyes (3 options per slot, 4 hair):** male base 1 + eyes 3 + hair 4 + top 3 + pants 3 + shoes 3 + beard 3 = 20; female base 1 + eyes 3 + hair 4 + top 3 + pants 3 + shoes 3 = 17; satchel 1 = **38 images, estimate about 57 credits (range 52 to 68)**, including the slice's images. Compared with the original plan (eye shape + nose + mouth variants, about 27 more images) dropping nose and mouth saves about 18 images (27 credits).
+- Eye colour (4 tints), skin (6), hair colour (6), clothes colours: tints, 0 credits.
+- Credits balance is still unverified (my estimate about 114 left); nothing is approved or spent; every call still needs the Director's approval typed in the ART session.
+- The free rig test (branch `art/tamer-chibi-rig-test`, commit b13a298) is unchanged: the short-leg walk problem (A skate / B crouch / C faster pace) is still open and is the Director's decision; it affects the sprite parts (leg length) so decide before painting.
