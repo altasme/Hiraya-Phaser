@@ -63,6 +63,8 @@ The character itself, large, with a turn button; tabs Body, Face, Hair, Outfit; 
 Engineering work in step 2: new appearance fields on the server (`eye_style, eye_color, nose_style, mouth_style, facial_hair, top, bottom, shoes` replacing `outfit`), layered drawing in the client, the creation screen, and defaults for accounts that already exist. This also carries into the D1 test.
 
 ## 8. Decisions needed
-1. Concept approval (step 1), then art source (section 5).
+1. Art source and budget for step 2 (section 5), after ART's quote.
+
+Step 1 is DONE: the Director approved concept B ("Approve concept B", 2026-12-26): `docs/art/tamer/concept_turnaround_b/` on branch `art/tamer-concept-prompts` @920eb1e. About 3 heads tall (supersedes the 3.5-4 target).
 
 Hair and clothes are separate per gender, as counted in section 3, unless the Director says otherwise.
