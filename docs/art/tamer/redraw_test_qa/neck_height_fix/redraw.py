@@ -65,7 +65,12 @@ def render(view, P, legs, arms):
         for n in ("far", "near"): draw_arm(*arm_front(n), 1.0)      # shoulders end up under the tunic
     for n in order:
         hip, knee, foot = legs[n]; f = shade_of(n)
-        m = mask(); tube(m, hip, knee, 10.8, 9.2); tube(m, knee, (foot[0], foot[1] - 4), 9.2, 7.6); put(im, m, SKIN, f)
+        m = mask(); ank = (foot[0], foot[1] - 4)
+        if side:
+            calf = (knee[0] + (ank[0] - knee[0]) * 0.32 + 0.9, knee[1] + (ank[1] - knee[1]) * 0.32)
+            tube(m, hip, knee, 12.0, 8.4); tube(m, knee, calf, 8.4, 10.0); tube(m, calf, ank, 10.0, 6.6)
+        else: tube(m, hip, knee, 10.8, 9.2); tube(m, knee, ank, 9.2, 7.6)
+        put(im, m, SKIN, f)
         ang = 0.0
         if side and "ang" in P: ang = P["ang"][n]
         elif side and lifted[n] > 0.3:
@@ -79,13 +84,13 @@ def render(view, P, legs, arms):
             cr = tmp.crop(box); cr = cr.resize((round(cr.width * k_), round(cr.height * k_)), Image.LANCZOS)
             im.alpha_composite(cr, (int(foot[0] * K - (foot[0] * K - box[0]) * k_), int(foot[1] * K - (foot[1] * K - box[1]) * k_)))
         else: boot(im, view, foot, ang, f)
-        def thigh(mm): tube(mm, (hip[0], hip[1]), (hip[0] + (knee[0] - hip[0]) * 0.74, hip[1] + (knee[1] - hip[1]) * 0.74), 13.0, 12.2)
+        def thigh(mm): tube(mm, (hip[0], hip[1]), (hip[0] + (knee[0] - hip[0]) * (0.62 if side else 0.74), hip[1] + (knee[1] - hip[1]) * (0.62 if side else 0.74)), 13.0, 12.2)
         if side and n == "far": m = mask(); thigh(m); put(im, m, SHORT, f)
     m = mask()   # one shorts shape: seat plus both thighs, so there is no seam
     half = 6.5 if side else 11.8
     poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + half, hy + 3), (cx - half, hy + 3)])
     for n in (["near"] if side else order):
-        hip, knee, foot = legs[n]; tube(m, hip, (hip[0] + (knee[0] - hip[0]) * 0.74, hip[1] + (knee[1] - hip[1]) * 0.74), 13.0, 12.2)
+        hip, knee, foot = legs[n]; tube(m, hip, (hip[0] + (knee[0] - hip[0]) * (0.62 if side else 0.74), hip[1] + (knee[1] - hip[1]) * (0.62 if side else 0.74)), 13.0, 12.2)
     put(im, m, SHORT)
     if not side: detail(im, m, [(cx, hy + 3), (cx, hy + 14)], (104, 78, 52), 1.0)
     m = mask(); ell(m, (cx + (d * 1.0 if side else 0), sy + 1), 3.8, 5.0); put(im, m, SKIN, 0.92)
@@ -118,6 +123,7 @@ def render(view, P, legs, arms):
         detail(im, t, [(cx - 7.2, by + 0.5), (cx - 7.8, by + 7)], ROPE, 2.2); m = mask(); ell(m, (cx - 7.0, by), 2.4, 2.4); put(im, m, ROPE)
         m = mask(); ell(m, (sh[0] + 0.3, sh[1] + 0.6), 6.0, 6.0); put(im, m, TUNIC, 0.8, outline=False)
         draw_arm(sh, el, ha, 1.0)
+        m = mask(); tube(m, sh, (sh[0] + (el[0] - sh[0]) * 0.55, sh[1] + (el[1] - sh[1]) * 0.55), 9.6, 8.8); put(im, m, TUNIC, 1.08)
     head_on(im, view, cx + (d * P["lean"] if side else 0), sy)
     if side:
         hx = cx + d * P["lean"]
@@ -168,7 +174,7 @@ class Rec(Cv):
     def ell(s, *a, **kw): pass
     def poly(s, *a, **kw): pass
 def build(view, P, extra):
-    if P.get("armgain", 1.0) != 0.0 and "phi" in P:
+    if view != "left" and P.get("armgain", 1.0) != 0.0 and "phi" in P:
         P2, legs, arms = polished(view, P); return render(view, P2, legs, arms), legs
     if view != "left":
         hs = [ns["hip_h"](i / 8.0) for i in range(8)]
@@ -181,7 +187,8 @@ def build(view, P, extra):
     if view == "left":
         for n, cl, sk_ in (("far", ns["CLOTH_FAR"], ns["SKIN_FAR"]), ("near", ns["CLOTH"], ns["SKIN"])):
             u = [c for c in rec.caps if c[3] == cl and c[2] == 8.0][0]; fo = [c for c in rec.caps if c[3] == sk_ and c[2] == 7.0 and c[0] == u[1]][0]
-            arms[n] = (u[0], u[1], fo[1])
+            sh, el, ha = u[0], u[1], fo[1]; dy_ = (P["hip_y"] - 34 - 0.4 * P["bob"] + 9.5) - sh[1]; dx_ = PX + P["sway"] + (0.8 if n == "near" else -0.8) - sh[0]
+            arms[n] = tuple((q[0] + dx_, q[1] + dy_) for q in (sh, el, ha))
     return render(view, P, legs, arms), legs
 ns["build"] = build
 NW, NI = 8, 6; NC = NI + NW + 2; sheet = Image.new("RGBA", (FW * NC, FH * 4))
