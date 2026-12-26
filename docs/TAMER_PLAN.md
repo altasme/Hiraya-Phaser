@@ -19,6 +19,8 @@ Director, 2026-12-26: "what the tamer looks like during the customization is wha
 
 **Walk for the new Tamer** (Director, 2026-12-26, choosing "C: faster legs"): 72 px of ground per step cycle with short bent legs; walking speed unchanged (`docs/art/recovery/tamer_chibi_rig_test/C_bent_pace72` on `art/tamer-chibi-rig-test`).
 
+**Walk gate before any other parts** (Director, 2026-12-26: "Test one walking character first, capped at 8 credits"): one male, one outfit, walking in the test build. Pass: feet planted as well as the live walk; arms swing opposite legs; no gaps or overlaps at neck, hips, knees; side view reads as walking, not crouching; Director accepts it on a phone. If it fails, no further painting; reconsider a hired animator or 3D-rendered sprites.
+
 ## 3. Options at launch (proposed counts)
 | Choice | Male | Female | Visible at world size |
 |---|---|---|---|
