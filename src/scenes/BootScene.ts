@@ -5,6 +5,7 @@ import { services } from '../services';
 import { toast } from '../ui/kit';
 import { nameOf } from '../data/names';
 import { SKIP_SIGN_IN } from '../test_tools';
+import { TAMER_TEST_SHEET } from '../world/tamer';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
@@ -44,7 +45,7 @@ export class BootScene extends Phaser.Scene {
     for (const n of [1, 2]) L.image('terrain_' + n, A + `world/placeholder/world_ph__terrain_atlas_${n}.png`);
     L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
     L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
-    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v4.png', { frameWidth: 96, frameHeight: 144 });
+    L.spritesheet('tamer', A + (TAMER_TEST_SHEET ? 'world/placeholder/world_ph__tamer_sheet_male_test.png' : 'world/placeholder/world_ph__tamer_sheet_v4.png'), { frameWidth: 96, frameHeight: 144 });   // ?tamer=test: ART's one-outfit male walk test sheet (same 16x4 layout)
     for (const n of NPC) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
     for (const k of ['cave_gate_closed', 'cave_gate_open', 'footbridge', 'eel_pool', 'glimmer_hollow']) L.image('lm_' + k, A + `world/placeholder/world_ph__${k}.png`);
     L.image('town_ground', A + 'world/town/baked/town_ground_region.webp');
