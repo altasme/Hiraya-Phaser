@@ -27,6 +27,25 @@ def fix_armholes(t):
     yy, xx = np.mgrid[0:H_, 0:W_]; zone = (yy > H_ * .06) & (yy < H_ * .56) & ((xx < W_ * .24) | (xx > W_ * .76))
     m = zone & (a[..., 3] > 200) & (lum < bl * 0.86) & (lum > 38) & (np.abs(a[..., 2] - a[..., 0]) > 15)
     m = ndi.binary_opening(m, iterations=1); a[m, :3] = base; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+_SYM = {}
+def sym_boot(bt):
+    """front/back boots are painted as profile shapes (toe pointing outward): keep the straighter half and mirror it, so the boot is symmetric"""
+    k = id(bt)
+    if k in _SYM: return _SYM[k]
+    a = np.asarray(bt)[..., 3] > 40; W_, H_ = a.shape[1], a.shape[0]; lo = slice(int(H_ * .35), int(H_ * .85)); cx = W_ // 2
+    def wob(half, left):
+        ed = []
+        for y in range(lo.start, lo.stop):
+            xs = np.where(half[y])[0]
+            if len(xs): ed.append(xs.min() if left else xs.max())
+        return np.std(ed) if ed else 1e9
+    L_, R_ = a[:, :cx], a[:, cx:]; keepL = wob(L_, True) < wob(R_, False)
+    half = bt.crop((0, 0, cx, H_)) if keepL else bt.crop((cx, 0, W_, H_)); out = Image.new("RGBA", (half.width * 2, H_), (0, 0, 0, 0)); fl = half.transpose(Image.FLIP_LEFT_RIGHT)
+    if keepL: out.alpha_composite(half, (0, 0)); out.alpha_composite(fl, (half.width, 0))
+    else: out.alpha_composite(fl, (0, 0)); out.alpha_composite(half, (half.width, 0))
+    _SYM[k] = trim(out); return _SYM[k]
+def open_x(bt):
+    a = np.asarray(bt)[..., 3] > 40; ys, xs = np.where(a[:max(2, int(a.shape[0] * .12))]); return float(xs.mean()) / bt.width if len(xs) else 0.5
 def straight(im):  # painted arms are drawn in a slight A-pose: rotate so the principal axis is vertical
     a = np.asarray(im)[..., 3] > 40; ys, xs = np.where(a); 
     if len(xs) < 50: return im
@@ -84,13 +103,16 @@ class Skin(RC):
                 comp.alpha_composite(sk.resize((int(9.0 * K), int((L + 3 - hs + 2) * K)), Image.LANCZOS), (int(2.25 * K), int((hs - 2) * K))); comp.alpha_composite(sh.resize((int(13.5 * K), int(hs * K)), Image.LANCZOS), (0, 0))
                 paste_axis(s, comp, a, b, 13.5, f, pad=3.0) if False else s._stack(comp, a, b, f)
             else:          # shin: a = knee, b = foot (ankle)
-                sh, sk, bt = s.cur_leg[1:]; s.shin = (a, b); paste_axis(s, sk, a, b, 8.6, f, pad=4.0)
+                sh, sk, bt = s.cur_leg[1:]; q_ = (b[0], b[1] + 4.7 - 0.95 * 17.0); s.shin = (a, b); paste_axis(s, sk, a, q_, 8.6, f, pad=4.0)
             return
         if fill in (ns["BOOT"], ns["BOOT_FAR"]):
             if w >= 7.3:
-                sh, sk, bt = s.cur_leg[1:]; bh = 17.0; bw = min(bh * bt.width / bt.height, 16.0); sa, sb = s.shin; th = math.degrees(math.atan2(sb[0] - sa[0], sb[1] - sa[1]))
-                lift = (PY - 4.7) - b[1]; wt = max(0.0, min(1.0, lift / 4.0)) * 0.85; ay = 0.28; sole = b[1] + 4.7; ang = max(-35.0, min(35.0, th * wt))
-                paste_at(s, bt, (0.5, ay), (b[0], sole - bh * (1 - ay)), bw, bh, ang=ang, f=f)
+                sh, sk, bt = s.cur_leg[1:]
+                if s.view != "left": bt = sym_boot(bt)
+                bh = 17.0; bw = min(bh * bt.width / bt.height, 16.0); sa, sb = s.shin; th = math.degrees(math.atan2(sb[0] - sa[0], sb[1] - sa[1]))
+                lift = (PY - 4.7) - b[1]; wt = max(0.0, min(1.0, lift / 4.0)) * 0.85; ang = max(-35.0, min(35.0, th * wt)); sole = b[1] + 4.7
+                q = (b[0], sole - 0.95 * bh)    # opening centre = where the shin ends; the boot hangs from it (rotates about it), sole stays on the pivot line
+                paste_at(s, bt, (open_x(bt), 0.05), q, bw, bh, ang=ang, f=f)
             return
         if fill in (ns["CLOTH"], ns["CLOTH_FAR"]):     # sleeve = upper arm
             idx = min(s.armcount, len(s.tx["arm"]) - 1); up, fo, mi = arm_parts(s.tx["arm"][idx]); s.cur_arm = (up, fo, mi)
@@ -137,6 +159,7 @@ def build_skinned(view, P, extra):
         hs = [ns["hip_h"](i / 8.0) for i in range(8)]   # tiny bob (BOB px), in step with the legs
         up = 0.0 if P.get("armgain", 1.0) == 0.0 else float(os.environ.get("BOB", "1")) * max(0.0, min(1.0, (ns["hip_h"](P["phi"]) - min(hs)) / (max(hs) - min(hs))))
         P = dict(P, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, bob=0.0, hip_y=ns["PY"] - ns["HI"] - up)
+    if view == "left" and tuple(P["feet_raw"]["near"]) == (3.0, 0.0) and tuple(P["feet_raw"]["far"]) == (-3.0, 0.0): P = dict(P, feet_raw={"near": (1.3, 0.0), "far": (-1.3, 0.0)})   # rev 7: idle side stance, far boot tucked behind the near boot
     CUR["phi"] = P["phi"]; fr_ = P["feet_raw"]; CUR["lvl"] = abs(fr_["near"][0] - fr_["far"][0]) < 0.6 and abs(fr_["near"][1] - fr_["far"][1]) < 0.6
     CUR["hx0"] = (PX + P["sway"]) + ((-1 if view == "left" else 1) * P["lean"] if view == "left" else 0); CUR["sy"] = P["hip_y"] - 34 - 0.4 * P["bob"]
     ns["Cv"] = lambda: Skin(view)
