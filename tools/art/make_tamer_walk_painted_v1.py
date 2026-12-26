@@ -87,17 +87,33 @@ def frame(view, phi, walk=True, idle_t=0.0):
         put(cv, dict(k=hd["img"].resize(hd["k"].size) if False else hd["k"]), hd["a"], (tcx - 0.0, ttop + 3.0 + 0.5 * math.sin(2 * math.pi * phi * 2) * (1 if walk else 0)))
         put(cv, ea, (ea["a"][0], ea["a"][1]), (tcx + 1.0, ttop + th * .2), ang=-math.degrees(sw(fn)) * .8 * -1 if False else -math.degrees(sw(ff)) * .8 + ea["a0"])
     else:
-        legdraw("l", fn if vn == "F" else ff, ln if vn == "F" else lf, 1.0, 0); legdraw("r", ff if vn == "F" else fn, lf if vn == "F" else ln, 1.0, 1)
+        # ---- classic RPG front/back walk (rev 3): depth from foot height and size; planted foot stays on row 128 ----
+        sm = lambda x: max(0.0, min(1.0, x)) ** 2 * (3 - 2 * max(0.0, min(1.0, x)))
+        def leg_state(p):
+            p %= 1.0
+            if p < .5: return (1.0 if p < .35 else 1.0 - sm((p - .35) / .15)), 0.0
+            t = (p - .5) / .5; return .5 - .5 * math.cos(math.pi * t), LIFT * math.sin(math.pi * t) ** .8
+        legs_ = []
+        for side, p in ((0, pn if vn == "F" else pf), (1, pf if vn == "F" else pn)):
+            dep, lb = leg_state(p) if walk else (1.0, 0.0)
+            soleY = PY - 6.5 * (1 - dep) - 0.6 * lb if walk else PY
+            vis = dep if vn == "F" else 1.0 - dep                       # 1 = nearest the camera
+            legs_.append((vis, side, dep, soleY))
+        for vis, side, dep, soleY in sorted(legs_):
+            e = leglist[side]; size = 1.0 + 0.07 * (2 * vis - 1) if walk else 1.0
+            bx = PX + sway * .5 + e["ox"] * SC * size - (1 if side == 1 else -1) * 1.3 * (1 - vis)
+            put(cv, e, (e["img"].width / 2, e["img"].height), (bx, soleY), sy=max(0.55, (soleY - hy) / Lh), sx=size)
         pe = P["pelvis"][vn]; put(cv, pe, pe["a"], (tcx - sway * .5, hy - 0.5))
         arm_calls = []
         for i, e in enumerate(armlist):
             side = -1 if i == 0 else 1
             fl = (fn if i == 0 else ff) if vn == "F" else (ff if i == 0 else fn)          # forward offset of the SAME-side leg
             q = (-fl / (S_STRIDE / 2)) if walk else 0.0                                        # arm is opposite the leg; q>0 = arm forward
-            front = (q > 0.15) if vn == "F" else (q < -0.15)
-            qf, qb = max(q, 0.0), max(-q, 0.0)                                                 # forward / backward swing amounts
-            sx_ = tcx + side * (tw / 2 - 0.05 * tw) - side * (2.0 * qf)
-            arm_calls.append((front, lambda e=e, sx_=sx_, qf=qf, qb=qb, side=side: put(cv, e, e["a"], (sx_, ttop + th * .15 - 3.4 * qf + 1.6 * qb), ang=e["a0"] - side * (9 * qf - 3 * qb))))
+            nq = q if vn == "F" else -q                                                        # >0 = arm nearer the camera
+            near = nq > 0.12
+            sx_ = tcx + side * (tw / 2 - 0.05 * tw) - side * (2.2 * max(-nq, 0.0) + 1.0 * max(nq, 0.0))
+            sc_ = 1.0 + 0.09 * nq
+            arm_calls.append((near, lambda e=e, sx_=sx_, nq=nq, side=side, sc_=sc_: put(cv, e, e["a"], (sx_, ttop + th * .15 + (3.0 * nq if nq > 0 else 3.4 * nq)), ang=e["a0"] - side * (6 * max(nq, 0.0) - 2 * max(-nq, 0.0)), sx=sc_, sy=sc_)))
         for fr, f in arm_calls:
             if not fr: f()
         put(cv, dict(k=tor["k"]), (tor["bot"][0], tor["img"].height), (tcx, tbot))
