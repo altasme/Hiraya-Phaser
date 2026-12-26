@@ -39,7 +39,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const n of [1, 2]) L.image('terrain_' + n, A + `world/placeholder/world_ph__terrain_atlas_${n}.png`);
     L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
     L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
-    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v4.png', { frameWidth: 96, frameHeight: 144 });
+    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v5_male_walkC_test.png', { frameWidth: 96, frameHeight: 144 });
     for (const n of NPC) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
     for (const k of ['cave_gate_closed', 'cave_gate_open', 'footbridge', 'eel_pool', 'glimmer_hollow']) L.image('lm_' + k, A + `world/placeholder/world_ph__${k}.png`);
     L.image('town_ground', A + 'world/town/baked/town_ground_region.webp');

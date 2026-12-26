@@ -6,7 +6,7 @@ export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
 const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
-const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: 96, up: 96, left: 96, right: 96 };   // v4 sheet: one cycle (two steps) per 1.5 tiles in all four directions
+const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: 72, up: 72, left: 72, right: 72 };   // TEST sheet v5 (male, walk C: 72 px per cycle); v4 sheet was: one cycle (two steps) per 1.5 tiles in all four directions
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
 /** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
 export const TILES_PER_S = 3.6;
