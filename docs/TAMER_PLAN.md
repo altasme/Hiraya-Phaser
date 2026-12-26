@@ -21,6 +21,8 @@ Director, 2026-12-26: "what the tamer looks like during the customization is wha
 
 **Walk gate before any other parts** (Director, 2026-12-26: "Test one walking character first, capped at 8 credits"): one male, one outfit, walking in the test build. Pass: feet planted as well as the live walk; arms swing opposite legs; no gaps or overlaps at neck, hips, knees; side view reads as walking, not crouching; Director accepts it on a phone. If it fails, no further painting; reconsider a hired animator or 3D-rendered sprites.
 
+**Walk gate PASSED** (Director, 2026-12-26: "That should be all fine"). Approved walk: the live v6 skeleton (96 px/cycle, longer legs; replaces walk C and the short legs) skinned with concept B; front/back with level shoulders, small arm swing (3 px) and a 1 px bob. Source: `docs/art/tamer/walk_test_qa/`.
+
 ## 3. Options at launch (proposed counts)
 | Choice | Male | Female | Visible at world size |
 |---|---|---|---|
