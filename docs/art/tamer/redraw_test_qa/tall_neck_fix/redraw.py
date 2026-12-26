@@ -46,6 +46,10 @@ def head_on(im, view, cx, sy):
     a = h.getchannel("A").point(lambda v: 255 if v > 40 else 0); box = a.crop((0, h.height - 8, h.width, h.height)).getbbox(); ax = (box[0] + box[2]) / 2 / h.width if box else 0.5
     w, hh = h.width * sc, h.height * sc; t = h.resize((round(w * K), round(hh * K)), Image.LANCZOS)
     im.alpha_composite(t, (int(round((cx - ax * w) * K)), max(0, int(round((sy + (8.0 if view == "left" else 5.0) - hh) * K)))))
+def head_side(im, cx, bottom):
+    h = TXV["left"]["head"]; h = h.crop(h.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()).crop((0, 0, h.width if False else 396, 368)); sc = 0.086
+    t = h.resize((round(h.width * sc * K), round(h.height * sc * K)), Image.LANCZOS)
+    im.alpha_composite(t, (int(round(cx * K - t.width / 2)), max(0, int(round(bottom * K - t.height)))))
 def render(view, P, legs, arms):
     im = Image.new("RGBA", S, (0, 0, 0, 0)); d = -1 if view == "left" else 1
     cx = PX + P["sway"]; hy = P["hip_y"]; sy = hy - 34 - 0.4 * P["bob"]; side = view == "left"
@@ -96,9 +100,8 @@ def render(view, P, legs, arms):
     m = mask(); ell(m, (cx + (d * 1.0 if side else 0), sy + 1), 3.8, 5.0); put(im, m, SKIN, 0.92)
     t = mask()
     if side:
-        x = cx + d * 0.4
-        ell(t, (x + 0.6, sy + 9.5), 9.6, 8.5)
-        poly(t, [(x - 9.0, sy + 9), (x + 10.2, sy + 9), (x + 8.6, sy + 21), (x + 10.4, hy + 5), (x - 10.4, hy + 5), (x - 8.8, sy + 21)])
+        x = cx
+        poly(t, [(x - 5.6, sy + 4.6), (x + 5.6, sy + 4.2), (x + 7.4, sy + 6.4), (x + 7.6, sy + 20), (x + 8.8, hy + 5), (x - 9.0, hy + 5), (x - 7.4, sy + 21), (x - 8.2, sy + 12), (x - 7.2, sy + 6.6)])
     else:
         poly(t, [(cx - 8, sy + 0.5), (cx + 8, sy + 0.5), (cx + 14.2, sy + 4.5), (cx + 12.2, sy + 12), (cx + 11.4, sy + 22), (cx + 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("near", (0, 0))[0]), (cx - 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("far", (0, 0))[0]), (cx - 11.4, sy + 22), (cx - 12.2, sy + 12), (cx - 14.2, sy + 4.5)])
     put(im, t, TUNIC)
@@ -123,13 +126,11 @@ def render(view, P, legs, arms):
         detail(im, t, [(cx - 7.2, by + 0.5), (cx - 7.8, by + 7)], ROPE, 2.2); m = mask(); ell(m, (cx - 7.0, by), 2.4, 2.4); put(im, m, ROPE)
         m = mask(); ell(m, (sh[0] + 0.3, sh[1] + 0.6), 6.0, 6.0); put(im, m, TUNIC, 0.8, outline=False)
         draw_arm(sh, el, ha, 1.0)
-    head_on(im, view, cx + (d * P["lean"] if side else 0), sy)
+    if not side: head_on(im, view, cx, sy)
     if side:
         hx = cx + d * P["lean"]
-        m = mask(); poly(m, [(hx - 6.0, sy + 4.2), (hx - 1.0, sy + 4.6), (hx + 3.0, sy + 3.0), (hx + 6.2, sy + 2.6), (hx + 8.0, sy + 9.0), (hx + 2.0, sy + 10.0), (hx - 4.6, sy + 10.0)]); put(im, m, TUNIC, shade=False)
-        col = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "collar.png")).convert("RGBA"); cs = 0.122
-        col = col.resize((round(col.width * cs * K), round(col.height * cs * K)), Image.LANCZOS)
-        im.alpha_composite(col, (int(round((hx - 8.0) * K)), int(round((sy + 2.4) * K))))
+        m = mask(); poly(m, [(cx - 6.6, sy + 2.8), (cx - 2.0, sy + 3.6), (cx + 3.0, sy + 2.4), (cx + 6.6, sy + 2.0), (cx + 7.0, sy + 6.4), (cx + 1.0, sy + 7.6), (cx - 4.4, sy + 8.4), (cx - 5.8, sy + 11.0)]); put(im, m, (233, 214, 178), shade=False)
+        head_side(im, cx + 0.8, sy + 5.3)
     return im.resize((FW, FH), Image.LANCZOS)
 def lerp_tab(tab, p):
     n = len(tab); x = (p % 1.0) * n; i = int(x) % n; t = x - int(x); return tab[i] * (1 - t) + tab[(i + 1) % n] * t
@@ -189,7 +190,7 @@ def build(view, P, extra):
     if view == "left":
         for n, cl, sk_ in (("far", ns["CLOTH_FAR"], ns["SKIN_FAR"]), ("near", ns["CLOTH"], ns["SKIN"])):
             u = [c for c in rec.caps if c[3] == cl and c[2] == 8.0][0]; fo = [c for c in rec.caps if c[3] == sk_ and c[2] == 7.0 and c[0] == u[1]][0]
-            sh, el, ha = u[0], u[1], fo[1]; dy_ = (P["hip_y"] - 34 - 0.4 * P["bob"] + 12.5) - sh[1]; dx_ = PX + P["sway"] + (0.8 if n == "near" else -0.8) - sh[0]
+            sh, el, ha = u[0], u[1], fo[1]; dy_ = (P["hip_y"] - 34 - 0.4 * P["bob"] + 12.0) - sh[1]; dx_ = PX + P["sway"] + (0.8 if n == "near" else -0.8) - sh[0]
             arms[n] = tuple((q[0] + dx_, q[1] + dy_) for q in (sh, el, ha))
     return render(view, P, legs, arms), legs
 ns["build"] = build
