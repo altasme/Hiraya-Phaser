@@ -6,10 +6,10 @@ export type Dir = 'down' | 'up' | 'left' | 'right';
 export const COLS = 16, ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 const IDLE_FRAMES = 6, IDLE_FPS = 6, WALK_FRAMES = 8, STOP_COLUMN = 14, START_COLUMN = 15;
 const START_MS = 60, CONTACT_MS = 50, STOP_MS = 80, LINGER_MS = 120;
-/** ?tamer=test (test build only): ART's male walk test sheet ("walk C"), which uses 72 ground pixels per cycle; normal testers see the v4 sheet unchanged. */
+/** ?tamer=test (test build only): ART's male walk test sheet ("walk C"), (current sheet: skinned v6, 96 px per cycle like the default); normal testers see the v4 sheet unchanged. */
 import { TEST_TOOLS } from '../test_tools';
 export const TAMER_TEST_SHEET: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tamer') === 'test';
-const PX = TAMER_TEST_SHEET ? 72 : 96;
+const PX = 96;   // the current ?tamer=test sheet (skinned v6) uses the normal 96 ground pixels per cycle
 const GROUND_PX_PER_CYCLE: Record<Dir, number> = { down: PX, up: PX, left: PX, right: PX };   // v4 sheet: one cycle (two steps) per 1.5 tiles in all four directions
 export const FRAME = { w: 96, h: 144, pivotX: 48, pivotY: 128 };
 /** Walking speed in tiles per second: under the server's 4 steps/second cap with margin. Not a rule; a rate change needs Director approval. */
