@@ -14,7 +14,7 @@ def patch(a, b):
     assert src.count(a) == 1, (src.count(a), a[:80]); src = src.replace(a, b, 1)
 # ---- appearance globals (defaults = approved look) ----
 patch('ROPE = (214, 160, 80); STRAP = (122, 74, 48); CREAM = (244, 232, 208)',
-      'ROPE = (214, 160, 80); STRAP = (122, 74, 48); CREAM = (244, 232, 208)\nGENDER = "m"; TOP = 1; BOT = 1; SHOE = 1; TOPC = TUNIC; TROUS = SHORT; SKIRT = SHORT; SHOEC = BOOT; FX = 1.0')
+      'ROPE = (214, 160, 80); STRAP = (122, 74, 48); CREAM = (244, 232, 208)\nGENDER = "m"; TOP = 1; BOT = 1; SHOE = 1; TOPC = TUNIC; TROUS = SHORT; SKIRT = SHORT; SHOEC = BOOT; FX = 1.0; WA = 1.0; DARK = False; HAIRC = (84, 52, 36)')
 # ---- shoes: boot (1) or low shoe (2) ----
 patch('        tube(m, (x + 0.2, y - 7), (x, y - 2.0), 10, 10); tube(m, (x + 0.5, y - 0.6), (x - 5.0, y - 0.1), 7.4, 6.2)',
       '        hb = 7 if SHOE == 1 else 4.6; tube(m, (x + 0.2, y - hb), (x, y - 2.0), 10, 10); tube(m, (x + 0.5, y - 0.6), (x - 5.0, y - 0.1), 7.4, 6.2)')
@@ -65,6 +65,22 @@ patch('        detail(im, t, [(cx + d * 6.4 + 0.6, sy + 2), (cx + d * 6.0, sy + 
 # ---- head: use the appearance head texture ----
 patch('    vn = {"down": "down", "up": "up", "left": "left"}[view]; h = TXV[vn]["head"]; sc = 0.086', '    vn = {"down": "down", "up": "up", "left": "left"}[view]; h = HEADS[vn] if HEADS else TXV[vn]["head"]; sc = 0.086')
 patch('def head_on(im, view, cx, sy):', 'HEADS = None\ndef head_on(im, view, cx, sy):')
+patch('put(im, m, TUNIC, outline=False)   # short shoulder cap',
+      'put(im, m, TOPC, outline=False)   # short shoulder cap')
+patch('(cx + 11.4 * FX, sy + 22), (cx + 13.6 * (FX',
+      '(cx + 11.4 * FX * WA, sy + 22), (cx + 13.6 * (FX')
+patch('(cx - 11.4 * FX, sy + 22), (cx - 12.2 * FX',
+      '(cx - 11.4 * FX * WA, sy + 22), (cx - 12.2 * FX')
+patch('fl = 9.0 if side else 14.5; poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + fl, hy + 12.5), (cx - fl, hy + 12.5)])',
+      'fl = 11.5 if side else 18.5; poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + fl, hy + 15), (cx - fl, hy + 15)])')
+patch('    m = mask(); ell(m, (cx + (d * 1.0 if side else 0), sy + 1), 3.8, 5.0); put(im, m, SKIN, 0.92)\n    t = mask()',
+      '    def hairmass():\n        if GENDER != "f": return\n        hc = HAIRC; m_ = mask(); dk = tuple(int(v * 0.7) for v in hc)\n        if side:\n            x_ = cx - d * 5.0 + d * P["lean"]; poly(m_, [(x_ - 6, sy - 6), (x_ + 6, sy - 6), (x_ + 7.5, sy + 8), (x_ + 6, sy + 22), (x_ - 6, sy + 22), (x_ - 7.5, sy + 8)]); put(im, m_, hc, 0.9)\n        elif view == "up":\n            poly(m_, [(cx - 12, sy - 6), (cx + 12, sy - 6), (cx + 14.5, sy + 8), (cx + 12.5, sy + 24), (cx - 12.5, sy + 24), (cx - 14.5, sy + 8)]); put(im, m_, hc, 0.9)\n            detail(im, m_, [(cx - 5, sy + 8), (cx - 6, sy + 22)], dk, 1.0); detail(im, m_, [(cx + 5, sy + 8), (cx + 6, sy + 22)], dk, 1.0)\n        else:\n            for sg in (-1, 1):\n                m_ = mask(); poly(m_, [(cx + sg * 7.0, sy - 2), (cx + sg * 11.0, sy - 2), (cx + sg * 12.0, sy + 8), (cx + sg * 10.5, sy + 15), (cx + sg * 7.5, sy + 14)]); put(im, m_, hc, 0.9)\n    if side: hairmass()\n    m = mask(); ell(m, (cx + (d * 1.0 if side else 0), sy + 1), 3.8, 5.0); put(im, m, SKIN, 0.92)\n    t = mask()')
+patch('    head_on(im, view, cx + (d * P["lean"] if side else 0), sy)\n    return im.resize',
+      '    if not side: hairmass()\n    head_on(im, view, cx + (d * P["lean"] if side else 0), sy)\n    return im.resize')
+patch('tube(m, (ha[0] - ux * 2.5, ha[1] - uy * 2.5), (ha[0] + ux * 2.6, ha[1] + uy * 2.6), 7.2, 8.0); put(im, m, GLOVE, f)\n',
+      'tube(m, (ha[0] - ux * 2.5, ha[1] - uy * 2.5), (ha[0] + ux * 2.6, ha[1] + uy * 2.6), 7.2, 8.0); put(im, m, GLOVE, f)\n        if DARK: cp = (ha[0] - ux * 2.2, ha[1] - uy * 2.2); detail(im, m, [(cp[0] - uy * 4.2, cp[1] + ux * 4.2), (cp[0] + uy * 4.2, cp[1] - ux * 4.2)], (214, 166, 120), 1.2)\n')
+patch('    if SHOE == 2 and ang == 0:',
+      '    if DARK: detail(im, m, [(x - 8, y - 6.2), (x + 8, y - 6.2)], (214, 166, 120), 1.3)\n    if SHOE == 2 and ang == 0:')
 # cut the sheet building off: the driver does it per appearance
 cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
 g = {"__file__": HERE + "/redraw_base/redraw_a57158e.py", "__name__": "rd", "__builtins__": __builtins__}
@@ -143,7 +159,7 @@ BOTS = {1: {"m": (158, 124, 84), "f": (158, 124, 84)}, 2: {"m": (62, 70, 96), "f
 SHOES = {1: (96, 57, 41), 2: (52, 58, 74)}
 def set_app(app):
     gd = app.get("gender", "m"); sk = SKINS[app.get("skin", "s3")]
-    g.update(GENDER=gd, TOP=app.get("top", 1), BOT=app.get("bottom", 1), SHOE=app.get("shoes", 1), SKIN=sk, FX=(1.0 if gd == "m" else 0.86))
+    g.update(DARK=(sum(SKINS[app.get("skin", "s3")]) < 400), WA=(1.0 if gd == "m" else 0.80), HAIRC=HAIRS[app["hair"]] if "hair" in app else (84, 52, 36), GENDER=gd, TOP=app.get("top", 1), BOT=app.get("bottom", 1), SHOE=app.get("shoes", 1), SKIN=sk, FX=(1.0 if gd == "m" else 0.86))
     tc = TOPS[g["TOP"]][gd]; g["TOPC"] = tc; g["TROUS"] = BOTS[g["BOT"]][gd]; g["SKIRT"] = BOTS[g["BOT"]][gd]; g["SHORT"] = BOTS[1][gd] if g["BOT"] == 1 else (158, 124, 84); g["SHOEC"] = SHOES[g["SHOE"]]
     if g["TOP"] == 1: g["TOPC"] = (41, 98, 112)
     d = dict(app)

@@ -1,34 +1,8 @@
 {
- "m_default": {},
- "m_a": {
-  "skin": "s2",
-  "hair": "black",
-  "eye": "blue",
-  "top": 2,
-  "bottom": 1,
-  "shoes": 1
- },
- "m_b": {
-  "skin": "s5",
-  "hair": "auburn",
-  "eye": "green",
-  "top": 1,
-  "bottom": 2,
-  "shoes": 2
- },
- "m_c": {
-  "skin": "s4",
-  "hair": "blond",
-  "eye": "violet",
-  "top": 2,
-  "bottom": 2,
-  "shoes": 2
- },
  "f_a": {
   "gender": "f",
   "skin": "s1",
   "hair": "brown",
-  "hair_style": 2,
   "top": 1,
   "bottom": 1,
   "shoes": 1
@@ -37,7 +11,6 @@
   "gender": "f",
   "skin": "s3",
   "hair": "black",
-  "hair_style": 2,
   "top": 2,
   "bottom": 2,
   "shoes": 2
@@ -55,7 +28,6 @@
   "gender": "f",
   "skin": "s2",
   "hair": "blond",
-  "hair_style": 2,
   "eye": "blue",
   "top": 2,
   "bottom": 1,

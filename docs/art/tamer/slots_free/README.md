@@ -14,7 +14,14 @@ Run: `python3 tools/art/tamer_slots_v1.py <W> <OUT>` (W = checkout holding the w
 4. **Skin match:** the painted head is tinted by target / default skin colour, so the head-to-limb relation of the approved look is preserved.
 Files: `compare.png` (8 looks x front/back/side idle + walk frame), `slots_walk.gif` (4 looks, 4 views), `sheets/*.png` (16 x 4 grid, same layout as the live sheet), `apps.json`.
 
+## Rev 2 (QA review of 32d7489): fixes, free
+1. Side-view shoulder cap now takes the top's colour (was teal on red and pink tops).
+2. Female by script: long hair mass visible in all 4 views (side locks front, full panel back, panel behind the neck in side), waist taper on the tunic (waist x0.80), skirt flared to a visible A-line (front 18.5 px half-width at the hem), hem 15 px below the hip. Female no longer uses the ponytail stand-in.
+3. Dark skin (luminance sum < 400): light cuff line on gloves and boots.
+Default male re-checked: byte-identical to the approved sheet; all 8 sheets same top/sole rows.
+
 ## What looks weak (honest)
+- Rev 2: the female hair is a flat panel drawn over the body (reads as long hair, not styled); the waist taper is subtle under the belt; the front side locks are stiff; the cuff lines on dark skin are thin at game size.
 - **Female is barely different**: same head, same torso, shoulders only slightly narrower; the skirt is a thin band. Reads as "boy with a skirt" until a painted female head exists.
 - **Ponytail stand-in is crude**: the front-view locks look like small pigtails, the back tail is a blob with a red dot, the side tail is small. It proves the layering, not a hair style.
 - **Eye shape stand-in was tried and removed**: eye positions cannot be found reliably on the baked head, so style 2 produced smudges. Eye SHAPE stays a painted slot. Eye COLOUR works (blue, green, violet look fine at game size).
