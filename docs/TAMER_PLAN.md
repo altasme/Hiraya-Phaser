@@ -72,3 +72,6 @@ Engineering work in step 2: new appearance fields on the server (`eye_style, eye
 Step 1 is DONE: the Director approved concept B ("Approve concept B", 2026-12-26): `docs/art/tamer/concept_turnaround_b/` on branch `art/tamer-concept-prompts` @920eb1e. About 3 heads tall (supersedes the 3.5-4 target).
 
 Hair and clothes are separate per gender, as counted in section 3, unless the Director says otherwise.
+
+## Tamer base approved on the test link (2026-12-26)
+Director, after trying it on `?tamer=test`: "Tested it. I like it". Base = script-drawn body + painted head, new walk (`docs/art/tamer/redraw_test_qa/frontback_proposal/`). Supersedes the cut-piece skin and the "walk gate" sheet above. No credit spend approved; the 30-credit quote needs redoing.
