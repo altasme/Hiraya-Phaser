@@ -150,16 +150,17 @@
  },
  "composite": "out.rgb = clamp(rest.rgb + sum over layers of (layer.grey/255 * gain * tint.rgb)); out.a = rest.a; tint = chosen palette hex (or default_tint). Layers are ADDITIVE and order-independent: combine once per appearance (canvas ImageData or a shader), not by normal alpha-over stacking.",
  "clothes": "top, pants and shoes are TINTED (3 colours each); gloves, belt, strap, collar are fixed (in rest).",
+ "bottom": "skirt",
  "default_check": {
   "max_abs_diff_alpha_ge_128": 26.0,
-  "mean_abs_diff_alpha_ge_128": 0.3643466830253601,
-  "pixels_diff_gt4_alpha_ge_128": 56531,
+  "mean_abs_diff_alpha_ge_128": 0.36786583065986633,
+  "pixels_diff_gt4_alpha_ge_128": 56761,
   "clipped_share": {
    "skin": 0.0,
    "top": 0.0,
    "pants": 0.0,
    "shoes": 0.0,
-   "hair": 0.000385145544474175,
+   "hair": 0.0003851650635015559,
    "eyes": 0.0012787723785166241
   }
  }

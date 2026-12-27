@@ -26,9 +26,18 @@ if FEM:
           'poly(t, [(cx - 8, sy + 0.5), (cx + 8, sy + 0.5), (cx + 14.2 * FX, sy + 4.5), (cx + 12.2 * FX, sy + 12), (cx + 11.4 * FX * WA, sy + 22), (cx + 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("near", (0, 0))[0]), (cx - 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("far", (0, 0))[0]), (cx - 11.4 * FX * WA, sy + 22), (cx - 12.2 * FX, sy + 12), (cx - 14.2 * FX, sy + 4.5)])')
     patch('sh = (cx + s * 10.0, sy + 7.5); el = (cx + s * 16.0, sy + 17.5 + dy * 0.45); ha = (cx + s * 16.6 + dx, sy + 29.0 + dy); return sh, el, ha',
           'sh = (cx + s * 10.0 * FX, sy + 7.5); el = (cx + s * 16.0 * FX, sy + 17.5 + dy * 0.45); ha = (cx + s * 16.6 * FX + dx, sy + 29.0 + dy); return sh, el, ha')
-    # skirt: seat plus a flared A-line to mid thigh (pants slot colour)
-    patch('    put(im, m, SHORT)\n    if not side: detail(im, m, [(cx, hy + 3), (cx, hy + 14)], (104, 78, 52), 1.0)',
-          '    fl = 11.5 if side else 18.5; poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + fl, hy + 15), (cx - fl, hy + 15)])\n    put(im, m, SHORT)')
+    FB = os.environ.get("FEM_BOTTOM", "skirt")     # skirt: one clean A-line garment, bare legs below | shorts: plain fitted shorts
+    if FB == "skirt":
+        patch('    put(im, m, SHORT)\n    if not side: detail(im, m, [(cx, hy + 3), (cx, hy + 14)], (104, 78, 52), 1.0)',
+              """    m = mask(); fl = 10.4 if side else 18.4; hm = hy + 19
+    poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + fl, hm - 3), (cx + fl * 0.55, hm - 0.6), (cx, hm + 0.4), (cx - fl * 0.55, hm - 0.6), (cx - fl, hm - 3)])
+    put(im, m, SHORT)
+    if not side:
+        dkc = tuple(int(v * 0.8) for v in SHORT); detail(im, m, [(cx - 5.0, hy + 2), (cx - 7.5, hm - 1)], dkc, 0.9); detail(im, m, [(cx + 5.0, hy + 2), (cx + 7.5, hm - 1)], dkc, 0.9)""")
+        patch('        if side and n == "far": m = mask(); thigh(m); put(im, m, SHORT, f)', '        pass')
+    else:
+        assert src.count("13.0, 12.2)") == 2; src = src.replace("13.0, 12.2)", "11.6, 10.8)"); cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
+    patch('        detail(im, t, [(cx - 8, sy + 1.6), (cx, sy + 3.2), (cx + 8, sy + 1.6)], CREAM, 2.6)', '        pass')    # back view: no collar line peeking out under the ponytail head
 
 SCALE = int(os.environ.get("SCALE", "1"))      # 2 = 192x288 frames for the creation screen (same render, downsampled by 2 instead of 4)
 if SCALE != 1: patch("    return im.resize((FW, FH), Image.LANCZOS)", "    return im.resize((FW * %d, FH * %d), Image.LANCZOS)" % (SCALE, SCALE))
@@ -51,7 +60,7 @@ if FEM:
     al = np.clip(1.0 - (mg - 40) / 180.0, 0, 1); rgb = K_[..., :3].copy(); sp = np.clip(mg, 0, 255)
     for c_ in (0, 2): rgb[..., c_] = np.where(sp > 0, np.minimum(rgb[..., c_], np.maximum(g_, rgb[..., c_] - sp * 0.9)), rgb[..., c_])
     keyed = np.dstack([np.clip(rgb, 0, 255), al * 255]).astype(np.uint8)
-    cream = (keyed[..., 1] > 190) & (keyed[..., 2] > 150) & (np.arange(keyed.shape[0])[:, None] > 425)   # collar bits under the chin
+    cream = (keyed[..., 1] > 175) & (keyed[..., 0].astype(int) - keyed[..., 2].astype(int) < 85) & (np.arange(keyed.shape[0])[:, None] > 395)   # collar bits under the chin / neck
     keyed[..., 3] = np.where(cream, 0, keyed[..., 3]); KI = Image.fromarray(keyed, "RGBA")
     def crop_head(box, q, pad_bottom):
         im = KI.crop(box); im = im.resize((round(im.width * q), round(im.height * q)), Image.LANCZOS)
@@ -178,5 +187,5 @@ man = {"gender": GENDER, "frame": [PX_, PY_], "sheet": [PX_ * NC, PY_ * 4], "col
        "layers": layers, "palettes": PALS,
        "composite": "out.rgb = clamp(rest.rgb + sum over layers of (layer.grey/255 * gain * tint.rgb)); out.a = rest.a; tint = chosen palette hex (or default_tint). Layers are ADDITIVE and order-independent: combine once per appearance (canvas ImageData or a shader), not by normal alpha-over stacking.",
        "clothes": "top, pants and shoes are TINTED (3 colours each); gloves, belt, strap, collar are fixed (in rest).",
-       "default_check": {"max_abs_diff_alpha_ge_128": float(e2[cov].max()), "mean_abs_diff_alpha_ge_128": float(e2[cov].mean()), "pixels_diff_gt4_alpha_ge_128": int((e2.max(-1)[cov] > 4).sum()), "clipped_share": clipped}}
+       "bottom": (os.environ.get("FEM_BOTTOM", "skirt") if FEM else "shorts"), "default_check": {"max_abs_diff_alpha_ge_128": float(e2[cov].max()), "mean_abs_diff_alpha_ge_128": float(e2[cov].mean()), "pixels_diff_gt4_alpha_ge_128": int((e2.max(-1)[cov] > 4).sum()), "clipped_share": clipped}}
 json.dump(man, open(f"{ENG}/{GENDER}_manifest{sfx}.json", "w"), indent=1)
