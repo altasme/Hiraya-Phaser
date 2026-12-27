@@ -3,6 +3,8 @@
 Director, in the Audio session: "Use all modern audios. If there are 2 audios for 1 instance where that music is played, play it random."
 
 ## Take these files
+**Updated 2026-12-27: the Director chose effects set C ("use C").** All `PH_sfx_*` and `PH_step_*` files are now set C; names and code are unchanged, so re-take the folder if you took 14cfdde.
+
 From `claude/admiring-ritchie-m5h5qi`: `public/assets/audio/` (47 .m4a and the licence notice) and `src/audio/audio.ts`.
 
     git checkout origin/claude/admiring-ritchie-m5h5qi -- public/assets/audio src/audio
@@ -27,5 +29,5 @@ From `claude/admiring-ritchie-m5h5qi`: `public/assets/audio/` (47 .m4a and the l
 `tsc --strict` on `audio.ts`; in Chromium, all 47 files decode, loop lengths fit, and 40 battle starts picked both themes (15 / 25). **Not tested:** inside the game, on iPhone or Android, or by ear for loop seams.
 
 ## Also needed
-- A `public/assets/_licenses.md` row (ART owns it): `audio/*.m4a`; made by Hiraya - Audio with `docs/audio/drafts/make_modern.py`; instruments FluidR3 GM soundfont, Frank Wen, MIT (licence text read 2026-12-27, copy in `audio/LICENSE-FluidR3.txt`); footsteps, ambience and whooshes synthesised.
+- A `public/assets/_licenses.md` row (ART owns it): `audio/*.m4a`; made by Hiraya - Audio with `docs/audio/drafts/make_modern.py`; instruments FluidR3 GM soundfont, Frank Wen, MIT (licence text read 2026-12-27, copy in `audio/LICENSE-FluidR3.txt`); ambience and all effects and footsteps (option C, `drafts/make_sfx_c.py`) are synthesised, no soundfont.
 - If a service worker precaches assets, check the size: 4.2 MB.

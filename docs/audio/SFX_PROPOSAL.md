@@ -2,6 +2,8 @@
 
 ## Option C: modern creature-battle style (Director, 2026-12-27: "Sfx must also be modern and pokemon-like")
 
+**Chosen by the Director on 2026-12-27 ("use C"); now in `public/assets/audio/`.** The "not in the Engineering package" and "nothing wired in" notes below are superseded for C.
+
 One cohesive set: bright digital tones, layered punchy hits, short sparkling jingles. Original designs, nothing taken from Pokemon. Files in `drafts/sfx_c/`, generator `drafts/make_sfx_c.py` (synthesis only for the sounds; FluidR3 is not used in them). Not listened to; not in the Engineering package. A and B below are kept for comparison.
 
 `PH_sfxC_1_menus.m4a`: 0:00.3 ui_click; 0:01.0 ui_confirm; 0:02.1 ui_cancel; 0:03.0 ui_open; 0:04.2 ui_close; 0:05.3 toast_ok; 0:06.8 toast_error
