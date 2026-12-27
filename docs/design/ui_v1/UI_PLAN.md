@@ -37,3 +37,5 @@ Direction A art-first approved. QA wrongly replaced the formation with a straigh
 - Positioning is the **wide V** in `src/art/battle_layout.ts` (frozen baseline, `docs/DES_PRESENTATION_RECOVERY_ACCEPTANCE.md`): front Beast is the apex near the centre; wings behind it, one higher and one lower; one shared scale, natural species sizes.
 - It must keep its depth on phones. Today's phone battle shows it almost flat because the card dock takes about 40% of the height; A's half-height cards give that height back.
 - Nothing overlaps a Beast or nameplate. Mockup positions come from the game's own layout (`vee_layout.mts`, `vee.json`).
+
+**Scale chosen by the Director (2026-12-27):** `a2_battle.png`, "This visualization is a better scale". At 844x390 the shared Beast scale is about 0.26 (stage 328 px), each art kept in its own proportions. The layout there is fed the bounds of the Beast actually in each row, not the team maximum the game uses today (which gives about 0.21). Engineering must keep replacements fitting while matching this scale.
