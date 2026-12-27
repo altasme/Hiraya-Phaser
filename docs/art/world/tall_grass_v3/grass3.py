@@ -47,13 +47,20 @@ def render(seed, layer, frame, mask):
         bl = []
         for j in range(n):
             fr = (j - (n - 1) / 2) / ((n - 1) / 2)
-            bl.append(dict(fr=fr, h=hh * (1 - 0.38 * abs(fr) ** 1.2) * rr.uniform(0.9, 1.08), tip=fr * t['spread'] * (hh / 90) + rr.uniform(-1.5, 1.5), bw=rr.uniform(6.5, 8.5)))
+            bl.append(dict(fr=fr, h=hh * (1 - 0.38 * abs(fr) ** 1.2) * rr.uniform(0.9, 1.08), tip=fr * t['spread'] * (hh / 90) + rr.uniform(-1.5, 1.5), dy=rr.uniform(-2.0, 4.0), bw=rr.uniform(6.5, 8.5)))
         for b in sorted(bl, key=lambda b: -abs(b['fr'])):
             s = 3.6 * math.sin(2 * math.pi * t['x'] / W + 0.7 * t['yo'] / 20 + 2 * math.pi * frame / 3) * (b['h'] / 100)
             for dx in (-W, 0, W):
                 if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
-                blade(d, t['x'] + dx + b['fr'] * 3.0, base_y, b['h'], b['tip'], b['bw'], s, t['hue'], t['shade'])
-    out = img.resize((W, H), Image.LANCZOS); a = np.asarray(out).astype(np.float32); al = a[..., 3] / 255.0
+                blade(d, t['x'] + dx + b['fr'] * 3.0, base_y + b['dy'], b['h'] - b['dy'] * 0.0, b['tip'], b['bw'], s, t['hue'], t['shade'])
+    out = img.resize((W, H), Image.LANCZOS); a = np.asarray(out).astype(np.float32)
+    if mask & 4:   # S side has no neighbour: irregular, tapered base that fades into the ground (periodic in x, so tiles stay seamless)
+        rr2 = random.Random(seed); ph = [rr2.uniform(0, 6.28) for _ in range(3)]; xs = np.arange(W)
+        cut0 = TOP + (44 if layer == 'front' else 28)
+        ycut = cut0 + 3.2 * np.sin(2 * np.pi * xs * 2 / W + ph[0]) + 2.4 * np.sin(2 * np.pi * xs * 5 / W + ph[1]) + 1.4 * np.sin(2 * np.pi * xs * 9 / W + ph[2])
+        yy = np.arange(H)[:, None]; fade_a = np.clip((ycut[None, :] - yy) / 16.0, 0, 1); fade_a = fade_a * fade_a * (3 - 2 * fade_a)
+        a[..., 3] *= fade_a
+    al = a[..., 3] / 255.0
     edge = (al > 0.55) & (ndi.minimum_filter(al, size=3) < 0.35); a[..., :3] = np.where(edge[..., None], a[..., :3] * 0.68, a[..., :3])
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
 if __name__ == '__main__':

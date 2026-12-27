@@ -24,3 +24,6 @@ Cells are now 64 x 204 px (tile top at y=140). FRONT tufts 82-106 px tall: the T
 
 ## Layer rule (Director): grass and reeds are ALWAYS under trees, bushes and props
 Mockups now draw ground -> grass back -> Tamer -> grass front -> trees/bushes/props, so a tree trunk or canopy is never covered by grass. Plain y-sort is not enough for this (grass tips reach up over a trunk base when the tree is behind the patch). PROPOSAL for ENG: draw the grass front layer with a tree-occlusion mask (render the tree/bush sprites to a mask and erase the grass where they are, or give the grass a fixed depth band below all tree sprites and let the Tamer be drawn above it), then test a Tamer standing next to a trunk.
+
+## Rev 3: tapered base
+Same bottom-edge fix as the reeds (irregular faded base where a side has no neighbour, tapered roots). Close crop: `close_bottom_grass.jpg`. Otherwise unchanged.
