@@ -386,6 +386,7 @@ export class WorldScene extends Phaser.Scene {
   private openEncounterSetup(v: import('../net/protocol').BattleView, src: string): void {
     if (v.phase === 'pending') { services.flow.open(); return; }          // the server shows the same encounter again whenever it is opened
     this.encNpc = v.setup?.npcId ?? ''; this.beastsBefore = {};
+    if (this.encNpc) try { sessionStorage.setItem('hiraya.npc.' + v.id, this.encNpc); } catch { /* private mode: the name falls back to the battle's own data */ }   // a reload mid-battle forgets who the opponent was; the active battle view has no npcId, so keep it here (QA bug 3)
     this.restNotice = '';
     void services.api.beasts().then(r => {
       const list = r.data?.beasts ?? []; for (const b of list) this.beastsBefore[b.id] = b.level;
@@ -411,6 +412,7 @@ export class WorldScene extends Phaser.Scene {
   private encNpc = ''; private beastsBefore: Record<string, number> = {};
   private startBattle(v: import('../net/protocol').BattleView): void {
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
+    if (!this.encNpc) { try { this.encNpc = v.setup?.npcId ?? sessionStorage.getItem('hiraya.npc.' + v.id) ?? ''; } catch { this.encNpc = v.setup?.npcId ?? ''; } }   // resumed after a reload: restore the opponent
     const runBattle = (): void => {
       battleMusic();   // ?audio=test only
       this.scene.sleep();
