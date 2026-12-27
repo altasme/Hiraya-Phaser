@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
 import type { ArtLayer, TownOverrides, PropFrame } from './types';
 import { TamerAnim, FRAME, type Dir } from './tamer';
 
@@ -187,7 +188,7 @@ export class WorldArt {
     for (const o of [...npcs, ...pois]) {
       live.add(o.id);
       let m = this.markers.get(o.id);
-      if (!m) { m = this.sc.add.text(0, 0, '!', { fontFamily: 'Georgia, serif', fontSize: '30px', color: '#ffe27a', fontStyle: 'bold', stroke: '#2a1a06', strokeThickness: 5 }).setOrigin(0.5, 1); this.markers.set(o.id, m); this.sc.tweens.add({ targets: m, y: '-=6', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.easeInOut' }); }
+      if (!m) { m = this.sc.add.text(0, 0, '!', { fontFamily: FONTS.display, fontSize: '30px', color: '#ffe27a', fontStyle: 'bold', stroke: '#2a1a06', strokeThickness: 5 }).setOrigin(0.5, 1); this.markers.set(o.id, m); this.sc.tweens.add({ targets: m, y: '-=6', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.easeInOut' }); }
       m.setPosition((o.x + 0.5) * T, isNpc.has(o.id) ? (o.y + 0.5) * T - 134 : (o.y + 0.2) * T).setDepth(99998).setVisible(o.available);
     }
     for (const [id, m] of this.markers) if (!live.has(id)) { m.destroy(); this.markers.delete(id); }

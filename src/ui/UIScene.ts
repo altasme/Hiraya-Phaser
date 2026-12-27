@@ -3,9 +3,13 @@ import { hasArt, portraitUrl } from '../art/beasts';
 import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
-import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
+import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
+import { UI_TEST } from './flag';
+import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
+import { CREATOR_TEST, preloadLayers } from '../world/looktex';
+import { buildCreator } from './creator';
 import { nameOf, prettyId } from '../data/names';
 import { str } from '../data/gamedata';
 import { errorText } from '../world/reasons';
@@ -75,7 +79,7 @@ export class UIScene extends Phaser.Scene {
   create(): void {
     this.makePlaceholderPortraits();
     this.scale.on('resize', () => this.build(), this);
-    this.events.once('shutdown', () => { this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
+    this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
     (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
     void this.show(this.screenName);
@@ -85,13 +89,14 @@ export class UIScene extends Phaser.Scene {
   texts(): string[] { const out: string[] = []; const walk = (c: Phaser.GameObjects.GameObject): void => { if (c instanceof Phaser.GameObjects.Text) out.push(c.text); else if (c instanceof Phaser.GameObjects.Container) c.list.forEach(walk); }; if (this.root) walk(this.root); return out; }
 
   close(): void {
-    this.timers.forEach(t => t.remove()); this.timers = [];
+    this.timers.forEach(t => t.remove()); this.timers = []; clearFields(this);
     if (this.overlay) { this.game.events.emit('ui-closed'); this.scene.stop(); } else this.game.events.emit('ui-done', this.screenName);
   }
   private say(msg: string, kind: 'info' | 'ok' | 'error' = 'info'): void { this.statusMsg = msg; this.statusObj?.setText(msg).setColor(kind === 'error' ? COL.danger : kind === 'ok' ? COL.ok : COL.dim); }
 
   /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
   async show(s: ScreenName): Promise<void> {
+    if (s === 'login' || s === 'register' || s === 'creation' || s === 'starter') menuMusic();   // ?audio=test only
     const ticket = ++this.building; this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
     const api = services.api;
     try {
@@ -105,6 +110,7 @@ export class UIScene extends Phaser.Scene {
         if (su && this.fm) { this.fm = FormationModel.create([...this.fm.beasts.values()], su.formation.positions, su.formation.reserve, this.fm.version); this.fcorr = su.corrections.length > 0; for (const c of su.corrections) this.fm.highlighted[c.position] = true; }
         this.fm0 = this.fm?.clone(); this.selected = '';
       }
+      if (s === 'creation' && CREATOR_TEST) { await preloadLayers('male', 2); void preloadLayers('female', 2).catch(() => undefined); }   // ART's layer files, only on ?creator=test
       if (s === 'tamercenter') { const r = await api.recoveryCenter(); this.center = r.ok ? r.data!.center : undefined; }
       if (s === 'wallet') { const r = await api.wallet(); this.wallet = r.ok ? r.data!.wallet : undefined; }
       if (s === 'starter') { const r = await api.starters(); this.starters = r.ok ? r.data!.starters.filter(x => services.data.species[x.speciesId]?.starter) : []; if (!this.selected || !this.starters.some(x => x.speciesId === this.selected)) this.selected = this.starters[0]?.speciesId ?? ''; }
@@ -117,13 +123,14 @@ export class UIScene extends Phaser.Scene {
   private async refreshCenter(): Promise<void> { const r = await services.api.recoveryCenter(); if (r.ok && this.screenName === 'tamercenter') { this.center = r.data!.center; this.build(); } }
 
   private build(): void {
-    this.root?.destroy(true); this.children.list.filter(c => c instanceof Phaser.GameObjects.DOMElement).forEach(c => c.destroy());
+    this.root?.destroy(true); beginFields(this, this.screenName);   // text inputs are kept across a rebuild (a keyboard opening resizes the window): see kit.ts field()
     const { width: W, height: H } = this.scale, k = u(this);
     this.root = this.add.container(0, 0);
     if (this.overlay) this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.72).setInteractive());      // swallows clicks: nothing behind the screen can be pressed
     else { const bg = this.add.image(W / 2, H / 2, 'bg_forest'); bg.setScale(Math.max(W / bg.width, H / bg.height)); this.root.add([bg, this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.55)]); }
     this.statusObj = undefined;
     (this as unknown as Record<string, (W: number, H: number, k: number) => void>)['s_' + this.screenName](W, H, k);
+    endFields(this);
     if (this.statusMsg) (this.statusObj as Phaser.GameObjects.Text | undefined)?.setText(this.statusMsg);
   }
 
@@ -204,6 +211,14 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, 0, y + 2 * k, reg ? 'I already have an account' : 'New here? Create an account', fw, 40 * k, () => void this.show(reg ? 'login' : 'register'), 'ghost'));
   }
   s_creation(W: number, H: number, k: number): void {
+    if (CREATOR_TEST) {   // ?creator=test only: the new creation screen (look editor); the default screen below is unchanged
+      buildCreator(this, this.root, {
+        say: (m, kind) => this.say(m, kind), nameAvailable: async (n) => { const a = await services.api.nameAvailable(n); return !(a.ok && !a.data!.available); },
+        create: async (n, ap) => { const r = await services.api.createTamer(n, { ...ap }); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); return true; } this.say(r.message || fail(r), 'error'); return false; },
+        signOut: () => { void services.api.logout().then(() => this.game.events.emit('ui-done', 'logout')); },
+      });
+      return;
+    }
     const w = Math.min(W * 0.95, 640 * k), h = Math.min(H * 0.8, 380 * k), p = this.card(w, h, 'Create your Tamer', k);
     const name = this.fieldRow(-30 * k, w * 0.6, k, 'Tamer name');
     p.add(text(this, 0, 20 * k, 'Pick a name other Tamers will see.', 15 * k, COL.dim).setOrigin(0.5));
@@ -409,6 +424,7 @@ export class UIScene extends Phaser.Scene {
   // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
   private async prepareResult(): Promise<void> {
     const rd = this.init0.result; if (!rd) return; const v = rd.view, r = v.result as BattleResult; const lines: string[] = [];
+    battleResult(r.outcome);   // ?audio=test only: victory / defeat sting
     const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => recipientBeast(beasts, v.state.units, uid);
     const npcName = rd.npcName ?? '';
     switch (r.outcome) {
@@ -419,7 +435,7 @@ export class UIScene extends Phaser.Scene {
       case 'draw': this.resultTitle = 'Stalemate.'; lines.push('The fight was a stalemate. No EXP earned.'); break;
     }
     if (r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) lines.push(`${nameOf(b.speciesId)} gained ${r.rewards.expEach} EXP.`); }
-    for (const b of beasts) { const was = rd.beastsBefore[b.id]; if (was !== undefined && b.level > was) lines.push(`${nameOf(b.speciesId)} reached Level ${b.level}.`); }
+    for (const b of beasts) { const was = rd.beastsBefore[b.id]; if (was !== undefined && b.level > was) lines.push(`${nameOf(b.speciesId)} reached Level ${b.level}.`); sfx('levelup'); }
     if (r.outcome === 'captured' && r.captured) lines.push(`Captured ${nameOf(r.captured.speciesId)}! It must be tamed before it can join a battle.`);
     if (r.outcome === 'victory' && v.state.kind === 'npc' && this.init0.npcId === 'npc_ph_04') lines.push(str(d, 'ui.result.gate_opened', true) || 'The Cave Gate is open.');
     this.resultLines = lines.filter(Boolean);
@@ -454,7 +470,24 @@ export class UIScene extends Phaser.Scene {
     p.add(text(this, 0, 90 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
     if (services.allowProposed) p.add(text(this, 0, 140 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 15 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
   }
+  /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
+  private s_hubRail(W: number, H: number, k: number): void {
+    const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
+    const sound = AUDIO_TEST && audioOn(), rows = items.length + 1 + (sound ? 1 : 0), pitch = Math.min(60 * k + 4, (H - 28) / rows), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // top 14 px stay clear for the test-build tag
+    const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
+    items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
+    this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));
+    if (sound) {
+      const v = volumes()!, by = y0 + (items.length + 1) * pitch, sw = 104, sq = Math.max(44, bh), pct = Math.round(v.music * 100), redraw = (): void => { void this.show('hub'); };
+      const x0 = W - railW + 16;
+      this.root.add(button(this, x0 + sw / 2, by, v.muted ? 'Sound: Off' : 'Sound: On', sw, bh, () => { setVolumes({ muted: !v.muted }); redraw(); }, v.muted ? 'ghost' : 'secondary').setName('hub-sound'));
+      this.root.add(button(this, x0 + sw + 8 + sq / 2, by, '-', sq, bh, () => { setVolumes({ music: Math.max(0, Math.round((v.music - 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-down'));
+      this.root.add(text(this, x0 + sw + 8 + sq + 6 + 24, by, `${pct}%`, 16, COL.cream).setOrigin(0.5));
+      this.root.add(button(this, x0 + sw + 8 + sq + 6 + 48 + sq / 2, by, '+', sq, bh, () => { setVolumes({ music: Math.min(1, Math.round((v.music + 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-up'));
+    }
+  }
   s_hub(W: number, H: number, k: number): void {
+    if (UI_TEST) { this.s_hubRail(W, H, k); return; }
     const logo = this.add.image(W / 2, H * 0.2, 'logo'); logo.setScale(Math.min((H * 0.26) / logo.height, (W * 0.6) / logo.width)); this.root.add(logo);
     const labels: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
     labels.forEach(([l, s], i) => { const b = button(this, W / 2, H * 0.42 + i * 58 * k, l, 320 * k, 46 * k, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
@@ -462,5 +495,13 @@ export class UIScene extends Phaser.Scene {
     const tip = this.add.rectangle(W / 2 + 190 * k, H * 0.42 + 2 * 58 * k, 30 * k, 30 * k, 0, 0).setInteractive();
     tip.on('pointerover', () => { const t = tooltip(this, W / 2 + 200 * k, H * 0.42 + 2 * 58 * k, 'Recovery', 'Fainted Beasts recover at the Tamer Center.'); tip.once('pointerout', () => t.destroy()); });
     this.root.add(tip);
+    if (AUDIO_TEST && audioOn()) {   // ?audio=test only: mute and music volume, saved on this device (key M also mutes)
+      const v = volumes()!, by = H * 0.42 + labels.length * 58 * k + 10 * k + 62 * k, bh = Math.max(48, 44 * k), bw = Math.max(48, 56 * k), pct = Math.round(v.music * 100);
+      const redraw = (): void => { void this.show('hub'); };
+      this.root.add(button(this, W / 2 - 150 * k, by, v.muted ? 'Sound: Off' : 'Sound: On', 150 * k, bh, () => { setVolumes({ muted: !v.muted }); redraw(); }, v.muted ? 'ghost' : 'secondary').setName('hub-sound'));
+      this.root.add(button(this, W / 2 + 10 * k, by, '-', bw, bh, () => { setVolumes({ music: Math.max(0, Math.round((v.music - 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-down'));
+      this.root.add(text(this, W / 2 + 10 * k + bw / 2 + 36 * k, by, `${pct}%`, 18 * k, COL.cream).setOrigin(0.5));
+      this.root.add(button(this, W / 2 + 10 * k + bw + 72 * k, by, '+', bw, bh, () => { setVolumes({ music: Math.min(1, Math.round((v.music + 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-up'));
+    }
   }
 }

@@ -1,3 +1,8 @@
+import { loadUiFonts } from '../ui/fonts';
+import { FONTS } from '../ui/tokens';
+import { initAudio } from '../audio/hooks';
+import { CREATOR_TEST, preloadLayers } from '../world/looktex';
+import { fromServer, type ServerAppearance } from '../world/appearance';
 import Phaser from 'phaser';
 import { TEST_TOOLS } from '../test_tools';
 import { DEMO_EVENTS, DEMO_VIEW } from '../battle/demo';
@@ -5,6 +10,7 @@ import { services } from '../services';
 import { toast } from '../ui/kit';
 import { nameOf } from '../data/names';
 import { SKIP_SIGN_IN } from '../test_tools';
+import { TAMER_SHEET } from '../world/tamer';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
@@ -19,9 +25,9 @@ export class BootScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2, cy = height / 2;
     this.add.rectangle(cx, cy, width * 2, height * 2, 0x0b1410);
-    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: 'Georgia, serif', fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
+    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: FONTS.display, fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
     title.setShadow(0, 3, '#000', 8, true, true);
-    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: 'Georgia, serif', fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
+    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: FONTS.display, fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
     const bar = this.add.graphics();
     const frame = this.add.graphics();
     const w = Math.min(420, width * 0.7), x0 = cx - w / 2, y0 = cy + 20;
@@ -44,7 +50,7 @@ export class BootScene extends Phaser.Scene {
     for (const n of [1, 2]) L.image('terrain_' + n, A + `world/placeholder/world_ph__terrain_atlas_${n}.png`);
     L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
     L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
-    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v4.png', { frameWidth: 96, frameHeight: 144 });
+    L.spritesheet('tamer', A + TAMER_SHEET, { frameWidth: 96, frameHeight: 144 });   // redrawn Tamer for everyone; ?tamer=v4 loads the old sheet
     for (const n of NPC) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
     for (const k of ['cave_gate_closed', 'cave_gate_open', 'footbridge', 'eel_pool', 'glimmer_hollow']) L.image('lm_' + k, A + `world/placeholder/world_ph__${k}.png`);
     L.image('town_ground', A + 'world/town/baked/town_ground_region.webp');
@@ -61,20 +67,34 @@ export class BootScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    await loadUiFonts();   // ?ui=test only
+    initAudio();   // ?audio=test only: music player (starts on the first tap)
     const q = new URLSearchParams(location.search);
     if (TEST_TOOLS && q.get('scene') === 'battle') {      // sample data: test tools only (dev server / e2e build), never reachable in production
       // Presentation demo route (SAMPLE data, no server): ?scene=battle&demo=1 plays the sample event script. Used for ART captures only.
       this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;
     }
-    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
+    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: FONTS.display, fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
     try { await services.init(); } catch { note.setText("Can't load the game data. Reload to try again."); return; }
+    // Test build with sign-in skipped: if the game server is restarting, wait and retry instead of falling back to the sign-in form (which would look like sign-in was turned back on).
+    if (SKIP_SIGN_IN && q.get('guest') !== '0') {
+      for (let shown = false; ;) {
+        const up = await fetch(`${location.origin}/api/auth/config`, { cache: 'no-store' }).then((r) => r.ok, () => false);
+        if (up) break;
+        if (!shown) { note.setColor('#e8dcb0').setText('Server restarting, retrying...'); shown = true; }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      note.setText('');
+    }
     const ge = this.game.events;
     const step = async (): Promise<void> => {
       this.scene.stop('UI');
       const me = await services.api.me();
       if (!me.ok) { this.openUi('login'); return; }
       if (!me.data!.tamer) { this.openUi('creation'); return; }
+      services.myLook = CREATOR_TEST ? fromServer((me.data!.tamer as { appearance?: Partial<ServerAppearance> }).appearance) : undefined;
+      if (CREATOR_TEST && services.myLook) await preloadLayers(services.myLook.gender, 1).catch(() => undefined);   // a failed load draws the plain sheet
       const beasts = await services.api.beasts();
       if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }
       try { await services.connectRealtime(); } catch { note.setText("Can't reach the game server. Reload to try again."); return; }

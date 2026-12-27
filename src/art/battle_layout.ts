@@ -15,6 +15,10 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export interface Bounds { w: number; h: number }
 export interface Slot { side: SideName; row: RowName; scale: number; footX: number; footY: number; sprite: Rect; plate: Rect }
 export interface LayoutInput {
+  /** rows that really hold a Beast, per side. Empty rows do not need room (a 1v1 on a phone must not be laid out as 3v3). Omit = all three. */
+  occupied?: Record<'player' | 'enemy', readonly RowName[]>;
+  /** px kept free at the top of the stage for the round text and turn-order strip. */
+  topReserve?: number;
   /** Stage = the screen above the dock. */
   width: number; stageHeight: number;
   /** Per side and row: the largest visible bounds of any Beast that can occupy that row (so a replacement always fits). */
@@ -49,12 +53,25 @@ export function layoutBattle(inp: LayoutInput): LayoutResult {
   // Very small screens: if the preferred nameplate size cannot fit, retry with smaller plates (never smaller than a legible 0.45).
   const base = inp.plate?.scale ?? Math.max(0.6, Math.min(1.1, inp.stageHeight / 700));
   for (const f of [1, 0.85, 0.72, 0.62]) { const r = layoutOnce(inp, Math.max(0.45, base * f)); if (r.ok) return { ...r, plateScale: Math.max(0.45, base * f) }; }
-  return { slots: {}, scale: 0, ok: false, plateScale: 0.45 };
+  // The top space for the turn strip is a nicety: give it up before giving up the layout.
+  if (inp.topReserve) return layoutBattle({ ...inp, topReserve: 0 });
+  // Last resort: a plain grid. Beasts may crowd each other, but they are never left unplaced (invisible) on a small screen.
+  return fallback(inp);
+}
+function fallback(inp: LayoutInput): LayoutResult {
+  const W = inp.width, S = inp.stageHeight, ps = 0.45, PW = (inp.plate?.w ?? 190) * ps, PH = (inp.plate?.h ?? 62) * ps, slots: Record<string, Slot> = {};
+  let tallest = 1; for (const sd of ['player', 'enemy'] as const) for (const r of ['front', 'mid', 'back'] as const) tallest = Math.max(tallest, inp.bounds[sd][r].h);
+  const s = Math.min(1, (S * 0.36) / tallest), at: Record<RowName, [number, number]> = { front: [0.38, 0.8], mid: [0.2, 0.55], back: [0.11, 0.96] };
+  for (const side of ['player', 'enemy'] as const) for (const row of ['front', 'mid', 'back'] as const) {
+    const b = inp.bounds[side][row], w = b.w * s, h = b.h * s, fx = side === 'player' ? W * at[row][0] : W * (1 - at[row][0]), fy = S * at[row][1];
+    slots[slotKey(side, row)] = { side, row, scale: s, footX: fx, footY: fy, sprite: { x: fx - w / 2, y: fy - h, w, h }, plate: { x: fx - PW / 2, y: Math.max(4, fy - h - PH - 4), w: PW, h: PH } };
+  }
+  return { slots, scale: s, ok: false, plateScale: ps };
 }
 function layoutOnce(inp: LayoutInput, ps: number): LayoutResult {
   const W = inp.width, S = inp.stageHeight;
   const PW = (inp.plate?.w ?? 190) * ps, PH = (inp.plate?.h ?? 62) * ps;
-  const m = Math.max(6, Math.round(W * 0.008)), top = Math.max(6, Math.round(S * 0.012)), bottom = Math.max(10, Math.round(S * 0.02));
+  const m = Math.max(6, Math.round(W * 0.008)), top = Math.max(6, Math.round(S * 0.012), inp.topReserve ?? 0), bottom = Math.max(10, Math.round(S * 0.02));
   const gap = Math.max(4, Math.round(S * 0.008)), centreGap = Math.max(10, W * 0.02);
   let tallest = 1; for (const sd of ['player', 'enemy'] as const) for (const r of ['front', 'mid', 'back'] as const) tallest = Math.max(tallest, inp.bounds[sd][r].h);
   const sMax = Math.min(1.2, (S * 0.5) / tallest);
@@ -84,22 +101,24 @@ function layoutOnce(inp: LayoutInput, ps: number): LayoutResult {
           return { row, y, ww, xOuter: m + ww / 2 };
         });
         const slots: Slot[] = [apex];
+        const used = (q: Slot): boolean => !inp.occupied || inp.occupied[side].includes(q.row);
         for (const wg of wings) {
           let x = wg.xOuter; let slot = mk(wg.row, x, wg.y);
           const xInnerMax = apex.sprite.x - gap - wg.ww / 2;                 // not past the apex
-          const others = (): Rect[] => [...slots.flatMap((q) => [q.sprite, q.plate])];
-          const bad = (q: Slot): boolean => others().some((o) => inter(q.sprite, o, gap) || inter(q.plate, o, gap));
+          const others = (): Rect[] => [...slots.filter(used).flatMap((q) => [q.sprite, q.plate])];
+          const bad = (q: Slot): boolean => used(q) && others().some((o) => inter(q.sprite, o, gap) || inter(q.plate, o, gap));
           while (bad(slot) && x < xInnerMax) { x += 4; slot = mk(wg.row, x, wg.y); }
           slots.push(slot);
         }
-        for (const q of slots) { sideRects.push(q.sprite, q.plate); }
+        for (const q of slots.filter(used)) { sideRects.push(q.sprite, q.plate); }
         // ground contact: every foot point is on the ground plane, below the horizon, with a little room so the contact shadow is on grass too
-        if (inp.groundTop !== undefined) for (const q of slots) if (q.footY < inp.groundTop + Math.max(8, S * 0.04)) fail = true;
+        if (inp.groundTop !== undefined) for (const q of slots.filter(used)) if (q.footY < inp.groundTop + Math.max(8, S * 0.04)) fail = true;
         // clipping against the stage
-        for (const q of slots) if (q.sprite.x < m - 0.5 || q.sprite.x + q.sprite.w > W / 2 + 0.5 || q.sprite.y + q.sprite.h > S - bottom + 0.5 || q.plate.y < top - 0.5 || q.plate.x < m - 0.5 || q.plate.x + q.plate.w > W / 2 + 0.5) fail = true;
+        for (const q of slots.filter(used)) if (q.sprite.x < m - 0.5 || q.sprite.x + q.sprite.w > W / 2 + 0.5 || q.sprite.y + q.sprite.h > S - bottom + 0.5 || q.plate.y < top - 0.5 || q.plate.x < m - 0.5 || q.plate.x + q.plate.w > W / 2 + 0.5) fail = true;
         // internal overlaps (final check, includes plate vs sprite of every other Beast)
-        for (let i = 0; i < slots.length && !fail; i++) for (let j = 0; j < slots.length; j++) {
-          if (i === j) continue; const a = slots[i]!, b = slots[j]!;
+        const live = slots.filter(used);
+        for (let i = 0; i < live.length && !fail; i++) for (let j = 0; j < live.length; j++) {
+          if (i === j) continue; const a = live[i]!, b = live[j]!;
           if (inter(a.sprite, b.sprite, gap) || inter(a.plate, b.sprite, gap) || (j > i && inter(a.plate, b.plate, gap))) { fail = true; break; }
         }
         if (fail) break;

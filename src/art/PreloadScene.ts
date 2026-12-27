@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
 import { loadBeasts, readBeastBoxes } from './beasts';
 
 const A = 'assets/';
@@ -14,9 +15,9 @@ export class PreloadScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2, cy = height / 2;
     this.add.rectangle(cx, cy, width * 2, height * 2, 0x0b1410);
-    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: 'Georgia, serif', fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
+    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: FONTS.display, fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
     title.setShadow(0, 3, '#000', 8, true, true);
-    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: 'Georgia, serif', fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
+    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: FONTS.display, fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
     const bar = this.add.graphics();
     const frame = this.add.graphics();
     const w = Math.min(420, width * 0.7), x0 = cx - w / 2, y0 = cy + 20;
@@ -39,7 +40,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const n of [1, 2]) L.image('terrain_' + n, A + `world/placeholder/world_ph__terrain_atlas_${n}.png`);
     L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
     L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
-    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_v4.png', { frameWidth: 96, frameHeight: 144 });
+    L.spritesheet('tamer', A + 'world/placeholder/world_ph__tamer_sheet_redraw.png', { frameWidth: 96, frameHeight: 144 });
     for (const n of NPC) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
     for (const k of ['cave_gate_closed', 'cave_gate_open', 'footbridge', 'eel_pool', 'glimmer_hollow']) L.image('lm_' + k, A + `world/placeholder/world_ph__${k}.png`);
     L.image('town_ground', A + 'world/town/baked/town_ground_region.webp');

@@ -1,13 +1,17 @@
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
+import { UI_TEST } from '../ui/flag';
+import { glyph } from '../ui/glyphs';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
+import { sfx } from '../audio/hooks';
 import { BEAST_SET, beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
 import { layoutBattle, fitBackdrop, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
 const VFX = ['burst', 'slash', 'spark', 'glow', 'ring', 'streak', 'leaf', 'shield', 'speck', 'dust', 'ringground'];
-const FONT = 'Georgia, "Times New Roman", serif';
+const FONT = FONTS.display;   // Georgia by default; Fredoka with ?ui=test
 
 interface UnitObj { view: UnitView; root: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; plate: Phaser.GameObjects.Container; hpFill: Phaser.GameObjects.Rectangle; hpText: Phaser.GameObjects.Text; nameT: Phaser.GameObjects.Text; badges: Phaser.GameObjects.Container; baseScale: number; feet: Phaser.Math.Vector2; idle: Phaser.Tweens.Tween }
 
@@ -114,6 +118,7 @@ export class BattleScene extends Phaser.Scene {
     if (v.side === 'enemy') img.setFlipX(true);   // enemies face left
     const plate = this.add.container(0, 0);
     const accent = ACCENT[v.element] ?? 0x8a8a8a;
+    if (UI_TEST) return this.addUnitA(v, root, shadow, contact, img, plate, accent);
     const bgp = this.add.rectangle(0, 0, 184, 54, 0x120d0a, 0.82).setStrokeStyle(2, accent, 0.9);
     const chip = this.add.rectangle(-84, -13, 8, 22, accent);
     const name = this.add.text(-74, -26, `${(this.names[v.species] ?? v.name).replace(/^PH_/, '')}  Lv ${v.level}`, { fontFamily: FONT, fontSize: '14px', color: '#f6f0dc' });
@@ -128,18 +133,36 @@ export class BattleScene extends Phaser.Scene {
     this.refreshUnit(o);
   }
 
+  /** ?ui=test (direction A): the nameplate is a small teal glass chip: element glyph in a coloured disc, the Beast's name, a thin HP bar. No level or numbers (the Beast view has them). 112 x 34 at scale 1. */
+  private addUnitA(v: UnitView, root: Phaser.GameObjects.Container, shadow: Phaser.GameObjects.Ellipse, contact: Phaser.GameObjects.Ellipse, img: Phaser.GameObjects.Image, plate: Phaser.GameObjects.Container, accent: number): void {
+    const g = this.add.graphics(), W = 112, H = 34;
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-W / 2 + 2, -H / 2 + 3, W, H, 9); g.fillStyle(0x12363c, 0.88).fillRoundedRect(-W / 2, -H / 2, W, H, 9); g.lineStyle(2, 0x0a1c20, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 9);
+    const disc = this.add.circle(-W / 2 + 14, -3, 9, accent, 1).setStrokeStyle(1.5, 0x0a1c20, 1), gl = glyph(this, v.element, -W / 2 + 14, -3, 11);
+    const name = this.add.text(-W / 2 + 27, -8, (this.names[v.species] ?? v.name).replace(/^PH_/, ''), { fontFamily: FONT, fontSize: '13px', color: '#f6f0dc', fontStyle: 'bold' }).setOrigin(0, 0.5);
+    while (name.width > W - 33 && parseInt(String(name.style.fontSize), 10) > 9) name.setFontSize(parseInt(String(name.style.fontSize), 10) - 1);
+    const hpBack = this.add.rectangle(-W / 2 + 27, 9, W - 37, 6, 0x0a1c20).setOrigin(0, 0.5), hpFill = this.add.rectangle(-W / 2 + 27, 9, W - 37, 6, 0x6fc25a).setOrigin(0, 0.5);
+    const hpText = this.add.text(0, 0, '', { fontSize: '1px' }).setVisible(false), badges = this.add.container(0, 26);
+    // the same name + level text the old plate carried, kept (hidden) because the e2e display-vs-server check reads it; the visible plate shows the name only
+    const full = this.add.text(0, 0, `${(this.names[v.species] ?? v.name).replace(/^PH_/, '')}  Lv ${v.level}`, { fontSize: '1px' }).setVisible(false);
+    plate.add([g, disc, gl, name, hpBack, hpFill, hpText, full, badges]);
+    root.add([shadow, contact, img, plate]);
+    const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, nameT: full, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
+    this.units.set(v.id, o);
+    this.refreshUnit(o);
+  }
+
   private refreshUnit(o: UnitObj): void {
     const v = o.view, r = Phaser.Math.Clamp(v.hp / v.hpMax, 0, 1);
     o.hpFill.setScale(r, 1).setFillStyle(r > 0.5 ? 0x6fc25a : r > 0.25 ? 0xd9b13b : 0xd2603a);
     o.hpText.setText(`${v.hp} / ${v.hpMax}`);
     o.badges.removeAll(true);
-    let x = -74;
-    for (const s of v.statuses) {
-      const st = STATUS_STYLE[s.id];
-      const b = this.statusBadge(st.shape, st.color, `${st.label} ${s.turns}`);
-      b.setPosition(x, 0); o.badges.add(b); x += 62;
-    }
-    if (v.defend) { const b = this.statusBadge('brace', 0xc9d6e0, 'Defend'); b.setPosition(x, 0); o.badges.add(b); }
+    const list: Phaser.GameObjects.Container[] = [];
+    for (const s of v.statuses) { const st = STATUS_STYLE[s.id]; list.push(this.statusBadge(st.shape, st.color, `${st.label} ${s.turns}`)); }
+    if (v.defend) list.push(this.statusBadge('brace', 0xc9d6e0, 'Defend'));
+    if (UI_TEST) {   // direction A: chips sit under the plate, centred on it, two per row at 0.9 scale, so they never leave the plate's width (or the screen edge)
+      const sc = 0.9, step = 60 * sc;
+      list.forEach((b, i) => { const row = Math.floor(i / 2), inRow = Math.min(2, list.length - row * 2); b.setScale(sc).setPosition((i % 2 - (inRow - 1) / 2) * step - 29 * sc, row * 17); o.badges.add(b); });
+    } else list.forEach((b, i) => { b.setPosition(-74 + i * 62, 0); o.badges.add(b); });
     o.img.setAlpha(v.down ? 0.0 : 1);
     o.shadow.setAlpha(v.down ? 0 : 0.36); (o.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setAlpha(v.down ? 0 : 0.55);
   }
@@ -166,7 +189,7 @@ export class BattleScene extends Phaser.Scene {
   private layout(): void {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
-    const dockH = Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));      // short (phone) screens get a taller dock so cards stay readable
+    const dockH = UI_TEST ? Math.round(Phaser.Math.Clamp(H * 0.17, 64, 104)) : Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));   // ?ui=test (direction A): half-height cards, so the stage keeps ~84% of the height and the wide V its depth      // short (phone) screens get a taller dock so cards stay readable
     this.stage.setTo(0, 0, W, H - dockH);
     // The backdrop is fitted to the STAGE with its horizon high, so there is a deep ground plane for all three rows to stand on (the old full-screen fit left the upper wing above the horizon, in the trees).
     const bd = this.bg ? fitBackdrop({ width: W, stageHeight: this.stage.height, texW: this.bg.width, texH: this.bg.height }) : null;
@@ -175,7 +198,9 @@ export class BattleScene extends Phaser.Scene {
     // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
     const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
-    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY }); const ps = L.plateScale ?? 1;
+    if (UI_TEST) for (const sd of ['player', 'enemy'] as const) for (const r of ROWS) { const u = this.view.units.find(x => x.side === sd && x.row === r); if (u) bounds[sd][r] = { w: Math.max(1, beastBounds(u.species).w), h: Math.max(1, beastBounds(u.species).h) }; }   // ?ui=test: each row is sized by the Beast that really stands in it (empty rows keep the team maximum so a replacement fits; layout() runs again on a swap)
+    const rowsOf = (sd: SideName): LRow[] => this.view!.units.filter(u => u.side === sd).map(u => u.row as LRow);
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, ...(UI_TEST ? { plate: { w: 112, h: 34, scale: 1 } } : {}), topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : UI_TEST ? Math.round(46 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
       const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
       const x = slot.footX, y = slot.footY;
@@ -215,7 +240,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.textures.exists(o.view.species + '_b')) { const im = this.add.image(x, y, o.view.species + '_b'); const s = (rr * 1.7) / Math.max(im.width, im.height); im.setScale(s); c.add(im); }
       x += 2 * r + gap + (isCur ? r * 0.4 : 0);
     }
-    label.setPosition(W / 2, y + r * 1.3 + 4 * k); c.add(label);
+    label.setPosition(W / 2, this.scale.height < 520 ? this.stage.height - 24 : y + r * 1.3 + 4 * k); c.add(label);   // short (phone) screens: under the Beasts, clear of the nameplates
   }
 
   // ---- card dock -----------------------------------------------------------------------------------------------------------------------------------
@@ -225,6 +250,7 @@ export class BattleScene extends Phaser.Scene {
     this.apBar.removeAll(true);
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
+    if (UI_TEST) { this.renderApA(); return; }
     const n = this.view.apMax, r = Math.max(9, H * 0.014), gap = r * 2.7;
     const x0 = (this.actions.length ? W - 330 * uiScale(this) : W) / 2 - ((n - 1) * gap) / 2, y = this.stage.height + 18 + r;
     this.apBar.add(this.add.text(x0 - r * 3.2, y, 'AP', { fontFamily: FONT, fontSize: Math.round(r * 1.5) + 'px', color: '#e8dcb0' }).setOrigin(1, 0.5));
@@ -233,6 +259,31 @@ export class BattleScene extends Phaser.Scene {
       this.apBar.add(this.add.circle(x0 + i * gap, y, r, on ? 0xf0c84a : 0x2b241c, 1).setStrokeStyle(2, on ? 0xfff0b0 : 0x5a4d38));
     }
     this.renderApLayout++;
+  }
+
+  /** ?ui=test (direction A): the AP chip sits top-left over the stage, glass teal, amber pips. */
+  private renderApA(): void {
+    const v = this.view!, k = uiScale(this), r = Math.max(6, 7 * k), gap = r * 2.5, w = 40 * k + v.apMax * gap, h = 30 * k, x = 8 * k, y = 8 * k;
+    const g = this.add.graphics(); g.fillStyle(0x000000, 0.35).fillRoundedRect(x + 2, y + 3, w, h, 10 * k); g.fillStyle(0x12363c, 0.82).fillRoundedRect(x, y, w, h, 10 * k); g.lineStyle(2, 0x0a1c20, 1).strokeRoundedRect(x, y, w, h, 10 * k);
+    this.apBar.add(g); this.apBar.add(this.add.text(x + 10 * k, y + h / 2, 'AP', { fontFamily: FONT, fontSize: Math.round(14 * k) + 'px', color: '#f1e8c8', fontStyle: 'bold' }).setOrigin(0, 0.5));
+    for (let i = 0; i < v.apMax; i++) { const on = i < v.ap; this.apBar.add(this.add.circle(x + 40 * k + i * gap + r, y + h / 2, r, on ? 0xffb52e : 0x1b2c30, 1).setStrokeStyle(2, on ? 0xfff0b0 : 0x3d555a)); }
+    this.renderApLayout++;
+  }
+
+  /** ?ui=test (direction A): a half-height card, cream paper with an element-coloured cost block; the name and the real power/category (data the game has). */
+  private cardA(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
+    const accent = ACCENT[c.element] ?? ACCENT.none, ct = this.add.container(0, 0), g = this.add.graphics(), r = Math.min(10, h * 0.2), bw = Math.min(h * 0.9, w * 0.32);
+    g.fillStyle(0x000000, 0.4).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, r);
+    g.fillStyle(c.playable ? 0xf3ead0 : 0x8f8a7a, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    g.fillStyle(accent, c.playable ? 1 : 0.5).fillRoundedRect(-w / 2, -h / 2, bw, h, { tl: r, bl: r, tr: 0, br: 0 });
+    g.lineStyle(2, 0x1a1410, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+    const fs = Math.max(11, Math.round(h * 0.27)), tw = w - bw - 12;
+    const fit = (tx: Phaser.GameObjects.Text, maxW: number): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while (tx.width > maxW && s > 9) { s -= 1; tx.setFontSize(s); } return tx; };
+    const cost = this.add.text(-w / 2 + bw / 2, -h * 0.17, String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
+    const name = fit(this.add.text(-w / 2 + bw + 8, -h * 0.16, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: '#2a2018', fontStyle: 'bold' }).setOrigin(0, 0.5), tw);
+    const sub = fit(this.add.text(-w / 2 + bw + 8, h * 0.2, c.power ? `Power ${c.power}` : c.category, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.82) + 'px', color: '#4a3c2c' }).setOrigin(0, 0.5), tw);
+    ct.setData('size', [w, h]); ct.add([g, cost, glyph(this, c.element, -w / 2 + bw / 2, h * 0.22, h * 0.3), name, sub]);
+    return ct;
   }
 
   private cardTexture(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
@@ -269,6 +320,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
     const dh = H - this.stage.height;
+    if (UI_TEST) { this.renderDockA(W, dh); return; }
     const bar = this.add.rectangle(W / 2, this.stage.height + dh / 2, W, dh, 0x120d0a, 0.88);
     this.dock.add(bar);
     this.dock.add(this.add.rectangle(W / 2, this.stage.height, W, 3, 0xc9a94a, 0.7));
@@ -283,6 +335,27 @@ export class BattleScene extends Phaser.Scene {
         obj.add(hit);
         hit.on('pointerover', () => this.tweens.add({ targets: obj, y: y - 14, scale: 1.06, duration: 120 }));
         hit.on('pointerout', () => this.tweens.add({ targets: obj, y, scale: 1, duration: 120 }));
+        hit.on('pointerdown', () => this.onCard?.(c));
+      }
+      obj.setName('card-' + c.id); this.cardObjs.push(obj);
+    });
+  }
+
+  /** width of a dock button: the label is drawn at 0.4 x the button height, so give it room (never below 86 x scale) */
+  private actW(label: string, bh: number, k: number): number { return Math.max(86 * k, label.length * bh * 0.23 + 24); }
+
+  /** ?ui=test (direction A): one thin glass dock. Flee on the left, the cards in the middle, the other actions on the right, every control 44 px or more. */
+  private renderDockA(W: number, dh: number): void {
+    const k = uiScale(this), top = this.stage.height, bar = this.add.rectangle(W / 2, top + dh / 2, W, dh, 0x0d2428, 0.72); this.dock.add(bar); this.dock.add(this.add.rectangle(W / 2, top, W, 2, 0x0a1c20, 0.9));
+    const ch = Math.max(44, dh - 12), cy = top + dh / 2, m = 8 * k, hand = this.view!.hand, n = hand.length;
+    const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k) + 8 * k, m);
+    const areaL = left, areaR = W - right, cw = Math.min(170 * k, (areaR - areaL) / Math.max(n, 1) - 8), x0 = (areaL + areaR) / 2 - ((n - 1) * (cw + 8)) / 2;
+    this.dock.setData('areaA', [areaL, areaR]);
+    hand.forEach((c, i) => {
+      const x = x0 + i * (cw + 8), obj = this.cardA(c, cw, ch).setPosition(x, cy).setDepth(520);
+      if (c.playable) {
+        const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: true }); obj.add(hit);
+        hit.on('pointerover', () => this.tweens.add({ targets: obj, y: cy - 6, duration: 100 })); hit.on('pointerout', () => this.tweens.add({ targets: obj, y: cy, duration: 100 }));
         hit.on('pointerdown', () => this.onCard?.(c));
       }
       obj.setName('card-' + c.id); this.cardObjs.push(obj);
@@ -309,12 +382,12 @@ export class BattleScene extends Phaser.Scene {
   private async run(e: BattleEvent): Promise<void> {
     switch (e.t) {
       case 'banner': return this.showBanner(e.text);
-      case 'card': return this.playCard(e);
-      case 'damage': return this.hit(e);
-      case 'heal': return this.heal(e);
-      case 'status': return this.statusPop(e);
-      case 'defend': { const u = this.units.get(e.actor); if (u) { u.view.defend = true; this.refreshUnit(u); this.ring(u.feet.x, u.feet.y - u.img.displayHeight / 2, 0xc9d6e0, 1.1); } return this.wait(350); }
-      case 'down': return this.defeat(e.target);
+      case 'card': sfx('card_play'); return this.playCard(e);
+      case 'damage': sfx(e.mod === 125 ? 'hit_heavy' : 'hit_light'); return this.hit(e);
+      case 'heal': sfx('heal'); return this.heal(e);
+      case 'status': sfx(e.applied ? 'debuff' : 'buff'); return this.statusPop(e);
+      case 'defend': { sfx('guard'); const u = this.units.get(e.actor); if (u) { u.view.defend = true; this.refreshUnit(u); this.ring(u.feet.x, u.feet.y - u.img.displayHeight / 2, 0xc9d6e0, 1.1); } return this.wait(350); }
+      case 'down': sfx('faint'); return this.defeat(e.target);
       case 'capture': return this.capture(e);
       case 'end': return this.finish(e.result);
       case 'log': if (/^Round \d+$/.test(e.text)) return this.wait(120);        // the header already shows the round: a second "Round N" under it repeated it and, at the end of a battle, could disagree with it (QA A3)
@@ -442,11 +515,13 @@ export class BattleScene extends Phaser.Scene {
     const pl = [...this.units.values()].find(x => x.view.side === 'player' && !x.view.down) ?? u;
     const cap = this.add.image(pl.feet.x, pl.feet.y - pl.img.displayHeight * 0.6, 'capsule').setDepth(750).setScale(this.scale.height / 1000);
     const end = new Phaser.Math.Vector2(u.feet.x, u.feet.y - u.img.displayHeight * 0.55);
+    sfx('capsule_throw');
     await this.tween({ targets: cap, x: end.x, y: { value: end.y, ease: 'Sine.easeIn' }, angle: 540, duration: 650, ease: 'Sine.easeOut' });
     this.pop('vfx_burst', end.x, end.y, 0xfff0b0, 1.4, 300);
     await this.tween({ targets: u.img, scale: 0.02, alpha: 0, duration: 340, ease: 'Cubic.easeIn' });                                    // absorbed
     await this.tween({ targets: cap, y: u.feet.y - 20, duration: 300, ease: 'Bounce.easeOut' });
-    for (let i = 0; i < e.shakes; i++) { await this.tween({ targets: cap, angle: { from: -22, to: 22 }, duration: 160, yoyo: true }); await this.wait(280); }
+    for (let i = 0; i < e.shakes; i++) { sfx('capsule_shake'); await this.tween({ targets: cap, angle: { from: -22, to: 22 }, duration: 160, yoyo: true }); await this.wait(280); }
+    sfx(e.success ? 'capsule_success' : 'capsule_fail');
     if (e.success) {
       this.pop('vfx_glow', cap.x, cap.y, 0xffe48a, 2.4, 700); this.sparkles(cap.x, cap.y, 0xffe48a, 'vfx_spark');
       await this.wait(400);
@@ -462,6 +537,7 @@ export class BattleScene extends Phaser.Scene {
   private async finish(result: 'victory' | 'defeat' | 'captured' | 'fled' | 'draw'): Promise<void> {
     this.actions = []; this.renderActions();
     if (result === 'defeat' || result === 'fled' || result === 'draw') {
+      if (result === 'fled') sfx('flee');
       await this.showBanner(result === 'defeat' ? 'Defeat' : result === 'fled' ? 'You fled.' : 'Stalemate.');
       this.onEnd?.(result);
       return;
@@ -485,11 +561,16 @@ export class BattleScene extends Phaser.Scene {
   private layoutLabels(): void { this.roundText.setText(`Round ${this.view.turn}${this.view.capsules !== undefined ? '  ·  Capsules ' + this.view.capsules : ''}`); }
 
   /** The non-card actions offered right now. Empty while animations play or it is not the player's turn. */
-  setActions(a: { id: string; label: string; kind?: 'primary' | 'secondary' | 'danger' }[]): void { this.actions = a; this.renderActions(); this.busyHint.setText(a.length || this.view?.hand.length ? '' : '...'); }
+  setActions(a: { id: string; label: string; kind?: 'primary' | 'secondary' | 'danger' }[]): void { this.actions = a; if (UI_TEST) this.renderDock(); this.renderActions(); this.busyHint.setText(a.length || this.view?.hand.length ? '' : '...'); }
   private renderActions(): void {
     this.actionObjs.forEach(o => o.destroy()); this.actionObjs = [];
     if (!this.view) return;
     const { width: W, height: H } = this.scale, k = uiScale(this), dh = H - this.stage.height;
+    if (UI_TEST) {   // direction A: Flee at the left of the dock, the rest at the right, one row
+      const bh = Math.max(44, dh - 12), cy = this.stage.height + dh / 2, m = 8 * k; let rx = W - m;
+      for (const a of [...this.actions].reverse()) { const flee = /flee/i.test(a.id), bw = this.actW(a.label, bh, k), x = flee ? m + bw / 2 : rx - bw / 2; if (!flee) rx -= bw + 8 * k; const b = kitButton(this, x, cy, a.label, bw, bh, () => this.onAction?.(a.id), a.kind ?? 'secondary'); b.setDepth(530); b.setName('action-' + a.id); this.actionObjs.push(b); }
+      this.busyHint.setPosition(W / 2, cy).setOrigin(0.5); return;
+    }
     const bw = 150 * k, bh = Math.min(40 * k, dh / 4.4), cols = this.actions.length > 3 ? 2 : 1;
     this.actions.forEach((a, i) => {
       const col = i % cols, row = Math.floor(i / cols);

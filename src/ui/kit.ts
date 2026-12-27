@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from '../audio/hooks';
 import { BUTTON, FONTS, INPUT, PALETTE, RADIUS, TEXT, TONE, type ButtonKind, type ControlState } from './tokens';
 
 // UI kit (ART). Warm dark panels with a gold rule, serif headings: the established Hiraya UI look. Everything scales with `u(scene)` so one layout works from a 1640x720 phone to 1920x1080 desktop.
@@ -49,13 +50,31 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
     hit.on('pointerover', () => draw('hover'));
     hit.on('pointerout', () => { draw('rest'); c.setScale(1); });
     hit.on('pointerdown', () => { draw('pressed'); c.setScale(0.97); });
-    hit.on('pointerup', () => { c.setScale(1); draw('hover'); onClick(); });
+    hit.on('pointerup', () => { c.setScale(1); draw('hover'); sfx('ui_click'); onClick(); });
   }
   return c;
 }
 
-/** Text field backed by a real DOM input (keyboard, paste, mobile keyboard and password managers all work). */
+/** Text field backed by a real DOM input (keyboard, paste, mobile keyboard and password managers all work).
+ *  The screen is rebuilt whenever the window resizes (a phone keyboard opening or closing does that), so the same input must SURVIVE a rebuild: its text, focus, caret and the open keyboard stay.
+ *  Fields are kept per scene under a key (scope + placeholder); beginFields() marks them unused, field() re-uses the live element with the new size and position, endFields() removes the ones no screen asked for. */
+interface FieldRec { dom: Phaser.GameObjects.DOMElement; el: HTMLInputElement; used: boolean; setError: (on: boolean) => void }
+const fieldStore = new WeakMap<Phaser.Scene, Map<string, FieldRec>>();
+let fieldScope = '';
+const recs = (scene: Phaser.Scene): Map<string, FieldRec> => { let m = fieldStore.get(scene); if (!m) { m = new Map(); fieldStore.set(scene, m); } return m; };
+/** Call before a screen builder runs: fields of other scopes (screens) are dropped at endFields(). */
+export function beginFields(scene: Phaser.Scene, scope: string): void { fieldScope = scope; for (const r of recs(scene).values()) r.used = false; }
+export function endFields(scene: Phaser.Scene): void { const m = recs(scene); for (const [k, r] of [...m]) if (!r.used) { r.dom.destroy(); m.delete(k); } }
+/** Removes every field of the scene (screen closed). */
+export function clearFields(scene: Phaser.Scene): void { for (const r of recs(scene).values()) r.dom.destroy(); recs(scene).clear(); }
+const sizeField = (el: HTMLInputElement, w: number, h: number): void => { el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.fontSize = Math.round(h * 0.4) + 'px'; };
+
 export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: number, placeholder: string, password = false, value = ''): { dom: Phaser.GameObjects.DOMElement; value: () => string; setError: (on: boolean) => void } {
+  const key = fieldScope + '|' + placeholder, m = recs(scene), have = m.get(key);
+  if (have && have.dom.active) {   // same field on a rebuilt screen: keep the live input (text, focus, caret), only move and resize it
+    have.used = true; sizeField(have.el, w, h); have.dom.setPosition(x - w / 2, y);
+    return { dom: have.dom, value: () => have.el.value, setError: have.setError };
+  }
   const el = document.createElement('input');
   el.type = password ? 'password' : 'text';
   el.placeholder = placeholder; el.value = value;
@@ -65,7 +84,9 @@ export function field(scene: Phaser.Scene, x: number, y: number, w: number, h: n
   el.addEventListener('blur', () => { el.style.borderColor = INPUT.rest.border; el.style.background = INPUT.rest.bg; });
   let err = false; el.addEventListener('input', () => { if (err) { err = false; el.style.borderColor = INPUT.focus.border; } });
   const dom = scene.add.dom(x - w / 2, y, el).setOrigin(0, 0.5);   // Phaser mis-measures a padded input before it is attached (content width only), which shifted a centred field 16 px right: anchor its left edge instead
-  return { dom, value: () => el.value, setError: (on: boolean) => { err = on; el.style.borderColor = on ? INPUT.error.border : INPUT.rest.border; el.style.background = on ? INPUT.error.bg : INPUT.rest.bg; } };
+  const setError = (on: boolean): void => { err = on; el.style.borderColor = on ? INPUT.error.border : INPUT.rest.border; el.style.background = on ? INPUT.error.bg : INPUT.rest.bg; };
+  m.set(key, { dom, el, used: true, setError });
+  return { dom, value: () => el.value, setError };
 }
 
 export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: number, ratio: number, color = 0x6fc25a): Phaser.GameObjects.Container {
@@ -77,7 +98,7 @@ export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: num
 /** Transient notification (toast). Stacks at the bottom centre, above touch controls; never covers world art such as the Tamer Center sign. */
 export function toast(scene: Phaser.Scene, msg: string, ms = 2600, kind: 'info' | 'ok' | 'error' = 'info'): void {
   const { width, height } = scene.scale; const k = u(scene);
-  const edge = TONE[kind].edge;
+  const edge = TONE[kind].edge; if (kind !== 'info') sfx(kind === 'ok' ? 'toast_ok' : 'toast_error');
   const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: Math.round(16 * k) + 'px', color: COL.cream, align: 'center', wordWrap: { width: Math.min(width * 0.4, 520 * k) } }).setOrigin(0.5);
   const w = t.width + 36 * k, h = t.height + 20 * k;
   const bg = scene.add.rectangle(0, 0, w, h, COL.panel, 0.95).setStrokeStyle(2, edge);

@@ -28,6 +28,16 @@ try {
   const p2 = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); await p2.goto(`http://127.0.0.1:${PORT}/?guest=0`);
   step("?guest=0 shows the sign-in screen", await until(async () => (await p2.evaluate(() => window.__hirayaUI?.screen?.() ?? null)) === "login", 30000)); await p2.screenshot({ path: `${OUT}/02_login.png` });
   step("?guest=0 did not create an account", (await accounts()) === before);
+  {   // server restarting: no sign-in form, a retry message, then the normal entry
+    const p3 = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" })).newPage(); let down = true;   // (serviceWorkers blocked: page.route does not see requests handled by a service worker)
+    await p3.route("**/api/auth/config", (r) => (down ? r.fulfill({ status: 503, body: "{}" }) : r.continue()).catch(() => undefined));
+    await p3.goto(`http://127.0.0.1:${PORT}/`);
+    const bootText = () => p3.evaluate(() => window.__game.scene.getScene("Boot").children.list.filter((c) => c.text).map((c) => c.text).join(" | "));
+    await until(async () => /Server restarting/.test(await bootText()), 40000); const txt = await bootText();
+    step("server down: shows 'Server restarting, retrying...' and NOT the sign-in screen", /Server restarting, retrying/.test(txt) && (await p3.evaluate(() => window.__hirayaUI?.screen?.() ?? null)) !== "login", txt.slice(0, 80));
+    const acc0 = await accounts(); step("server down: no account is created meanwhile", acc0 === before);
+    down = false; step("server back: the retry continues into Tamer creation by itself", await until(async () => (await p3.evaluate(() => window.__hirayaUI?.screen?.() ?? null)) === "creation", 30000));
+  }
   step("no console or page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 } catch (e) { step("skip sign-in check aborted", false, String(e).slice(0, 300)); }
 await browser.close(); server.close(); await stack.stop(); const bad = results.filter((x) => !x).length; console.log(`${results.length - bad}/${results.length} steps passed`); process.exit(bad ? 1 : 0);

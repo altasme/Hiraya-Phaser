@@ -18,6 +18,8 @@ export class Services {
   allowProposed = new URLSearchParams(location.search).get("proposed") === "1";
   guestMode = new URLSearchParams(location.search).get("guest") !== "0";
   kit: Array<{ itemId: string; qty: number }> = [];
+  /** ?creator=test only: this Tamer's saved look, drawn in the world (undefined = the default sheet). */
+  myLook?: import('./world/appearance').Look;
   /** World session and battle flow live as long as the connection; scenes only attach their hooks. */
   ctl!: WorldController; flow!: BattleFlow;
 

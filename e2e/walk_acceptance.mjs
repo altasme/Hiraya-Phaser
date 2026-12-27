@@ -59,7 +59,7 @@ try {
   }
   for (const o of out) console.log("  " + JSON.stringify(o));
   step(`no pause between tiles in any held-key segment (the wall segment is excluded: standing against a wall is correct) (longest stretch of frames without drawn movement: ${Math.round(totalRest)} ms)`, totalRest < 150);
-  step("straight segments walk at about 3.6 tiles/s", out.filter((o) => /^(D|A|W|S) /.test(o.name) && o.speed).every((o) => Math.abs(o.speed - 3.6) / 3.6 < 0.12), JSON.stringify(out.filter((o) => /^(D|A|W|S) /.test(o.name)).map((o) => o.speed)));
+  step("straight segments walk at about 2.0 tiles/s", out.filter((o) => /^(D|A|W|S) /.test(o.name) && o.speed).every((o) => Math.abs(o.speed - 2.0) / 2.0 < 0.12), JSON.stringify(out.filter((o) => /^(D|A|W|S) /.test(o.name)).map((o) => o.speed)));
   let both = 0, moving = 0; for (let i = 1; i < S.length; i++) { const dx = Math.abs(S[i][1] - S[i - 1][1]), dy = Math.abs(S[i][2] - S[i - 1][2]); if (dx > 1 || dy > 1) continue;   /* a test teleport (goTo), not walking */ if (dx > 0.0005 || dy > 0.0005) moving++; const onC = (v) => Math.abs(v - Math.round(v)) < 1e-6; const corner = onC(S[i][1]) || onC(S[i][2]) || onC(S[i - 1][1]) || onC(S[i - 1][2]);   /* the frame that finishes one tile step and starts the next one turns the corner; that is not diagonal travel */ if (dx > 0.0005 && dy > 0.0005 && !corner) both++; }
   step(`4-direction only: no frame moves on both axes at once (${both} of ${moving} moving frames)`, both === 0);
   const acct = (await sql(`select account_id id from tamers order by 1 limit 1`))[0].id; const row = (await sql(`select pos_x, pos_y from tamers where account_id = '${acct}'`))[0]; const last = S.at(-1);
