@@ -3,6 +3,7 @@
 // the battle scene opens (it fades in over 300 ms). Wild encounter: 0.1 s shake + "!" mark, 0.4 s iris. NPC challenge: 0.4 s banner, then the same iris. Reduce motion: a 0.3 s fade, no shake.
 // Never flashes: only one smooth monotone close. A tap or key skips the animation (the black cover is reached at once); the battle itself never waits for the player.
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
 
 export interface TransitionOptions { kind: 'wild' | 'npc'; habitat: string | null; banner?: string; reduceMotion?: boolean }
 export interface Transition {
@@ -60,9 +61,9 @@ export function playBattleTransition(scene: Phaser.Scene, o: TransitionOptions):
   if (!reduce) {
     if (o.kind === 'wild') {
       cam.shake(100, 0.004);
-      extras.push(scene.add.text(cx, cy - 96 * s, '!', { fontFamily: 'Georgia, serif', fontSize: `${Math.round(H * 0.11)}px`, color: '#fff3c4', stroke: '#2a1a05', strokeThickness: 6 * s }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH + 2));
+      extras.push(scene.add.text(cx, cy - 96 * s, '!', { fontFamily: FONTS.display, fontSize: `${Math.round(H * 0.11)}px`, color: '#fff3c4', stroke: '#2a1a05', strokeThickness: 6 * s }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH + 2));
     } else if (o.banner) {
-      const t = scene.add.text(cx, cy - H * 0.22, o.banner, { fontFamily: 'Georgia, serif', fontSize: `${Math.round(H * 0.06)}px`, color: '#fff3c4', stroke: '#2a1a05', strokeThickness: 5 * s, align: 'center', wordWrap: { width: W * 0.8 } }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH + 2).setAlpha(0);
+      const t = scene.add.text(cx, cy - H * 0.22, o.banner, { fontFamily: FONTS.display, fontSize: `${Math.round(H * 0.06)}px`, color: '#fff3c4', stroke: '#2a1a05', strokeThickness: 5 * s, align: 'center', wordWrap: { width: W * 0.8 } }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH + 2).setAlpha(0);
       scene.tweens.add({ targets: t, alpha: 1, duration: 140 }); extras.push(t);
     }
   }

@@ -28,7 +28,6 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const p = panel(scene, W - 2 * M, H - 2 * M); p.setPosition(W / 2, H / 2); root.add(p);
   const L = -W / 2 + M, T = -H / 2 + M, R = W / 2 - M, Bt = H / 2 - M;                                    // panel edges in the panel's own coordinates
   p.add(heading(scene, L + 16 * s, T + 18 * s, 'Create your Tamer', 22 * s).setOrigin(0, 0.5));
-  p.add(text(scene, R - 14 * s, T + 18 * s, '* shape arrives with the final art; the choice is saved', 11 * s, COL.dim).setOrigin(1, 0.5));
   let look: Look = { ...DEFAULT_LOOK }, tab: Tab = 'Body', dirIx = 0, walking = true, frameClock = 0;
   const bottomY = Bt - B / 2 - G, rowsTop = T + 36 * s;
 

@@ -1,4 +1,5 @@
 import { loadUiFonts } from '../ui/fonts';
+import { FONTS } from '../ui/tokens';
 import { initAudio } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { fromServer, type ServerAppearance } from '../world/appearance';
@@ -24,9 +25,9 @@ export class BootScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2, cy = height / 2;
     this.add.rectangle(cx, cy, width * 2, height * 2, 0x0b1410);
-    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: 'Georgia, serif', fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
+    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: FONTS.display, fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
     title.setShadow(0, 3, '#000', 8, true, true);
-    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: 'Georgia, serif', fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
+    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: FONTS.display, fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
     const bar = this.add.graphics();
     const frame = this.add.graphics();
     const w = Math.min(420, width * 0.7), x0 = cx - w / 2, y0 = cy + 20;
@@ -74,7 +75,7 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;
     }
-    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
+    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: FONTS.display, fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
     try { await services.init(); } catch { note.setText("Can't load the game data. Reload to try again."); return; }
     // Test build with sign-in skipped: if the game server is restarting, wait and retry instead of falling back to the sign-in form (which would look like sign-in was turned back on).
     if (SKIP_SIGN_IN && q.get('guest') !== '0') {

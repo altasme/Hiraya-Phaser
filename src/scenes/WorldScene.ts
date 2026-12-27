@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
+import { UI_TEST } from '../ui/flag';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { battleMusic, footstep, sfx, worldMusic, worldResumed } from '../audio/hooks';
@@ -233,11 +235,11 @@ export class WorldScene extends Phaser.Scene {
     // One container holds every fixed HUD object. The world camera zooms, and a zoom also scales fixed objects around the screen centre, so the container undoes it.
     this.hudRoot = this.add.container(0, 0).setScrollFactor(0).setDepth(200002);
     this.status = this.add.text(0, 0, '', { fontFamily: 'system-ui, sans-serif', color: '#f4ead0', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setShadow(shadow.offsetX, shadow.offsetY, shadow.color, shadow.blur, true, true);
-    this.objectiveT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#f0dca0', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } });
-    this.habitatT = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#e8f3c8', backgroundColor: '#0b0806aa', padding: { x: 8, y: 4 } }).setOrigin(0.5, 0);   // which habitat the Tamer stands in (wild encounters depend on it)
+    this.objectiveT = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: UI_TEST ? '#f6f0dc' : '#f0dca0', backgroundColor: UI_TEST ? '#12363ccc' : '#0b0806aa', padding: { x: 8, y: 4 }, ...(UI_TEST ? { fontStyle: 'bold' } : {}) });
+    this.habitatT = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: UI_TEST ? '#f6f0dc' : '#e8f3c8', backgroundColor: UI_TEST ? '#12363ccc' : '#0b0806aa', padding: { x: 10, y: 4 }, ...(UI_TEST ? { fontStyle: 'bold' } : {}) }).setOrigin(0.5, 0);   // which habitat the Tamer stands in (wild encounters depend on it)
     const k = uiScale(this);
-    this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), 'secondary').setName('menu');
-    this.habBanner = this.add.text(0, 0, '', { fontFamily: 'Georgia, serif', color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0).setVisible(false);
+    this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), UI_TEST ? 'amber' : 'secondary').setName('menu');
+    this.habBanner = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0).setVisible(false);
     this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.habBanner, this.menuBtn]);
     if (hide) this.hudRoot.setVisible(false);
     this.fixHud();
@@ -249,11 +251,11 @@ export class WorldScene extends Phaser.Scene {
 
     // On-screen D-pad for touch (shown when a touch device is detected or on narrow screens).
     const mk = (dx: number, dy: number, d: Dir, glyph: string): Phaser.GameObjects.Container => {
-      const bg = this.add.rectangle(0, 0, 64, 64, 0x10211a, 0.55).setStrokeStyle(2, 0xc9a94a, 0.6).setInteractive().setName('pad-' + d);
+      const bg = this.add.rectangle(0, 0, 64, 64, UI_TEST ? 0x12363c : 0x10211a, UI_TEST ? 0.5 : 0.55).setStrokeStyle(2, UI_TEST ? 0x0a1c20 : 0xc9a94a, UI_TEST ? 0.9 : 0.6).setInteractive().setName('pad-' + d);
       const t = this.add.text(0, 0, glyph, { fontSize: '26px', color: '#e8dcb0' }).setOrigin(0.5);
       const b = this.add.container(dx, dy, [bg, t]);
-      bg.on('pointerdown', () => { this.touchDir = d; this.tapDir = d; bg.setFillStyle(0x2f5a3c, 0.7); });
-      const up = () => { if (this.touchDir === d) this.touchDir = ''; bg.setFillStyle(0x10211a, 0.55); };
+      bg.on('pointerdown', () => { this.touchDir = d; this.tapDir = d; bg.setFillStyle(UI_TEST ? 0x2fae66 : 0x2f5a3c, 0.7); });
+      const up = () => { if (this.touchDir === d) this.touchDir = ''; bg.setFillStyle(UI_TEST ? 0x12363c : 0x10211a, UI_TEST ? 0.5 : 0.55); };
       bg.on('pointerup', up); bg.on('pointerout', up); bg.on('pointerupoutside', up);
       return b;
     };
@@ -481,7 +483,7 @@ export class WorldScene extends Phaser.Scene {
       if (k === 'tc') { this.marks.set(k, ring(TAMER_CENTER_ENTRANCE.x, TAMER_CENTER_ENTRANCE.y)); continue; }
       if (k.startsWith('poi:')) { const p = ctl.pois.find(o => 'poi:' + o.id === k)!; const lm = p.id === 'poi_ph_01' ? this.art.landmarks.find((l: { id: string }) => l.id === 'eel_pool') : undefined; this.marks.set(k, ring(p.x, p.y, lm)); continue; }
       const n = ctl.npcs.find(o => 'npc:' + o.id === k)!;
-      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95, '!', { fontFamily: 'Georgia, serif', fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
+      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95, '!', { fontFamily: FONTS.display, fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
       this.tweens.add({ targets: t, y: t.y - 9, duration: 640, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.set(k, t); this.markers.push(t);
     }

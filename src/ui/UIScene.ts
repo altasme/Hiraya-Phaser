@@ -6,6 +6,7 @@ import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
+import { UI_TEST } from './flag';
 import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
@@ -469,7 +470,24 @@ export class UIScene extends Phaser.Scene {
     p.add(text(this, 0, 90 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
     if (services.allowProposed) p.add(text(this, 0, 140 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 15 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
   }
+  /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
+  private s_hubRail(W: number, H: number, k: number): void {
+    const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
+    const sound = AUDIO_TEST && audioOn(), rows = items.length + 1 + (sound ? 1 : 0), pitch = Math.min(60 * k + 4, (H - 20) / rows), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 10 + pitch / 2;
+    const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
+    items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
+    this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));
+    if (sound) {
+      const v = volumes()!, by = y0 + (items.length + 1) * pitch, sw = 104, sq = Math.max(44, bh), pct = Math.round(v.music * 100), redraw = (): void => { void this.show('hub'); };
+      const x0 = W - railW + 16;
+      this.root.add(button(this, x0 + sw / 2, by, v.muted ? 'Sound: Off' : 'Sound: On', sw, bh, () => { setVolumes({ muted: !v.muted }); redraw(); }, v.muted ? 'ghost' : 'secondary').setName('hub-sound'));
+      this.root.add(button(this, x0 + sw + 8 + sq / 2, by, '-', sq, bh, () => { setVolumes({ music: Math.max(0, Math.round((v.music - 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-down'));
+      this.root.add(text(this, x0 + sw + 8 + sq + 6 + 24, by, `${pct}%`, 16, COL.cream).setOrigin(0.5));
+      this.root.add(button(this, x0 + sw + 8 + sq + 6 + 48 + sq / 2, by, '+', sq, bh, () => { setVolumes({ music: Math.min(1, Math.round((v.music + 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-up'));
+    }
+  }
   s_hub(W: number, H: number, k: number): void {
+    if (UI_TEST) { this.s_hubRail(W, H, k); return; }
     const logo = this.add.image(W / 2, H * 0.2, 'logo'); logo.setScale(Math.min((H * 0.26) / logo.height, (W * 0.6) / logo.width)); this.root.add(logo);
     const labels: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
     labels.forEach(([l, s], i) => { const b = button(this, W / 2, H * 0.42 + i * 58 * k, l, 320 * k, 46 * k, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
