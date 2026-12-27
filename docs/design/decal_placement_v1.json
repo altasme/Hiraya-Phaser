@@ -1,0 +1,255 @@
+{
+ "note": "DES placement spec v1, non-solid decals, anchors in tile coordinates (bottom-centre of the decal on the tile). ART applies to the layer file; layer checker must show 0 key-tile covers.",
+ "clusters": [
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_00",
+   "tile": [
+    14,
+    30
+   ],
+   "scale": 1.05,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_01",
+   "tile": [
+    22,
+    25
+   ],
+   "scale": 1.03,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_02",
+   "tile": [
+    12,
+    40
+   ],
+   "scale": 1.25,
+   "flip": false
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_03",
+   "tile": [
+    16,
+    47
+   ],
+   "scale": 1.17,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_00",
+   "tile": [
+    31,
+    29
+   ],
+   "scale": 0.92,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_01",
+   "tile": [
+    39,
+    31
+   ],
+   "scale": 1.27,
+   "flip": false
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_02",
+   "tile": [
+    39,
+    26
+   ],
+   "scale": 1.23,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_03",
+   "tile": [
+    13,
+    64
+   ],
+   "scale": 1.14,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_00",
+   "tile": [
+    14,
+    58
+   ],
+   "scale": 1.12,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_01",
+   "tile": [
+    12,
+    52
+   ],
+   "scale": 1.21,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_02",
+   "tile": [
+    33,
+    36
+   ],
+   "scale": 1.21,
+   "flip": false
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_03",
+   "tile": [
+    11,
+    46
+   ],
+   "scale": 0.92,
+   "flip": false
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_00",
+   "tile": [
+    27,
+    25
+   ],
+   "scale": 1.06,
+   "flip": true
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_01",
+   "tile": [
+    21,
+    32
+   ],
+   "scale": 0.94,
+   "flip": false
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_02",
+   "tile": [
+    17,
+    36
+   ],
+   "scale": 0.9,
+   "flip": false
+  },
+  {
+   "habitat": "hab_dense_forest",
+   "decal": "world_decal__tall_grass_03",
+   "tile": [
+    11,
+    34
+   ],
+   "scale": 1.22,
+   "flip": false
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_00",
+   "tile": [
+    49,
+    16
+   ],
+   "scale": 1.23,
+   "flip": false
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_01",
+   "tile": [
+    57,
+    7
+   ],
+   "scale": 0.94,
+   "flip": true
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_02",
+   "tile": [
+    39,
+    5
+   ],
+   "scale": 1.09,
+   "flip": true
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_03",
+   "tile": [
+    42,
+    11
+   ],
+   "scale": 0.99,
+   "flip": false
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_00",
+   "tile": [
+    55,
+    15
+   ],
+   "scale": 0.96,
+   "flip": false
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_01",
+   "tile": [
+    45,
+    19
+   ],
+   "scale": 1.18,
+   "flip": true
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_02",
+   "tile": [
+    48,
+    4
+   ],
+   "scale": 1.2,
+   "flip": false
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_03",
+   "tile": [
+    40,
+    17
+   ],
+   "scale": 0.93,
+   "flip": true
+  },
+  {
+   "habitat": "hab_cave",
+   "decal": "world_decal__glow_moss_00",
+   "tile": [
+    50,
+    10
+   ],
+   "scale": 1.19,
+   "flip": true
+  }
+ ]
+}
