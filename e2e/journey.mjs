@@ -20,7 +20,7 @@ for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/
 const BASE = `http://127.0.0.1:${PORT}`;
 const chromePath = process.env.CHROMIUM_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 const browser = await pw.chromium.launch({ ...(chromePath ? { executablePath: chromePath } : {}), args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const page = await ctx.newPage();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: Number(process.env.DPR || 1) }); const page = await ctx.newPage();
 const frames = [], http = [], errors = []; let accountId = "";
 page.on("websocket", (ws) => { ws.on("framereceived", (f) => { try { const m = JSON.parse(String(f.payload)); frames.push(m); if (m.type === "auth_ok") accountId = m.accountId; if (m.type === "battle_events" && m.view) queueVerify(m.view); } catch { /* ignore */ } }); });
 page.on("response", (r) => { if (r.url().includes("/api/")) http.push(`${r.status()} ${r.request().method()} ${r.url().split("/api")[1]}`); if (r.status() === 404) errors.push("404 " + r.url()); });
@@ -102,7 +102,7 @@ try {
   const b2 = ins("beast_ph_02"), b3 = ins("beast_ph_03");
   stack.sql(`UPDATE beasts SET level = 8 WHERE id = '${st.id}'`); stack.sql(`UPDATE tamers SET pos_x = 12, pos_y = 30 WHERE account_id = '${accountId}'`); stack.sql(`INSERT INTO inventory (account_id, item_id, qty) VALUES ('${accountId}', 'item_essence_capsule', 30) ON CONFLICT (account_id, item_id) DO UPDATE SET qty = 30`);
   // the screens must flag impossible test data: one Beast with HP above its maximum is shown as TEST DATA in Collection, then fixed
-  stack.sql(`UPDATE beasts SET hp = 9999 WHERE id = '${b2}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(300);
+  stack.sql(`UPDATE beasts SET hp = 9999 WHERE id = '${b2}'`); await page.evaluate(() => window.__hiraya.services.rt.worldResume("w")); await sleep(Number(process.env.DPR || 1) > 1 ? 5000 : 300);   // software GL at 2x is slow: let the world scene finish restarting
   await click("menu"); await until(() => has("hub-collection")); await click("hub-collection"); const flagged = await until(async () => (await uiTexts()).some((x) => x.includes("TEST DATA")), 8000); await shot("06b_test_data_flag");
   step("a fixture Beast with HP above its maximum is labelled TEST DATA in Collection", flagged);
   await healAll(); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));

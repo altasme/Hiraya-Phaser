@@ -5,6 +5,7 @@ import { BattleScene } from './battle/BattleScene';
 import { UIScene } from './ui/UIScene';
 import { showTestBuildLabel } from './build_label';
 import { installDisplayNameGuard } from './display';
+import { installHD } from './hd';
 
 installDisplayNameGuard();   // player-facing text never shows the internal PH_ prefix
 
@@ -20,6 +21,7 @@ const game = new Phaser.Game({
   scene: [BootScene, WorldScene, BattleScene, UIScene],
 });
 
+installHD(game);   // test build only: canvas drawn at device pixels (max 2x), layout stays in CSS pixels; ?hd=0 turns it off
 showTestBuildLabel();   // only in the labelled VS-1 test build (VITE_TEST_TOOLS=1); compiled out of the production build
 
 // Test hook (read-only handle for browser automation).
