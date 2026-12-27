@@ -4,3 +4,9 @@ Files: `drop_in/` baked default sheets 16x4 of 96x144 (x1, 1536x576) and 192x288
 VERIFIED (script): side rows (left, right) of the walk sheets are pixel-identical before/after in both genders (0 changed px); only down/up rows changed.
 VERIFIED (eye, 8x): head sits directly on the collar in front and back, chin/nape position unchanged, no neck column.
 NOT DONE / WEAK: (1) these are BAKED default sheets; the tinted layer set for the creator (`docs/art/tamer/layers_v1/eng/`: male_*, female_skirt/, female_shorts/) is NOT rebuilt yet (run the full builder without ONLY_BASE; shorts variant and run layer sets not built). (2) The front V-neck still shows a small skin triangle inside the collar V; it is the tunic's chest skin, not neck, say if it should be covered. (3) Female back view: the old nape/neck strip is gone but the pony and hair ends sit right on the collar band. (4) Not run in Phaser or any gate script; no device test.
+
+## UPDATE 2 (QA: tinted layer sets; Director: "the head below is not aligned")
+1. FIXED: female back head was 1.25 px (1x) left of the torso centre after the crop. Centring anchor now = original neck stub centre. Numbers: `HEAD_CENTRE_CHECK.txt` (every frame, every direction; max shift 0.05 px).
+2. The tinted creator sets the game loads were REBUILT with the same crop: `docs/art/tamer/layers_v1/eng/male_*` and `eng/female_skirt/female_*`, x1 and x2 (overwrites the old files; manifests gain a `bottom` key and new diff stats). `eng/female_shorts/` was NOT rebuilt (stale, with neck; not used by the game according to QA's list).
+3. `drop_in/` now holds ONLY walk/idle baked sheets. The run is not approved: its sheets moved to `not_approved_run/` (do not ship).
+4. Check script: `tools/art/tamer_head_centre_check.py`.

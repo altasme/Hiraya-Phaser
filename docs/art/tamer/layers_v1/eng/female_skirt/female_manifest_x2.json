@@ -152,15 +152,15 @@
  "clothes": "top, pants and shoes are TINTED (3 colours each); gloves, belt, strap, collar are fixed (in rest).",
  "bottom": "skirt",
  "default_check": {
-  "max_abs_diff_alpha_ge_128": 20.0,
-  "mean_abs_diff_alpha_ge_128": 0.32994315028190613,
-  "pixels_diff_gt4_alpha_ge_128": 46502,
+  "max_abs_diff_alpha_ge_128": 21.0,
+  "mean_abs_diff_alpha_ge_128": 0.3263843059539795,
+  "pixels_diff_gt4_alpha_ge_128": 45452,
   "clipped_share": {
    "skin": 0.0,
    "top": 0.0,
    "pants": 0.0,
    "shoes": 0.0,
-   "hair": 0.0001868624050359418,
+   "hair": 0.00020063731854124867,
    "eyes": 0.0
   }
  }

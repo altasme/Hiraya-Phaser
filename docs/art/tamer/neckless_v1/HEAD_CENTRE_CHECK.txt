@@ -1,0 +1,8 @@
+Numeric head-vs-torso check (tools/art/tamer_head_centre_check.py), every frame of every direction (4 rows x 16 columns = 64 frames per sheet), NEW (neckless) vs OLD (approved before the crop).
+Head centre = alpha-weighted x centroid of the head band (sprite top+6 .. top+36 px); torso centre = band top+50 .. top+66; px at 1x (x2 sheets divided by 2).
+Cause of QA's finding: the head was centred on the bottom 8 rows of its texture; after the crop those rows are the off-centre hair of the female back, so the head slid 1.25 px left (metric on the first neckless build: max |d| 1.25 px, every female back frame). Fix: the centring anchor is now the ORIGINAL neck stub centre.
+RESULTS after the fix (max |head-centre shift| / max |torso shift| / max |head-top shift|):
+ BAKED walk+idle x1 male, female: see tinted rows below (baked sheets = default composite of the same build)
+ TINTED (compose_eng of the new ENG sets at default tints vs the old ENG sets): male x1 0.03 / 0.00 / 0.00; male x2 0.01 / 0.00 / 0.00; female skirt x1 0.05 / 0.00 / 0.00; female skirt x2 0.01 / 0.00 / 0.00. No frame above 0.3 px. Side rows (left, right): 0 changed pixels in all four.
+ RUN (not approved, not shipped) x1: male 0.03, female 0.05.
+Tinted composite vs the builder's baked live_check: alpha identical; RGB differs by more than 8 levels on 0.3 percent (male x1) to 1.6 percent (female x2) of visible pixels, max 43 (layer quantisation, same kind as the old release).

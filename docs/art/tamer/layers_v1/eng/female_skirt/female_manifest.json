@@ -153,8 +153,8 @@
  "bottom": "skirt",
  "default_check": {
   "max_abs_diff_alpha_ge_128": 17.0,
-  "mean_abs_diff_alpha_ge_128": 0.3121475577354431,
-  "pixels_diff_gt4_alpha_ge_128": 10315,
+  "mean_abs_diff_alpha_ge_128": 0.3084014654159546,
+  "pixels_diff_gt4_alpha_ge_128": 10184,
   "clipped_share": {
    "skin": 0.0,
    "top": 0.0,

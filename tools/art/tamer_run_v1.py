@@ -77,11 +77,12 @@ src = src.replace(_a3, """    def run_arm(n):
 """ + _a3)
 cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
 g = {"__file__": HERE + "/redraw_base/redraw_walk_natural.py", "__name__": "rd", "__builtins__": __builtins__}
-g["NECKDY"] = {}
+g["NECKDY"] = {}; g["NECKAX"] = {}
 
 def patch(a, b):
     global src, cut
     assert src.count(a) == 1, (src.count(a), a[:80]); src = src.replace(a, b, 1); cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
+patch("ax = (box[0] + box[2]) / 2 / h.width if box else 0.5", "ax = NECKAX[view] if view in NECKAX else ((box[0] + box[2]) / 2 / h.width if box else 0.5)")
 patch("(8.0 if view == \"left\" else 5.0) - hh)", "(8.0 if view == \"left\" else 5.0 - NECKDY.get(view, 0.0)) - hh)")
 if FEM:
     # body: the MALE torso, shoulders, arms and collar exactly (Director: drop the x0.88 shoulders and waist taper)
@@ -203,6 +204,7 @@ _NK = os.environ.get("NECK", "1") != "0"
 if _NK:
     for _v in ("down", "up"):
         _h = TXV[_v]["head"]; _a = np.asarray(_h)[..., 3] > 40; _w = _a.sum(1); _H = len(_w)
+        _ab = _h.getchannel("A").point(lambda v: 255 if v > 40 else 0).crop((0, _h.height - 8, _h.width, _h.height)).getbbox(); g["NECKAX"][_v] = (_ab[0] + _ab[2]) / 2 / _h.width if _ab else 0.5      # centring anchor = the ORIGINAL neck stub centre (the cropped bottom rows are off-centre for the female back)
         _pl = float(np.median(_w[_H - 40:_H - 12])); _C = next(y for y in range(_H - 14, 0, -1) if _w[y] > _pl + 6) + 1     # first row above the neck stub (the stub is the constant-width plateau)
         TXV[_v]["head"] = _h.crop((0, 0, _h.width, _C)); g["NECKDY"][_v] = (_H - _C) * 0.086
         print("neck crop", _v, "rows", _H, "->", _C, "px shift", round((_H - _C) * 0.086, 2))
