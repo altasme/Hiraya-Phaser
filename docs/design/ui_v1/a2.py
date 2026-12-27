@@ -20,19 +20,30 @@ def plate(x,y,name,lv,e,hp,mx,active=False):
 def battle():
     cards=''
     for i,(cost,n,e,eff,c) in enumerate([(1,'Leaf Dart','Flora','8 dmg','#2fae66'),(2,'Fang Strike','Venom','Poison 8','#8a4fc4'),(2,'Iron Guard','Metal','Guard all','#6f8797'),(3,'Bloom Haze','Flora','Heal all','#2fae66'),(0,'Attack',None,'6 dmg','#b9772e')]):
-        x=142+i*111; up=8 if i==1 else 0; dim='filter:grayscale(.8) brightness(.8);' if cost==3 else ''
+        x=84+i*113; up=8 if i==1 else 0; dim='filter:grayscale(.8) brightness(.8);' if cost==3 else ''
         ic=svg(ICON[e][1],18) if e else '<span style="font:700 18px Fr;color:#fff">✦</span>'
         cards+=f'<div class="a paper" style="{at(x,334-up,104,48)}{dim}display:flex;overflow:hidden;{"box-shadow:0 0 0 3px var(--amber);" if up else ""}"><div style="width:30px;background:{c};display:flex;align-items:center;justify-content:center">{ic}</div><div style="padding:8px 0 0 6px;white-space:nowrap"><h3 style="font-size:12px;line-height:1">{n}</h3><div style="font:800 10px Nu;margin-top:4px">{eff}</div></div></div><div class="a btn amber" style="{at(x-7,327-up,22,22)}min-height:0;border-radius:50%;box-shadow:none;font-size:12px">{cost}</div>'
     ap=''.join(f'<span style="display:inline-block;width:9px;height:9px;margin-left:4px;transform:rotate(45deg);border:1.5px solid var(--line);background:{"var(--amber)" if i<5 else "#31535a"}"></span>' for i in range(6))
+    # ALIGNMENT RULE: one equal column per Beast, feet on one ground line, nameplate centred above it, nothing overlaps.
+    BASE, MAXW, MAXH = 308, 122, 150
+    team = [(7,"Glimmerbat",5,"Wind",40,40,False),(3,"Hoodfang",5,"Venom",21,36,True),(1,"Sprigdeer",5,"Flora",40,44,False),
+            (2,"Mudhorn",6,"Stone",56,56,False),(6,"Scalewall",6,"Metal",52,52,False),(4,"Sailback",6,"Tide",40,40,False)]
+    stage = ''; boxes = []
+    for i,(n,name,lv,e,h,mx,act) in enumerate(team):
+        cx = [74,202,330,514,642,770][i]
+        im = Image.open(A / f'beasts_approved/beast_ph_{n:02d}/beast_ph_{n:02d}__battler.png').convert('RGBA'); im = im.crop(im.getbbox())
+        k = min(MAXW / im.width, MAXH / im.height); w, hh = im.width * k, im.height * k
+        boxes.append((cx - w / 2, cx + w / 2))
+        stage += f'<div class="a" style="{at(cx-w*0.42,BASE-8,int(w*0.84),15)}border-radius:50%;background:rgba(10,40,20,.32)"></div>'
+        stage += f'<img class="a" src="{beast(n,"battler",i>2)}" style="{at(round(cx-w/2),round(BASE-hh),round(w),round(hh))}">'
+        stage += plate(cx-54, BASE-MAXH-42, name, lv, e, h, mx, act)
+    assert all(boxes[i][1] <= boxes[i+1][0] for i in range(5)), boxes
     return page(f'''<img class="bg" src="{FOREST}">
-{mon(7,4,262,122)}{mon(3,130,308,162)}{mon(1,268,318,158)}
-{mon(2,428,316,156,True)}{mon(6,576,300,150,True)}{mon(4,690,268,100,True)}
-{plate(62,40,"Glimmerbat",5,"Wind",40,40)}{plate(176,40,"Hoodfang",5,"Venom",21,36,True)}{plate(290,40,"Sprigdeer",5,"Flora",40,44)}
-{plate(446,40,"Mudhorn",6,"Stone",56,56)}{plate(560,40,"Scalewall",6,"Metal",52,52)}{plate(674,40,"Sailback",6,"Tide",40,40)}
+{stage}
 <div class="a glass" style="{at(352,6,140,26)}display:flex;align-items:center;justify-content:center"><h3 style="font-size:12px">Turn 3 · Hoodfang</h3></div>
-<div class="a glass" style="{at(8,300,96,26)}display:flex;align-items:center;justify-content:center"><b style="font:700 11px Fr">AP</b>{ap}</div>
+<div class="a glass" style="{at(8,8,96,26)}display:flex;align-items:center;justify-content:center"><b style="font:700 11px Fr">AP</b>{ap}</div>
 <div class="a btn ink" style="{at(8,338,58,44)}font-size:13px;opacity:.92">Flee</div>{cards}
-<div class="a btn leaf" style="{at(750,278,84,44)}font-size:13px">Tame</div><div class="a btn amber" style="{at(750,334,84,48)}font-size:13px">End turn</div>''')
+<div class="a btn leaf" style="{at(656,334,86,48)}font-size:13px">Tame</div><div class="a btn amber" style="{at(750,334,84,48)}font-size:13px">End turn</div>''')
 def menu():
     items=[('Beasts','#2fae66'),('Party','#ff8a3d'),('Quests','#f0a81e'),('Tamer Center','#35bfe0'),('Wallet','#8a4fc4'),('Settings','#6f8797')]
     GL=dict(GLYPH, Beasts='M12 3c5 3 7 7 7 10a7 7 0 01-14 0c0-3 2-7 7-10z', Party='M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6z M2 20c0-4 3-6 6-6s6 2 6 6 M15 14c4 0 7 2 7 6')

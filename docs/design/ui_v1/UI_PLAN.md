@@ -31,3 +31,11 @@ Real art at phone size; touch targets 44 px or more; text 10 px floor in the moc
 
 ## Chosen direction (2026-12-27)
 Director: "I want A but with making art more visible". **A, art first** (`a_art_first_overview.png`, `a2_*.png`, `a2.py`): same Lantern & Leaf language; nameplates about 40% smaller, cards cut to half height, see-through glass and d-pad, the menu as a side rail over the world, Beast view full-bleed. Controls stay at 44 px or more (cost badges are labels, not targets). B is not pursued.
+
+### Approved 2026-12-27, with the battle alignment rule
+Director: "Approve that but ensure the beasts alignment in battle isnt like this" (bunched, overlapping beasts). Rule, binding for the game at every size:
+1. One equal column per Beast, three each side with a clear centre gap. A side with fewer Beasts uses the columns nearest the centre.
+2. All feet on one ground line. Each Beast is scaled to fit its column (keep aspect); Beasts never overlap each other.
+3. Nameplates in one row at one height, each centred over its own Beast.
+4. No button, AP box, card or label covers a Beast or nameplate.
+5. Check every species in every column at 740x340, 844x390, 932x430 and 1280x720, by eye as well as by test.
