@@ -17,3 +17,14 @@ def compose(d, colours=None):
         L = np.asarray(Image.open(f"{d}/layer_{s}.png")).astype(np.float32)[..., :3]; dflt = np.array(meta["default"][s], np.float32)
         new = np.array((colours or {}).get(s) or dflt, np.float32); rgb += L * (new / dflt)
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), R[..., 3]]).astype(np.uint8), "RGBA")
+
+def compose_eng(d, gender, tints=None, suffix=""):
+    """ENG package compositor: out.rgb = rest + sum(grey/255 * gain * tint), alpha = rest.alpha.  tints: {slot: '#RRGGBB' or (r,g,b)}; missing slots use default_tint."""
+    man = json.load(open(f"{d}/{gender}_manifest{suffix}.json")); rest = np.asarray(Image.open(f"{d}/{man['rest']['file']}")).astype(np.float32); rgb = rest[..., :3].copy()
+    def rgbof(c):
+        if isinstance(c, str): c = c.lstrip("#"); return np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
+        return np.array(c, np.float32)
+    for L in man["layers"]:
+        g = np.asarray(Image.open(f"{d}/{L['file']}")).astype(np.float32)[..., :1] / 255.0
+        rgb += g * L["gain"] * rgbof((tints or {}).get(L["slot"]) or L["default_tint"])
+    return Image.fromarray(np.dstack([np.clip(np.rint(rgb), 0, 255), rest[..., 3]]).astype(np.uint8), "RGBA")

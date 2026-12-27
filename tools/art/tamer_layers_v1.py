@@ -30,6 +30,8 @@ if FEM:
     patch('    put(im, m, SHORT)\n    if not side: detail(im, m, [(cx, hy + 3), (cx, hy + 14)], (104, 78, 52), 1.0)',
           '    fl = 11.5 if side else 18.5; poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + fl, hy + 15), (cx - fl, hy + 15)])\n    put(im, m, SHORT)')
 
+SCALE = int(os.environ.get("SCALE", "1"))      # 2 = 192x288 frames for the creation screen (same render, downsampled by 2 instead of 4)
+if SCALE != 1: patch("    return im.resize((FW, FH), Image.LANCZOS)", "    return im.resize((FW * %d, FH * %d), Image.LANCZOS)" % (SCALE, SCALE))
 VAR = [x for x in os.environ.get("VARIANT", "").split(",") if x]     # script shape variants: top2 (short-sleeve tee), pants2 (long trousers), shoes2 (low shoes)
 if "shoes2" in VAR:
     patch('        tube(m, (x + 0.2, y - 7), (x, y - 2.0), 10, 10); tube(m, (x + 0.5, y - 0.6), (x - 5.0, y - 0.1), 7.4, 6.2)', '        tube(m, (x + 0.2, y - 4.6), (x, y - 2.0), 10, 10); tube(m, (x + 0.5, y - 0.6), (x - 5.0, y - 0.1), 7.4, 6.2)')
@@ -66,13 +68,13 @@ if FEM:
     g["head_side"] = head_side
 NW, NI = 8, 6; NC = NI + NW + 2
 def bake():
-    sheet = Image.new("RGBA", (FW * NC, FH * 4))
+    sheet = Image.new("RGBA", (FW * SCALE * NC, FH * SCALE * 4))
     for r, v in enumerate(("down", "up", "left", "right")):
         s_ = "left" if v == "right" else v; w_, _ = ns["frames"](s_, "walk"); i_, _ = ns["frames"](s_, "idle")
         seq = i_ + w_ + [ns["special"](s_, "stop", {"tail": (0, 0), "pack": (0, 0)}), ns["special"](s_, "start", {"tail": (-0.6, 0.3), "pack": (0, 0.2)})]
         for c, im in enumerate(seq):
             if v == "right": im = im.transpose(Image.FLIP_LEFT_RIGHT)
-            sheet.alpha_composite(im, (c * FW, r * FH))
+            sheet.alpha_composite(im, (c * FW * SCALE, r * FH * SCALE))
     return sheet
 # ---- head masks (painted head split by colour) ----
 def arr(im): return np.asarray(im.convert("RGBA")).astype(np.float32)
@@ -144,3 +146,37 @@ json.dump({"default": {k: list(v) for k, v in DEF.items()}, "slots": list(L8), "
 # self check: composite at default
 comp = rest + sum(L8.values()); err = np.abs(np.clip(comp, 0, 255) - np.rint(B[..., :3]))
 print("default composite max abs diff vs live sheet:", float(err.max()), "pixels differing:", int((err.max(-1) > 0).sum()))
+
+# ================= ENG package: neutral grey layers for multiply tint + manifest =================
+PALS = {"skin": ["#F4CEAC", "#EEBC92", "#E29E6F", "#C4825A", "#966240", "#68442E"],
+        "hair": ["#6B3F24", "#2C2628", "#803822", "#BE5C28", "#D6B060", "#96969C"],
+        "eyes": ["#54280E", "#285AAA", "#328246", "#6E46A0"],
+        "top": ["#296270", "#A83E36", "#3C7846"], "pants": ["#9E7C54", "#3E4660", "#46464C"], "shoes": ["#603929", "#343A4A", "#966E46"]}
+def hexc(c): return "#%02X%02X%02X" % tuple(int(round(v)) for v in c)
+ENG = OUT + "/eng"; os.makedirs(ENG, exist_ok=True)
+fin = np.rint(B[..., :3]); greys = {}; clipped = {}; GAIN = {}
+cov = A > 128
+for s_ in L8:
+    gr = (L8[s_] / np.array(DEF[s_], np.float32)).mean(-1); m_ = cov & (L8[s_].sum(-1) > 0)
+    GAIN[s_] = next(g_ for g_ in (1.0, 1.25, 1.5, 2.0, 3.0, 4.0) if float((gr[m_] > g_ * 1.02).mean()) < 0.002 or g_ == 4.0)
+    clipped[s_] = float((gr[m_] > GAIN[s_] * 1.02).mean()); greys[s_] = np.clip(np.rint(gr / GAIN[s_] * 255), 0, 255)
+recon = sum(greys[s_][..., None] / 255.0 * GAIN[s_] * np.array(DEF[s_], np.float32) for s_ in greys)
+rest2 = np.clip(np.rint(fin - recon), 0, 255); comp2 = np.clip(rest2 + recon, 0, 255); e2 = np.abs(np.rint(comp2) - fin)
+print("ENG grey layers: gains", GAIN, "default composite (alpha>=128 px): max abs diff", float(e2[cov].max()), "mean", float(e2[cov].mean()), "px with diff>4:", int((e2.max(-1)[cov] > 4).sum()), "of", int(cov.sum()), "| all px max", float(e2.max()), "| clipped share", {k: round(v, 4) for k, v in clipped.items()})
+def save2(name, rgb): Image.fromarray(np.dstack([rgb, A]).astype(np.uint8), "RGBA").save(ENG + "/" + name)
+GENDER = "female" if FEM else "male"; sfx = "" if SCALE == 1 else "_x2"; PX_ = FW * SCALE; PY_ = FH * SCALE
+save2(f"{GENDER}_rest{sfx}.png", rest2)
+ORDER = ["skin", "eyes", "hair", "pants", "shoes", "top"]       # informational: the composite is additive, so order does not change the result
+IDS = {"skin": "skin_ph_01", "hair": "hair_ph_01", "eyes": "eyes_ph_01", "top": "top_ph_01", "pants": "pants_ph_01", "shoes": "shoes_ph_01"}
+layers = []
+for i, s_ in enumerate(ORDER):
+    f = f"{GENDER}_{IDS[s_]}{sfx}.png"; save2(f, np.dstack([greys[s_]] * 3))
+    layers.append({"slot": s_, "id": IDS[s_], "file": f, "draw_order": i + 1, "tintable": True, "blend": "add", "gender": GENDER, "default_tint": hexc(DEF[s_]), "gain": GAIN[s_], "palette": s_})
+man = {"gender": GENDER, "frame": [PX_, PY_], "sheet": [PX_ * NC, PY_ * 4], "columns": NC, "rows": ["down", "up", "left", "right"], "scale": SCALE,
+       "cols": {"idle": [0, 5], "walk": [6, 13], "stop": 14, "start": 15}, "aligned": "full frame, no anchors; pivot (x=frame_w/2, y=frame_h*128/144)",
+       "rest": {"file": f"{GENDER}_rest{sfx}.png", "tintable": False, "draw_order": 0, "note": "fixed part (outline, belt, strap, gloves, collar, eye whites, mouth) and the sheet alpha"},
+       "layers": layers, "palettes": PALS,
+       "composite": "out.rgb = clamp(rest.rgb + sum over layers of (layer.grey/255 * gain * tint.rgb)); out.a = rest.a; tint = chosen palette hex (or default_tint). Layers are ADDITIVE and order-independent: combine once per appearance (canvas ImageData or a shader), not by normal alpha-over stacking.",
+       "clothes": "top, pants and shoes are TINTED (3 colours each); gloves, belt, strap, collar are fixed (in rest).",
+       "default_check": {"max_abs_diff_alpha_ge_128": float(e2[cov].max()), "mean_abs_diff_alpha_ge_128": float(e2[cov].mean()), "pixels_diff_gt4_alpha_ge_128": int((e2.max(-1)[cov] > 4).sum()), "clipped_share": clipped}}
+json.dump(man, open(f"{ENG}/{GENDER}_manifest{sfx}.json", "w"), indent=1)
