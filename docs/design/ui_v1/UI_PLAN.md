@@ -28,3 +28,6 @@ ART's rough estimate for phase 5: 10-14 image sheets (frames, element and status
 
 ## Gate per screen
 Real art at phone size; touch targets 44 px or more; text 10 px floor in the mockup (raise small labels to 11-12 on device); contrast 4.5:1; element never shown by colour alone; no overlap at 844x390, 820x360, 1280x720 and portrait; safe areas; 3v3 battle with the largest Beasts; checked in the running game on a real phone before default.
+
+## Chosen direction (2026-12-27)
+Director: "I want A but with making art more visible". **A, art first** (`a_art_first_overview.png`, `a2_*.png`, `a2.py`): same Lantern & Leaf language; nameplates about 40% smaller, cards cut to half height, see-through glass and d-pad, the menu as a side rail over the world, Beast view full-bleed. Controls stay at 44 px or more (cost badges are labels, not targets). B is not pursued.
