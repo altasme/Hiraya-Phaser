@@ -1,0 +1,13 @@
+{
+ "cap": 4,
+ "jobs": [
+  {
+   "key": "M1",
+   "job_id": "bad0e3d1-e859-4d23-bee3-1444bf261e96",
+   "credits_debited": 1,
+   "status": "processing",
+   "prompt": "Use the FIRST reference image ONLY as the target painting technique: hand-painted gouache-and-watercolour, soft visible brush strokes, layered texture, rich colour, thin darker same-hue edges (never black outlines). Use the SECOND reference image for the cave rock colours and the painted look of moss-free boulders: match that blue-violet grey stone. Do NOT copy the objects as subject matter. Camera: classic top-down village role-playing game view, objects seen from the FRONT with a slight tilt from above, vertical edges stay vertical, not isometric. Glimmer Hollow cave, cool blue-violet stone, deep shadows, soft warm-neutral light from the upper left. Game asset sheet of natural cave MOSS growing ON ROCK, in one painted style, as irregular pieces: on the top row five horizontal moss strips, each a clump of soft deep-green and olive moss with tiny cushion bumps and a few small ferns, sitting on a thin sliver of dark blue-violet rock so it clearly grows out of stone, uneven lumpy upper edge, ragged lower edge; on the bottom row four rounded moss tufts that cling to the base of a rock wall, and two corner pieces (an inside corner and an outside corner) where moss wraps around a rock corner. Moss is dark, damp and muted (forest green, olive, a little teal in the shadows), highlighted on the top-left only. Not pixel art, not 3D, not a photograph, no flat vector green blobs, no hard black outlines, no text, no creatures, no people. Isolated on a plain flat pure magenta (#FF00FF) background with wide empty magenta margins between pieces, every piece complete and not cropped, no ground plane, no glow halo outside the objects. ",
+   "error": null
+  }
+ ]
+}
