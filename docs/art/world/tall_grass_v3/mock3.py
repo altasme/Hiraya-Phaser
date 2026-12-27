@@ -4,7 +4,15 @@ RW='/tmp/claude-0/s/831887272466/scratchpad/rw/'; SP='/tmp/claude-0/s/8318872724
 os.chdir(RW)
 ns={}; exec(open(SP+'render_static.py').read().split("a=sys.argv")[0],ns)
 X0,Y0,X1,Y1=11,30,33,40
+_all=ns['d']['props']
+ns['d']['props']=[p for p in _all if p['layer']=='decal']
 ns['render'](X0,Y0,X1,Y1,TG+'ground.png',True)
+ns['d']['props']=[p for p in _all if p['layer']!='decal']
+_cell=ns['cell']; ns['cell']=lambda *a,**k: Image.new('RGBA',(64,64))
+ns['render'](X0,Y0,X1,Y1,TG+'propsonly.png',True)
+ns['cell']=_cell
+ns['d']['props']=_all
+PR=Image.open(TG+'propsonly.png').convert('RGBA')
 G=Image.open(TG+'ground.png').convert('RGBA')
 # fill transparent holes (unrendered baked ground) with plain forest grass so the mockup has no black holes
 base=Image.new('RGBA',G.size); gd=ns['d']; atl=ns['G']; rng=random.Random(3)
@@ -39,6 +47,7 @@ def scene(tx,ty,frame,name):
     for y in ys:
         if y>=ty:
             for x in sorted(PATCH[y]): put('front',x,y)
+    im.alpha_composite(PR)   # RULE (Director): grass is always UNDER trees/bushes/props
     im.save(name)
 for n,(tx,ty,cx,cy) in {'inside':(16,33,17,33),'edge':(17,36,17,35),'corner':(14,34,15,34)}.items():
     scene(tx,ty,1,TG+f'm3_{n}_full.png'); im=Image.open(TG+f'm3_{n}_full.png')

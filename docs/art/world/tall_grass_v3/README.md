@@ -21,3 +21,6 @@ Answers QA's review of 12d162a (grass) and the Director's "moss not natural". No
 
 ## Rev 2 (Director: "only covers until the knee")
 Cells are now 64 x 204 px (tile top at y=140). FRONT tufts 82-106 px tall: the Tamer is covered up to the neck, shoulders and head show (`phone3_inside.jpg`). BACK tufts 104-138 px. Height fixed only: the look is still smooth vector blades, not the painted style; the painted quote is `../WORLD_PAINTED_QUOTE_GRASS_REEDS_MOSS.md`.
+
+## Layer rule (Director): grass and reeds are ALWAYS under trees, bushes and props
+Mockups now draw ground -> grass back -> Tamer -> grass front -> trees/bushes/props, so a tree trunk or canopy is never covered by grass. Plain y-sort is not enough for this (grass tips reach up over a trunk base when the tree is behind the patch). PROPOSAL for ENG: draw the grass front layer with a tree-occlusion mask (render the tree/bush sprites to a mask and erase the grass where they are, or give the grass a fixed depth band below all tree sprites and let the Tamer be drawn above it), then test a Tamer standing next to a trunk.
