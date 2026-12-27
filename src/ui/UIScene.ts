@@ -6,7 +6,7 @@ import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
-import { AUDIO_TEST, audioOn, battleResult, menuMusic, setVolumes, volumes } from '../audio/hooks';
+import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
 import { nameOf, prettyId } from '../data/names';
@@ -434,7 +434,7 @@ export class UIScene extends Phaser.Scene {
       case 'draw': this.resultTitle = 'Stalemate.'; lines.push('The fight was a stalemate. No EXP earned.'); break;
     }
     if (r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) lines.push(`${nameOf(b.speciesId)} gained ${r.rewards.expEach} EXP.`); }
-    for (const b of beasts) { const was = rd.beastsBefore[b.id]; if (was !== undefined && b.level > was) lines.push(`${nameOf(b.speciesId)} reached Level ${b.level}.`); }
+    for (const b of beasts) { const was = rd.beastsBefore[b.id]; if (was !== undefined && b.level > was) lines.push(`${nameOf(b.speciesId)} reached Level ${b.level}.`); sfx('levelup'); }
     if (r.outcome === 'captured' && r.captured) lines.push(`Captured ${nameOf(r.captured.speciesId)}! It must be tamed before it can join a battle.`);
     if (r.outcome === 'victory' && v.state.kind === 'npc' && this.init0.npcId === 'npc_ph_04') lines.push(str(d, 'ui.result.gate_opened', true) || 'The Cave Gate is open.');
     this.resultLines = lines.filter(Boolean);

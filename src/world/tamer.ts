@@ -28,7 +28,7 @@ export class Tamer {
   rx: number; ry: number;           // DRAWN position: the path position (4-direction walking only: no diagonal smoothing; kept as separate fields for the camera and sprite)
   facing: Dir = 'down';
   held: Dir | '' = '';              // the one direction currently walked (4-direction only; with two keys the scene passes the most recently pressed)
-  private movedNow = false;
+  movedNow = false;
   private queue: Tile[] = []; private easing = false;
   private phase = 0; private wasWalking = false; private walkBegan = 0; private stoppedAt = -1e9; private lastMoveAt = -1e9;
   /** meters of progress this frame, for tests and the velocity-driven animation */
@@ -84,6 +84,8 @@ export class Tamer {
     if (moved > 0) this.lastMoveAt = now;
   }
 
+  /** Walk phase 0..1 (a footstep lands at 0 and 0.5) and whether the body moved this frame; read by the footstep sound. */
+  get walkPhase(): number { return this.phase; }
   private contactFrame(): number { return (this.phase % 1) < 0.25 || (this.phase % 1) >= 0.75 ? 0 : 4; }
 
   /** Sheet frame index (row * 16 + column) for this instant. */

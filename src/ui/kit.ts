@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sfx } from '../audio/hooks';
 import { BUTTON, FONTS, INPUT, PALETTE, RADIUS, TEXT, TONE, type ButtonKind, type ControlState } from './tokens';
 
 // UI kit (ART). Warm dark panels with a gold rule, serif headings: the established Hiraya UI look. Everything scales with `u(scene)` so one layout works from a 1640x720 phone to 1920x1080 desktop.
@@ -49,7 +50,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
     hit.on('pointerover', () => draw('hover'));
     hit.on('pointerout', () => { draw('rest'); c.setScale(1); });
     hit.on('pointerdown', () => { draw('pressed'); c.setScale(0.97); });
-    hit.on('pointerup', () => { c.setScale(1); draw('hover'); onClick(); });
+    hit.on('pointerup', () => { c.setScale(1); draw('hover'); sfx('ui_click'); onClick(); });
   }
   return c;
 }
@@ -97,7 +98,7 @@ export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: num
 /** Transient notification (toast). Stacks at the bottom centre, above touch controls; never covers world art such as the Tamer Center sign. */
 export function toast(scene: Phaser.Scene, msg: string, ms = 2600, kind: 'info' | 'ok' | 'error' = 'info'): void {
   const { width, height } = scene.scale; const k = u(scene);
-  const edge = TONE[kind].edge;
+  const edge = TONE[kind].edge; if (kind !== 'info') sfx(kind === 'ok' ? 'toast_ok' : 'toast_error');
   const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: Math.round(16 * k) + 'px', color: COL.cream, align: 'center', wordWrap: { width: Math.min(width * 0.4, 520 * k) } }).setOrigin(0.5);
   const w = t.width + 36 * k, h = t.height + 20 * k;
   const bg = scene.add.rectangle(0, 0, w, h, COL.panel, 0.95).setStrokeStyle(2, edge);

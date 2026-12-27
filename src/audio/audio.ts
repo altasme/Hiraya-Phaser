@@ -50,7 +50,7 @@ export class GameAudio {
   private ambience?: Playing;
   private wanted: { music?: Area; ambience?: Area } = {};
 
-  constructor(private base = 'assets/audio/', private preloadSfx = false) {
+  constructor(private base = 'assets/audio/') {
     try { Object.assign(this.volumes, JSON.parse(localStorage.getItem(STORE) ?? '{}')); } catch { /* keep defaults */ }
   }
 
@@ -72,7 +72,7 @@ export class GameAudio {
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.connect(this.master);
       this.applyVolumes();
-      if (this.preloadSfx) for (const n of SFX_NAMES) void this.load(`PH_sfx_${n}`).catch(() => {});   // ENG: off for now (music only behind ?audio=test; the sound effect files are not shipped yet)
+      for (const n of SFX_NAMES) void this.load(`PH_sfx_${n}`).catch(() => {});
       const { music, ambience } = this.wanted;
       this.wanted = {};
       if (music) void this.playMusic(music);

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
+import { sfx } from '../audio/hooks';
 import { BEAST_SET, beastBounds, loadBeasts, readBeastBoxes } from '../art/beasts';
 import { layoutBattle, fitBackdrop, slotKey, type Bounds, type RowName as LRow, type SideName } from '../art/battle_layout';
 
@@ -309,12 +310,12 @@ export class BattleScene extends Phaser.Scene {
   private async run(e: BattleEvent): Promise<void> {
     switch (e.t) {
       case 'banner': return this.showBanner(e.text);
-      case 'card': return this.playCard(e);
-      case 'damage': return this.hit(e);
-      case 'heal': return this.heal(e);
-      case 'status': return this.statusPop(e);
-      case 'defend': { const u = this.units.get(e.actor); if (u) { u.view.defend = true; this.refreshUnit(u); this.ring(u.feet.x, u.feet.y - u.img.displayHeight / 2, 0xc9d6e0, 1.1); } return this.wait(350); }
-      case 'down': return this.defeat(e.target);
+      case 'card': sfx('card_play'); return this.playCard(e);
+      case 'damage': sfx(e.mod === 125 ? 'hit_heavy' : 'hit_light'); return this.hit(e);
+      case 'heal': sfx('heal'); return this.heal(e);
+      case 'status': sfx(e.applied ? 'debuff' : 'buff'); return this.statusPop(e);
+      case 'defend': { sfx('guard'); const u = this.units.get(e.actor); if (u) { u.view.defend = true; this.refreshUnit(u); this.ring(u.feet.x, u.feet.y - u.img.displayHeight / 2, 0xc9d6e0, 1.1); } return this.wait(350); }
+      case 'down': sfx('faint'); return this.defeat(e.target);
       case 'capture': return this.capture(e);
       case 'end': return this.finish(e.result);
       case 'log': if (/^Round \d+$/.test(e.text)) return this.wait(120);        // the header already shows the round: a second "Round N" under it repeated it and, at the end of a battle, could disagree with it (QA A3)
@@ -442,11 +443,13 @@ export class BattleScene extends Phaser.Scene {
     const pl = [...this.units.values()].find(x => x.view.side === 'player' && !x.view.down) ?? u;
     const cap = this.add.image(pl.feet.x, pl.feet.y - pl.img.displayHeight * 0.6, 'capsule').setDepth(750).setScale(this.scale.height / 1000);
     const end = new Phaser.Math.Vector2(u.feet.x, u.feet.y - u.img.displayHeight * 0.55);
+    sfx('capsule_throw');
     await this.tween({ targets: cap, x: end.x, y: { value: end.y, ease: 'Sine.easeIn' }, angle: 540, duration: 650, ease: 'Sine.easeOut' });
     this.pop('vfx_burst', end.x, end.y, 0xfff0b0, 1.4, 300);
     await this.tween({ targets: u.img, scale: 0.02, alpha: 0, duration: 340, ease: 'Cubic.easeIn' });                                    // absorbed
     await this.tween({ targets: cap, y: u.feet.y - 20, duration: 300, ease: 'Bounce.easeOut' });
-    for (let i = 0; i < e.shakes; i++) { await this.tween({ targets: cap, angle: { from: -22, to: 22 }, duration: 160, yoyo: true }); await this.wait(280); }
+    for (let i = 0; i < e.shakes; i++) { sfx('capsule_shake'); await this.tween({ targets: cap, angle: { from: -22, to: 22 }, duration: 160, yoyo: true }); await this.wait(280); }
+    sfx(e.success ? 'capsule_success' : 'capsule_fail');
     if (e.success) {
       this.pop('vfx_glow', cap.x, cap.y, 0xffe48a, 2.4, 700); this.sparkles(cap.x, cap.y, 0xffe48a, 'vfx_spark');
       await this.wait(400);
@@ -462,6 +465,7 @@ export class BattleScene extends Phaser.Scene {
   private async finish(result: 'victory' | 'defeat' | 'captured' | 'fled' | 'draw'): Promise<void> {
     this.actions = []; this.renderActions();
     if (result === 'defeat' || result === 'fled' || result === 'draw') {
+      if (result === 'fled') sfx('flee');
       await this.showBanner(result === 'defeat' ? 'Defeat' : result === 'fled' ? 'You fled.' : 'Stalemate.');
       this.onEnd?.(result);
       return;

@@ -1,8 +1,8 @@
 // Music integration (ENG), behind ?audio=test only. Uses Hiraya - Audio's player (audio.ts, claude/admiring-ritchie-m5h5qi @14cfdde): music, ambience beds and the victory/defeat stings;
-// NO sound effects or footsteps yet (the Director is still choosing them). Director rule: when a slot has two tracks, one is picked at random each time the slot starts (audio.ts MUSIC.battle).
+// Sound effects and footsteps are set C (Director: "use C", audio.ts @908d088). Director rule: when a slot has two tracks, one is picked at random each time the slot starts (audio.ts MUSIC.battle).
 // The player starts on the first tap or key (browsers block sound before that) and suspends while the tab is hidden. Volumes and mute are saved on this device.
 import { TEST_TOOLS } from '../test_tools';
-import { GameAudio, type Area } from './audio';
+import { GameAudio, type Area, type Sfx } from './audio';
 
 export const AUDIO_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('audio') === 'test';
 let audio: GameAudio | null = null;
@@ -27,6 +27,10 @@ export function battleMusic(): void { if (!audio) return; inBattle = true; void 
 /** Victory or defeat plays a sting; any other outcome (fled, captured, draw) keeps the battle track until the world resumes. */
 export function battleResult(outcome: string): void { if (audio && (outcome === 'victory' || outcome === 'defeat')) void audio.sting(outcome); }
 export function worldResumed(): void { inBattle = false; if (audio) { void audio.playMusic(area); void audio.playAmbience(area); } }
+/** One sound effect (ui_*, toast_*, encounter, card_play, hit_*, heal, buff, debuff, guard, faint, flee, capsule_*, levelup, gate_open). No-op without ?audio=test. */
+export function sfx(name: Sfx): void { if (audio) void audio.sfx(name); }
+/** Footstep. Surface: no tile-to-surface table exists yet, so the cave is stone and everything else grass (ENG assumption, logged). */
+export function footstep(): void { if (audio) void audio.step(area === 'cave' ? 'stone' : 'grass'); }
 export function volumes(): { master: number; music: number; sfx: number; muted: boolean } | null { return audio ? { ...audio.volumes } : null; }
 export function setVolumes(v: Partial<{ master: number; music: number; sfx: number; muted: boolean }>): void { audio?.setVolumes(v); }
 export function toggleMute(): void { if (audio) audio.setVolumes({ muted: !audio.volumes.muted }); }

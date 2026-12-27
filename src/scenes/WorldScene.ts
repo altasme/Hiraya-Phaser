@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
-import { battleMusic, worldMusic, worldResumed } from '../audio/hooks';
+import { battleMusic, footstep, sfx, worldMusic, worldResumed } from '../audio/hooks';
 import { CREATOR_TEST, ensureLookTexture } from '../world/looktex';
 import { Tamer, FRAME, TAMER_USE_TEST, type Dir } from '../world/tamer';
 import { playBattleTransition, type Transition } from '../battle/transition';
@@ -338,7 +338,8 @@ export class WorldScene extends Phaser.Scene {
   waiting = false;
   private onUiClosed = (): void => { if (!services.ctl.locked) this.panelOpen = false; };
 
-  private syncGate(): void { const open = services.ctl.gateOpen(); this.gateClosed.forEach(g => g.setVisible(!open)); this.gateOpenImgs.forEach(g => g.setVisible(open)); }
+  private gateWas: boolean | undefined;
+  private syncGate(): void { const open = services.ctl.gateOpen(); if (this.gateWas === false && open) sfx('gate_open'); this.gateWas = open; this.gateClosed.forEach(g => g.setVisible(!open)); this.gateOpenImgs.forEach(g => g.setVisible(open)); }
 
   walkTo(x: number, y: number): void {
     const ctl = services.ctl; const flags = new Set<string>(ctl.gateOpen() ? [services.data.region.gates[0]!.requires_flag] : []);
@@ -368,6 +369,7 @@ export class WorldScene extends Phaser.Scene {
     this.scene.stop('UI'); this.tr?.dispose();
     const ctl = services.ctl;
     this.tr = playBattleTransition(this, { kind: this.encNpc ? 'npc' : 'wild', habitat: habitatAt(services.data.region, ctl.x, ctl.y), ...(this.encNpc ? { banner: `${plainName(nameOf(this.encNpc))} challenges you!` } : {}) });
+    sfx('encounter');   // ?audio=test only
     services.flow.confirm();
   }
   private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
@@ -508,7 +510,8 @@ export class WorldScene extends Phaser.Scene {
     this.tamer.held = d;
     // Real elapsed time, not Phaser's smoothed delta (the smoothing averages frame times and made walking about 7 % slow when frames are long); capped so a stall does not teleport the Tamer.
     const realDt = this.lastUpdateAt < 0 ? delta : Math.min(100, Math.max(0, time - this.lastUpdateAt)); this.lastUpdateAt = time;
-    this.tamer.update(time, realDt);
+    const ph0 = this.tamer.walkPhase; this.tamer.update(time, realDt);
+    if (this.tamer.movedNow && Math.floor(this.tamer.walkPhase * 2) !== Math.floor(ph0 * 2)) footstep();   // ?audio=test only: a step at phase 0 and 0.5
     const px = (this.tamer.rx + 0.5) * T, py = (this.tamer.ry + 0.5) * T;
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);

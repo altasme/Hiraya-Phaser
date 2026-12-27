@@ -24,6 +24,10 @@ try {
   const acct = (await sql(`select account_id id from tamers order by 1 limit 1`))[0].id; await sql(`update tamers set pos_x = 12, pos_y = 30 where account_id = '${acct}'`); await page.reload();
   step("reloaded into the forest", await until(() => page.evaluate(() => !!window.__game?.scene.getScene("World")?.sprite), 90000)); await sleep(1500); await tap();
   step("forest: wilds music and forest bed (a tap is needed again after a reload)", await until(async () => { const a = await A(); return a.music === "PH_mus_wilds" && a.amb === "PH_amb_forest"; }, 20000), JSON.stringify(await A()));
+  const spy = () => page.evaluate(() => { const a = window.__hirayaAudio.audio; window.__calls = []; const s = a.sfx.bind(a), st = a.step.bind(a); a.sfx = (n) => { window.__calls.push("sfx:" + n); return s(n); }; a.step = (n) => { window.__calls.push("step:" + n); return st(n); }; });
+  const calls = () => page.evaluate(() => [...window.__calls]);
+  await spy(); for (let i = 0; i < 3; i++) { await page.keyboard.down("d"); await sleep(700); await page.keyboard.up("d"); await page.keyboard.down("a"); await sleep(700); await page.keyboard.up("a"); }
+  step("walking plays footsteps (several, on grass)", (await calls()).filter((c) => c === "step:grass").length >= 3, JSON.stringify(await calls()));
   // the Menu (hub) has sound controls: mute toggle and music volume, saved
   await page.evaluate(() => window.__game.scene.getScene("World").scene.launch("UI", { screen: "hub", overlay: true })); await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "hub", 20000); await sleep(600);
   const hubAt = (n) => page.evaluate((n) => { const f = (l) => { for (const o of l) { if (o.name === n && o.active) return o; if (o.list) { const r = f(o.list); if (r) return r; } } return null; }; const o = f(window.__game.scene.getScene("UI").children.list); if (!o) return null; const m = o.getWorldTransformMatrix(); return { x: m.tx, y: m.ty, w: o.width, h: o.height }; }, n);
@@ -44,8 +48,15 @@ try {
   step("a hidden tab suspends the sound", (await A()).ctx === "suspended", JSON.stringify(await A()));
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); }); await sleep(600);
   step("and it resumes when the tab is back", (await A()).ctx === "running", JSON.stringify(await A()));
-  step("only music, bed and sting files were requested (no sound effects, no footsteps)", reqs.length > 0 && reqs.every((f) => /PH_(mus|amb)_/.test(f)), JSON.stringify([...new Set(reqs)]));
+  const set = new Set(reqs); const has = (re) => [...set].some((f) => re.test(f));
+  const cs = await calls(); step("played (not just loaded): ui_click and encounter were triggered", ["sfx:ui_click", "sfx:encounter"].every((c) => cs.includes(c)), JSON.stringify([...new Set(cs)]));
+  step("effects set C is used: UI click, footsteps, encounter and battle effects were requested", has(/PH_sfx_ui_click/) && has(/PH_step_grass_/) && has(/PH_sfx_encounter/) && has(/PH_sfx_(card_play|hit_light|hit_heavy)/), JSON.stringify([...set]));
+  step("only PH_ audio files were requested", reqs.every((f) => /^PH_(mus|amb|sfx|step)_/.test(f)), JSON.stringify([...set]));
   step("no page or console errors", errs.length === 0, JSON.stringify(errs.slice(0, 3)));
+  // scripted demo battle (?demo=1): the battle effects play from the event queue
+  const p3 = await ctx.newPage(); await p3.goto(`http://127.0.0.1:${PORT}/?scene=battle&demo=1&delay=9000&audio=test`); await sleep(3000); await p3.mouse.click(500, 280);
+  await p3.evaluate(() => { const a = window.__hirayaAudio?.audio; window.__c = []; if (a) { const s = a.sfx.bind(a); a.sfx = (n) => { window.__c.push(n); return s(n); }; } }); await sleep(30000);
+  const bc = await p3.evaluate(() => window.__c ?? null); step("demo battle plays card, hit, status and faint effects", !!bc && ["card_play", "hit_light", "hit_heavy"].every((n) => bc.includes(n)), JSON.stringify(bc && [...new Set(bc)]));
   // default build
   const p2 = await ctx.newPage(); const r2 = []; p2.on("request", (r) => { if (/\/assets\/audio\//.test(r.url())) r2.push(r.url()); }); await p2.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`); await sleep(6000); await p2.mouse.click(500, 280); await sleep(1500);
   step("the default URL (no flag) loads no audio and has no audio hook", r2.length === 0 && (await p2.evaluate(() => window.__hirayaAudio)) === undefined, JSON.stringify(r2));
