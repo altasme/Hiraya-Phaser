@@ -1,4 +1,4 @@
-import { CREATOR_TEST } from '../world/looktex';
+import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { fromServer, type ServerAppearance } from '../world/appearance';
 import Phaser from 'phaser';
 import { TEST_TOOLS } from '../test_tools';
@@ -88,6 +88,7 @@ export class BootScene extends Phaser.Scene {
       const me = await services.api.me();
       if (!me.ok) { this.openUi('login'); return; }
       if (!me.data!.tamer) { this.openUi('creation'); return; }
+      if (CREATOR_TEST) await preloadLayers().catch(() => undefined);   // a failed load draws the plain sheet
       services.myLook = CREATOR_TEST ? fromServer((me.data!.tamer as { appearance?: Partial<ServerAppearance> }).appearance) : undefined;
       const beasts = await services.api.beasts();
       if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }

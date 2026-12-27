@@ -6,7 +6,7 @@ import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
-import { CREATOR_TEST } from '../world/looktex';
+import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
 import { nameOf, prettyId } from '../data/names';
 import { str } from '../data/gamedata';
@@ -107,6 +107,7 @@ export class UIScene extends Phaser.Scene {
         if (su && this.fm) { this.fm = FormationModel.create([...this.fm.beasts.values()], su.formation.positions, su.formation.reserve, this.fm.version); this.fcorr = su.corrections.length > 0; for (const c of su.corrections) this.fm.highlighted[c.position] = true; }
         this.fm0 = this.fm?.clone(); this.selected = '';
       }
+      if (s === 'creation' && CREATOR_TEST) await preloadLayers();   // ART's layer files, only on ?creator=test
       if (s === 'tamercenter') { const r = await api.recoveryCenter(); this.center = r.ok ? r.data!.center : undefined; }
       if (s === 'wallet') { const r = await api.wallet(); this.wallet = r.ok ? r.data!.wallet : undefined; }
       if (s === 'starter') { const r = await api.starters(); this.starters = r.ok ? r.data!.starters.filter(x => services.data.species[x.speciesId]?.starter) : []; if (!this.selected || !this.starters.some(x => x.speciesId === this.selected)) this.selected = this.starters[0]?.speciesId ?? ''; }

@@ -1,57 +1,46 @@
-// Tamer look -> drawn sheet (ENG, TAMER_PLAN section 4). PLACEHOLDER compositor until ART's layer files arrive: it recolours the approved walking sheet by region
-// (skin, hair, eye colour in the front view, top, pants, shoes) so the colour choices show everywhere the Tamer is drawn, in all 64 frames, with the same frame layout.
-// NOT drawn yet (needs ART layers, the manifest below is where they plug in): gender body, hair style, eye style, facial hair. Pure pixel code, no Phaser, so it is unit-testable.
-import { sanitize, type Look } from './appearance';
+// Tamer look -> drawn sheet (ENG, TAMER_PLAN section 4), using ART's recolourable layers (art/tamer-layers-v1 @ea6d756, docs/art/tamer/layers_v1/README.md):
+//   rgb = rest + sum over slots of layer_slot * new_colour / default_colour, clamped, alpha = rest.alpha.   Same 16x4 frames of 96x144 as the live sheet; male and female have their own set.
+// Male at the default colours reproduces the live walk_natural sheet exactly (tested). NOT drawn yet (needs painted layers, see ART's quote): hair style, eye style, facial hair.
+// Pure pixel code, no Phaser, unit-testable.
+import { sanitize, type Gender, type Look } from './appearance';
 
 export const SHEET = { w: 96, h: 144, cols: 16, rows: 4 } as const;
-type RGB = readonly [number, number, number];
-/** PH_ colour tables. Index = option number - 1. Base (option 1) of skin/hair/top/pants/shoes/eyes is the approved sheet's own colour, so the default look is unchanged. */
-export const SKIN: RGB[] = [[226, 158, 111], [247, 215, 184], [240, 190, 140], [190, 130, 90], [150, 98, 66], [100, 64, 44]];
-export const HAIR: RGB[] = [[96, 59, 39], [30, 24, 22], [200, 160, 80], [160, 60, 36], [170, 170, 176], [70, 90, 170]];
-export const EYES: RGB[] = [[160, 90, 50], [60, 110, 190], [70, 140, 80], [120, 120, 126]];
-export const TOP: RGB[] = [[41, 98, 112], [150, 50, 50], [70, 120, 60]];
-export const PANTS: RGB[] = [[113, 82, 54], [50, 62, 100], [100, 100, 106]];
-export const SHOES: RGB[] = [[65, 38, 29], [28, 28, 32], [200, 196, 184]];
-/** Reference brightness of each region in the base sheet; shading is kept by scaling the target colour by value / reference. */
-const REF = { skin: 0.9, hair: 0.36, eye: 0.42, top: 0.44, pants: 0.44, shoes: 0.25 } as const;
+export type Slot = 'skin' | 'top' | 'pants' | 'shoes' | 'hair' | 'eyes';
+export const SLOTS: readonly Slot[] = ['skin', 'top', 'pants', 'shoes', 'hair', 'eyes'];
+export type RGB = readonly [number, number, number];
+/** ART's default colour per slot (layers.json). */
+export const DEFAULTS: Record<Gender, Record<Slot, RGB>> = {
+  male: { skin: [226, 158, 111], top: [41, 98, 112], pants: [158, 124, 84], shoes: [96, 57, 41], hair: [81, 49, 35], eyes: [101, 50, 20] },
+  female: { skin: [237, 158, 101], top: [41, 98, 112], pants: [158, 124, 84], shoes: [96, 57, 41], hair: [120, 53, 26], eyes: [53, 77, 34] },
+};
+/** ART's palettes (tools/art/tamer_layers_compose.py); null = the body's own default colour. Option number n (1-based) is entry n-1. */
+const PAL: Record<Slot, (RGB | null)[]> = {
+  skin: [null, [244, 206, 172], [238, 188, 146], [196, 130, 90], [150, 98, 64], [104, 68, 46]],   // option 1 = the body's own skin (ART's s3 for the male), so the default look is the live sheet; then ART's s1, s2, s4, s5, s6
+  hair: [null, [44, 38, 40], [128, 56, 34], [190, 92, 40], [214, 176, 96], [150, 150, 156]],
+  eyes: [null, [40, 90, 170], [50, 130, 70], [110, 70, 160]],
+  top: [null, [168, 62, 54], [60, 120, 70]],
+  pants: [null, [62, 70, 96], [70, 70, 76]],
+  shoes: [null, [52, 58, 74], [150, 110, 70]],
+};
+/** The colour of option n (1-based) for a slot and body. */
+export const colourOf = (slot: Slot, n: number, g: Gender): RGB => PAL[slot][n - 1] ?? DEFAULTS[g][slot];
+/** All colours of a slot for one body, for swatches. */
+export const swatches = (slot: Slot, g: Gender): RGB[] => PAL[slot].map((c) => c ?? DEFAULTS[g][slot]);
+/** The six colours a look asks for. */
+export function coloursOf(lookIn: Partial<Look>): Record<Slot, RGB> {
+  const l = sanitize(lookIn), g = l.gender;
+  return { skin: colourOf('skin', l.skin, g), top: colourOf('top', l.top, g), pants: colourOf('pants', l.pants, g), shoes: colourOf('shoes', l.shoes, g), hair: colourOf('hair', l.hairColor, g), eyes: colourOf('eyes', l.eyeColor, g) };
+}
+export interface LayerSet { rest: ArrayLike<number>; layers: Record<Slot, ArrayLike<number>> }
 
-function hsv(r: number, g: number, b: number): [number, number, number] {
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
-  if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
-  return [h, mx ? d / mx : 0, mx / 255];
-}
-type Region = 'skin' | 'hair' | 'eye' | 'top' | 'pants' | 'shoes' | null;
-/** Which part of the Tamer a base-sheet pixel belongs to, from its colour and its row inside the frame. Outlines (very dark) and the belt/strap/collar are left alone. */
-export function regionOf(r: number, g: number, b: number, x: number, y: number, frontFace: boolean): Region {
-  const [h, s, v] = hsv(r, g, b);
-  if (v < 0.2) return null;                                                   // outlines
-  if (h >= 180 && h <= 205 && s > 0.45) return 'top';
-  if (h >= 14 && h <= 31 && s >= 0.3) {
-    if (v >= 0.68 && y < 122) return 'skin';
-    if (frontFace && y >= 26 && y <= 31 && ((x >= 38 && x <= 43) || (x >= 50 && x <= 55)) && v < 0.6 && s > 0.5) return 'eye';   // the two irises of the front view
-    if (y <= 36 && v < 0.55) return 'hair';
-    if (y >= 106) return 'shoes';
-    if (h >= 25 && v >= 0.33 && v < 0.6 && y >= 72 && y <= 104) return 'pants';
-  }
-  return null;
-}
-/** Returns a recoloured copy of an RGBA sheet (SHEET.w*cols by SHEET.h*rows). Row 0 is the front view, which is the only one with visible eyes. */
-export function recolorSheet(base: ArrayLike<number>, lookIn: Partial<Look>): Uint8ClampedArray<ArrayBuffer> {
-  const look = sanitize(lookIn), W = SHEET.w * SHEET.cols, H = SHEET.h * SHEET.rows, out = new Uint8ClampedArray(W * H * 4);
-  const target: Record<Exclude<Region, null>, RGB> = { skin: SKIN[look.skin - 1]!, hair: HAIR[look.hairColor - 1]!, eye: EYES[look.eyeColor - 1]!, top: TOP[look.top - 1]!, pants: PANTS[look.pants - 1]!, shoes: SHOES[look.shoes - 1]! };
-  const on: Record<Exclude<Region, null>, boolean> = { skin: look.skin !== 1, hair: look.hairColor !== 1, eye: look.eyeColor !== 1, top: look.top !== 1, pants: look.pants !== 1, shoes: look.shoes !== 1 };   // option 1 = the sheet's own colour: keep its pixels exactly
-  const unchanged = !Object.values(on).some(Boolean);
-  for (let py = 0; py < H; py++) {
-    const fy = py % SHEET.h, row = Math.floor(py / SHEET.h);
-    for (let px = 0; px < W; px++) {
-      const i = (py * W + px) * 4, r = base[i]!, g = base[i + 1]!, b = base[i + 2]!, a = base[i + 3]!;
-      out[i] = r; out[i + 1] = g; out[i + 2] = b; out[i + 3] = a;
-      if (unchanged || a === 0) continue;
-      const reg = regionOf(r, g, b, px % SHEET.w, fy, row === 0);
-      if (!reg || !on[reg]) continue;
-      const k = hsv(r, g, b)[2] / REF[reg], t = target[reg];
-      out[i] = Math.round(t[0] * k); out[i + 1] = Math.round(t[1] * k); out[i + 2] = Math.round(t[2] * k);
-    }
+/** Composites one body's layers with the colours of a look into an RGBA sheet (SHEET.w*cols by SHEET.h*rows). */
+export function composeSheet(set: LayerSet, lookIn: Partial<Look>): Uint8ClampedArray<ArrayBuffer> {
+  const look = sanitize(lookIn), want = coloursOf(look), def = DEFAULTS[look.gender], n = SHEET.w * SHEET.cols * SHEET.h * SHEET.rows, out = new Uint8ClampedArray(n * 4);
+  const k: Record<Slot, [number, number, number]> = {} as never; for (const s of SLOTS) k[s] = [want[s][0] / def[s][0], want[s][1] / def[s][1], want[s][2] / def[s][2]];
+  for (let i = 0; i < n * 4; i += 4) {
+    let r = set.rest[i]!, g = set.rest[i + 1]!, b = set.rest[i + 2]!;
+    for (const s of SLOTS) { const L = set.layers[s], kk = k[s]; r += L[i]! * kk[0]; g += L[i + 1]! * kk[1]; b += L[i + 2]! * kk[2]; }
+    out[i] = Math.floor(Math.min(255, r)); out[i + 1] = Math.floor(Math.min(255, g)); out[i + 2] = Math.floor(Math.min(255, b)); out[i + 3] = set.rest[i + 3]!;
   }
   return out;
 }

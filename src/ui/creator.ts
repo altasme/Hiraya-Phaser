@@ -3,20 +3,20 @@
 import Phaser from 'phaser';
 import { COL, FONT, button, field, heading, panel, text } from './kit';
 import { COUNTS, randomLook, sanitize, DEFAULT_LOOK, toServer, type Look, type ServerAppearance } from '../world/appearance';
-import { EYES, HAIR, PANTS, SHOES, SKIN, TOP } from '../world/compose';
+import { swatches, type Slot } from '../world/compose';
 import { ensureLookTexture } from '../world/looktex';
 import { IDLE_FRAMES, WALK_FRAMES, ROW, COLS, FRAME, type Dir } from '../world/tamer';
 
 type Tab = 'Body' | 'Face' | 'Hair' | 'Outfit';
 type Num = 'skin' | 'hairStyle' | 'hairColor' | 'eyeStyle' | 'eyeColor' | 'facialHair' | 'top' | 'pants' | 'shoes';
-interface Row { label: string; key: Num | 'gender'; count: number; first: number; pending: boolean; swatch?: readonly (readonly [number, number, number])[]; maleOnly?: boolean }
+interface Row { label: string; key: Num | 'gender'; count: number; first: number; pending: boolean; swatch?: Slot; maleOnly?: boolean }
 /** `pending` = the choice is kept and saved but its shape is not drawn until ART's layer files arrive (the colours already show). */
 const TABS: Record<Tab, Row[]> = {
-  Body: [{ label: 'Gender', key: 'gender', count: 2, first: 0, pending: true }, { label: 'Skin tone', key: 'skin', count: COUNTS.skin, first: 1, pending: false, swatch: SKIN }],
-  Face: [{ label: 'Eyes', key: 'eyeStyle', count: COUNTS.eyeStyle, first: 1, pending: true }, { label: 'Eye colour', key: 'eyeColor', count: COUNTS.eyeColor, first: 1, pending: false, swatch: EYES },
+  Body: [{ label: 'Gender', key: 'gender', count: 2, first: 0, pending: false }, { label: 'Skin tone', key: 'skin', count: COUNTS.skin, first: 1, pending: false, swatch: 'skin' }],
+  Face: [{ label: 'Eyes', key: 'eyeStyle', count: COUNTS.eyeStyle, first: 1, pending: true }, { label: 'Eye colour', key: 'eyeColor', count: COUNTS.eyeColor, first: 1, pending: false, swatch: 'eyes' },
     { label: 'Facial hair', key: 'facialHair', count: COUNTS.facialHair + 1, first: 0, pending: true, maleOnly: true }],
-  Hair: [{ label: 'Hair style', key: 'hairStyle', count: COUNTS.hairStyle, first: 1, pending: true }, { label: 'Hair colour', key: 'hairColor', count: COUNTS.hairColor, first: 1, pending: false, swatch: HAIR }],
-  Outfit: [{ label: 'Top', key: 'top', count: COUNTS.top, first: 1, pending: false, swatch: TOP }, { label: 'Pants', key: 'pants', count: COUNTS.pants, first: 1, pending: false, swatch: PANTS }, { label: 'Shoes', key: 'shoes', count: COUNTS.shoes, first: 1, pending: false, swatch: SHOES }],
+  Hair: [{ label: 'Hair style', key: 'hairStyle', count: COUNTS.hairStyle, first: 1, pending: true }, { label: 'Hair colour', key: 'hairColor', count: COUNTS.hairColor, first: 1, pending: false, swatch: 'hair' }],
+  Outfit: [{ label: 'Top', key: 'top', count: COUNTS.top, first: 1, pending: false, swatch: 'top' }, { label: 'Pants', key: 'pants', count: COUNTS.pants, first: 1, pending: false, swatch: 'pants' }, { label: 'Shoes', key: 'shoes', count: COUNTS.shoes, first: 1, pending: false, swatch: 'shoes' }],
 };
 const DIRS: Dir[] = ['down', 'right', 'up', 'left'];
 const hex = (c: readonly [number, number, number]): number => (c[0] << 16) | (c[1] << 8) | c[2];
@@ -28,7 +28,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const p = panel(scene, W - 2 * M, H - 2 * M); p.setPosition(W / 2, H / 2); root.add(p);
   const L = -W / 2 + M, T = -H / 2 + M, R = W / 2 - M, Bt = H / 2 - M;                                    // panel edges in the panel's own coordinates
   p.add(heading(scene, L + 16 * s, T + 18 * s, 'Create your Tamer', 22 * s).setOrigin(0, 0.5));
-  p.add(text(scene, R - 14 * s, T + 18 * s, '* shape arrives with the final art; colours already show', 11 * s, COL.dim).setOrigin(1, 0.5));
+  p.add(text(scene, R - 14 * s, T + 18 * s, '* shape arrives with the final art; the choice is saved', 11 * s, COL.dim).setOrigin(1, 0.5));
   let look: Look = { ...DEFAULT_LOOK }, tab: Tab = 'Body', dirIx = 0, walking = true, frameClock = 0;
   const bottomY = Bt - B / 2 - G, rowsTop = T + 36 * s;
 
@@ -65,7 +65,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
       else if (off) label = 'Not offered';
       else if (row.key === 'facialHair') label = look.facialHair === 0 ? 'None' : `Style ${look.facialHair}`;
       else label = `${get()} of ${row.count}`;
-      if (row.swatch && !off) { const c = row.swatch[get() - 1]!; dyn.add(scene.add.rectangle(mid - 42 * s, y, 26 * s, 26 * s, hex(c), 1).setStrokeStyle(2, COL.gold, 0.8)); dyn.add(text(scene, mid - 22 * s, y, label, 15 * s, COL.cream).setOrigin(0, 0.5)); }
+      if (row.swatch && !off) { const c = swatches(row.swatch, look.gender)[get() - 1]!; dyn.add(scene.add.rectangle(mid - 42 * s, y, 26 * s, 26 * s, hex(c), 1).setStrokeStyle(2, COL.gold, 0.8)); dyn.add(text(scene, mid - 22 * s, y, label, 15 * s, COL.cream).setOrigin(0, 0.5)); }
       else dyn.add(text(scene, mid, y, label, 15 * s, off ? COL.dim : COL.cream).setOrigin(0.5));
     });
   };
