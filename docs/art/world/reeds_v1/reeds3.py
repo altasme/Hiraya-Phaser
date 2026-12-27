@@ -11,11 +11,25 @@ def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 def col(t, hue, shade):
     c = lerp(BASE, MID, t / 0.38) if t < 0.38 else lerp(MID, TIP, ((t - 0.38) / 0.62) ** 0.9)
     return tuple(int(max(0, min(255, (c[i] + hue[i]) * shade))) for i in range(3))
+import json
+def _load_tufts():
+    RW = '/tmp/claude-0/s/831887272466/scratchpad/rw/'
+    fr = json.load(open(RW + 'public/assets/data/world_ph__art_layer_v2.json'))['props_atlas']['frames']
+    atl = Image.open(RW + 'public/assets/world/placeholder/world_ph__props_atlas.png').convert('RGBA'); L = []
+    for k in ('x_tuft_a', 'x_tuft_b'):
+        f = fr[k]; im = atl.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])); a = np.asarray(im).astype(np.float32); h = a.shape[0]
+        rr, gg, bb = a[..., 0], a[..., 1], a[..., 2]
+        a[..., 3] = np.where((np.arange(h)[:, None] > h * 0.6) & (rr > gg - 4), 0, a[..., 3])   # drop the pink dirt rim at the base
+        a[..., 0] = np.minimum(a[..., 0], a[..., 1] * 0.95)   # kill orange seed tips
+        for c, m in enumerate((0.8, 0.84, 0.62)): a[..., c] = np.clip(a[..., c] * m, 0, 255)
+        L.append(Image.fromarray(a.astype(np.uint8), 'RGBA'))
+    return L
+TUFTS = _load_tufts()
 def blade(d, x0, y0, h, tipdx, bw, sway, hue, shade):
     n = 12; P = []
     for i in range(n + 1):
         t = i / n
-        P.append((x0 + tipdx * t ** 1.6 + sway * t ** 2, y0 - h * t, bw / 2 * (1 - t) ** 0.65 + 0.2, t))
+        P.append((x0 + tipdx * t ** 1.6 + sway * t ** 2, y0 - h * t, (bw / 2 * (1 - t) ** 0.65 + 0.2) * min(1.0, 0.03 + t / 0.45), t))
     for i in range(n):
         (x1, y1, w1, t1), (x2, y2, w2, t2) = P[i], P[i + 1]; t = (t1 + t2) / 2
         c = col(t, hue, shade); Lc = tuple(min(255, int(v * 1.10)) for v in c); Rc = tuple(int(v * 0.76) for v in c)
@@ -23,7 +37,8 @@ def blade(d, x0, y0, h, tipdx, bw, sway, hue, shade):
         d.polygon([(x1 * SS, y1 * SS), (x2 * SS, y2 * SS), ((x2 + w2) * SS, y2 * SS), ((x1 + w1) * SS, y1 * SS)], fill=Rc + (255,))
 def cattail(d, x0, y0, h, sway):
     n = 10; P = [(x0 + sway * (i / n) ** 2 + 1.5 * (i / n) ** 1.5, y0 - h * i / n) for i in range(n + 1)]
-    d.line([(px * SS, py * SS) for px, py in P], fill=(92, 98, 52, 255), width=int(1.9 * SS))
+    for i in range(n):
+        wd = max(1, int((0.25 + 1.65 * min(1.0, (i + 1) / 5.0)) * SS)); d.line([(P[i][0] * SS, P[i][1] * SS), (P[i + 1][0] * SS, P[i + 1][1] * SS)], fill=(92, 98, 52, 255), width=wd)
     cx, cy = P[-1]; hl = 15; hw = 3.4
     for k in range(12):
         t = k / 11; yy = cy + hl * t * 0.15 - hl * (1 - t) * 0.95 + 0; w = hw * math.sin(math.pi * (0.12 + 0.76 * t))
@@ -68,16 +83,18 @@ def render(seed, layer, frame, mask):
             for dx in (-W, 0, W):
                 if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
                 cattail(d, t['x'] + dx + 1.5, base_y, top, sh)
+    out = img.resize((W, H), Image.LANCZOS)
     if layer == 'front' and mask & 4:
-        gr = random.Random(seed + 77)
-        for k in range(10):
-            gx = (k * W / 10 + gr.uniform(-3, 3)) % W; gy = TOP + 54 + gr.uniform(0, 9); gh = gr.uniform(20, 36); hue = (gr.uniform(-8, 8), gr.uniform(-6, 8), gr.uniform(-6, 6))
-            for j in range(5):
-                fr = (j - 2) / 2.0
-                for dx in (-W, 0, W):
-                    if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
-                    blade(d, gx + dx + fr * 2.2, gy + abs(fr) * 1.5, gh * (1 - 0.3 * abs(fr)), fr * 6.0 + gr.uniform(-1, 1), 4.6, 0.0, hue, gr.uniform(0.92, 1.1))
-    out = img.resize((W, H), Image.LANCZOS); a = np.asarray(out).astype(np.float32)
+        gr = random.Random(seed + 77); n_t = 5
+        for k in range(n_t):
+            sp = TUFTS[gr.randrange(len(TUFTS))].copy()
+            sc = gr.uniform(0.7, 1.15); sp = sp.resize((max(8, int(sp.width * sc)), max(8, int(sp.height * sc))), Image.LANCZOS)
+            if gr.random() < 0.5: sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
+            gx = (k * W / n_t + gr.uniform(-9, 9)) % W; gy = TOP + 60 + gr.uniform(-2, 9)
+            for dx in (-W, 0, W):
+                if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
+                out.alpha_composite(sp, (int(gx + dx - sp.width / 2), int(gy - sp.height * 0.84)))
+    a = np.asarray(out).astype(np.float32)
     al = a[..., 3] / 255.0
     edge = (al > 0.55) & (ndi.minimum_filter(al, size=3) < 0.35); a[..., :3] = np.where(edge[..., None], a[..., :3] * 0.68, a[..., :3])
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')

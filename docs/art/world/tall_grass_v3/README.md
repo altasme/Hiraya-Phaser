@@ -30,3 +30,6 @@ Same bottom-edge fix as the reeds (irregular faded base where a side has no neig
 
 ## Rev 4: pointed roots + ground tufts (replaces rev 3 blur fade)
 Same change as the reeds. Close crop: `close_bottom_grass.jpg`.
+
+## Rev 5: pointed strokes + painted ground tufts
+Rev 4 had a bug (the root taper was never applied, so blades ended in blunt rectangles). Fixed: every blade and cattail stem now tapers to a point at its root, root depths vary. The ground row is built from the game painted tuft props (`x_tuft_a/b`, tinted, pink dirt rim and orange seed tips removed), 5 per tile with jittered position, size and flip. The scripts read the props atlas from the worktree path `rw/`; they are generators, the committed cells are the output.
