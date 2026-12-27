@@ -7,7 +7,7 @@ from patches import KEY, paths_from, dilate
 r = json.load(open(sys.argv[1])); g = grid(r); W, H = r["size"]
 walk = lambda x, y: 0 <= x < W and 0 <= y < H and not g[y][x]
 keys = set(KEY.values()); route = paths_from(g, KEY["spawn"], keys)
-for zone, pre, name in (("hab_dense_forest", "gp", "grass_patches_v2.json"), ("hab_river_lake", "rp", "reed_patches_v2.json")):
+for zone, pre, name in (("hab_dense_forest", "gp", "grass_patches_v2.json"), ("hab_river_lake", "rp", "reed_patches_v2.json"), ("hab_cave", "mp", "mist_patches_v1.json")):
     tiles = {(x, y) for z in r["habitat_zones"] if z["habitat"] == zone for rx, ry, rw, rh in z["rects"] for y in range(ry, ry + rh) for x in range(rx, rx + rw) if walk(x, y)}
     left = set(tiles); comps = []
     while left:
@@ -18,6 +18,6 @@ for zone, pre, name in (("hab_dense_forest", "gp", "grass_patches_v2.json"), ("h
                 if n in left: left.discard(n); c.append(n); st.append(n)
         comps.append(sorted(c))
     comps.sort(key=lambda c: -len(c))
-    json.dump({"note": "DES full-zone cover v2 (Director: fill all encounter areas). Non-solid, no collision change.", "zone": zone, "patches": [{"id": f"{pre}_{i+1:02d}", "tiles": [list(t) for t in c]} for i, c in enumerate(comps)]}, open(f"{sys.argv[2]}/{name}", "w"))
+    json.dump({"note": "DES full-zone cover (Director: fill all encounter areas; cave = low mist, town = clear). Non-solid, no collision change.", "zone": zone, "patches": [{"id": f"{pre}_{i+1:02d}", "tiles": [list(t) for t in c]} for i, c in enumerate(comps)]}, open(f"{sys.argv[2]}/{name}", "w"))
     onroute = tiles & route; onkey = tiles & dilate(keys, 0)
     print(zone, "tiles", len(tiles), "components", len(comps), [len(c) for c in comps][:8], "on spawn->key routes", len(onroute), "on key tiles", sorted(onkey))
