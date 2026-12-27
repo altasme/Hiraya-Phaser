@@ -20,6 +20,9 @@ export class TallGrass {
   private cells = new Map<string, Cell>();
   private live = new Map<string, Live>();
   private queue: Live[] = [];
+  /** Low-frame-rate guard (QA, phones): if the game stays under 24 fps for 4 s (after an 8 s warm-up) the sway and rustle stop for the rest of the session; the grass keeps its look, only the animation goes. Shared by grass and reeds. ?grasscalm=1 forces it. */
+  static calm = typeof location !== 'undefined' && new URLSearchParams(location.search).get('grasscalm') === '1';
+  private t0 = -1; private lowSince = 0;
   private ready = false; private loading = false; private lastTile = ''; private lastManage = -1e9; private lastDistCheck = -1e9;
   private fetched: Promise<void> | null = null;
   constructor(private scene: Phaser.Scene, private sorted: Occluder[], private fam: Family, private avoid: () => Avoid) {}
@@ -40,7 +43,7 @@ export class TallGrass {
       const set = new Set<string>(); for (const p of data.patches) for (const [x, y] of p.tiles) if (!skip.has(x + ',' + y)) set.add(x + ',' + y);
       const mask = (x: number, y: number): number => (set.has(x + ',' + (y - 1)) ? 0 : 1) | (set.has(x + 1 + ',' + y) ? 0 : 2) | (set.has(x + ',' + (y + 1)) ? 0 : 4) | (set.has(x - 1 + ',' + y) ? 0 : 8);   // N,E,S,W bit = that side has NO neighbour (ART)
       for (const k of set) { const [x, y] = k.split(',').map(Number) as [number, number]; this.cells.set(k, { x, y, v: y % 2, m: mask(x, y) }); }
-      (window as unknown as Record<string, unknown>)['__' + this.fam] = { count: () => this.cells.size, resident: () => this.live.size, baked: () => [...this.live.values()].filter((l) => l.baked).length, near: () => [...this.live.values()].filter((l) => l.near).length, loadAll: () => this.loadAll(), check: () => this.checkAll(), probe: (x: number, y: number) => this.probe(x, y), ready: () => this.ready, has: (x: number, y: number) => this.cells.has(x + ',' + y) };
+      (window as unknown as Record<string, unknown>)['__' + this.fam] = { count: () => this.cells.size, resident: () => this.live.size, baked: () => [...this.live.values()].filter((l) => l.baked).length, calm: () => TallGrass.calm, near: () => [...this.live.values()].filter((l) => l.near).length, loadAll: () => this.loadAll(), check: () => this.checkAll(), probe: (x: number, y: number) => this.probe(x, y), ready: () => this.ready, has: (x: number, y: number) => this.cells.has(x + ',' + y) };
     } catch { /* decoration only: no grass if the layout cannot be fetched */ }
   }
 
@@ -72,7 +75,10 @@ export class TallGrass {
       const tx = Math.round(tamer.rx), ty = Math.round(tamer.ry), key = tx + ',' + ty;
       if (key !== this.lastTile) { this.lastTile = key; if (this.cells.has(key)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) l.rustleUntil = now + 700; } }
     }
+    if (this.t0 < 0) this.t0 = now;
+    if (!TallGrass.calm && now - this.t0 > 8000) { const fps = this.scene.game.loop.actualFps; if (fps < 24) { if (!this.lowSince) this.lowSince = now; else if (now - this.lowSince > 4000) TallGrass.calm = true; } else this.lowSince = 0; }
     for (const l of this.live.values()) {
+      if (TallGrass.calm) { if (l.back.frame.name !== '0') { l.back.setFrame('0'); l.front?.setFrame('0'); } continue; }
       const step = now < l.rustleUntil ? 90 : 260, f = String((Math.floor(now / step) + l.phase) % 3);
       if (l.back.frame.name !== f) { l.back.setFrame(f); l.front?.setFrame(f); }
     }

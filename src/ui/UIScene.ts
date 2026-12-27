@@ -97,7 +97,8 @@ export class UIScene extends Phaser.Scene {
   /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
   async show(s: ScreenName): Promise<void> {
     if (s === 'login' || s === 'register' || s === 'creation' || s === 'starter') menuMusic();   // ?audio=test only
-    const ticket = ++this.building; this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
+    const ticket = ++this.building; if (this.screenName !== s) this.say('');   // QA: a toast from one screen ("Already in your party.") must not stay on into the next
+    this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
     const api = services.api;
     try {
       if (s === 'collection' || s === 'harvest') { const r = await api.beasts(); this.beasts = r.ok ? r.data!.beasts : []; if (!this.selected || !this.beasts.some(b => b.id === this.selected)) this.selected = this.beasts[0]?.id ?? ''; }
@@ -381,14 +382,14 @@ export class UIScene extends Phaser.Scene {
     const num = (n: number): string => n.toLocaleString('en-US');
     const rowsData: Array<[string, string, string]> = [['Gained in play', `BC ${num(wl.bc)}`, 'wallet-bc'], ['From harvesting', `BE ${wl.be.availableMicro / 1e6}${wl.be.holdMicro ? ` (+${wl.be.holdMicro / 1e6} on hold)` : ''}`, 'wallet-be']];
     rowsData.forEach((r, i) => {
-      const y = -h / 2 + 100 * k + i * 82 * k;
-      p.add(this.add.rectangle(0, y, w - 60 * k, 70 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 24 * k, r[0], 14 * k, COL.dim)); p.add(text(this, -w / 2 + 50 * k, y - 4 * k, r[1], 26 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(r[2]));
+      const y = -h / 2 + 86 * k + i * 64 * k;   // QA: the two boxes are tighter so the activity lists below them never overlap the BE box
+      p.add(this.add.rectangle(0, y, w - 60 * k, 58 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
+      p.add(text(this, -w / 2 + 50 * k, y - 23 * k, r[0], 14 * k, COL.dim)); p.add(text(this, -w / 2 + 50 * k, y - 7 * k, r[1], 26 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(r[2]));
     });
     const act = (title: string, list: unknown[], x: number, scale: number): void => {
-      p.add(text(this, x, -h / 2 + 200 * k, title, 14 * k, '#f0dca0', { fontStyle: 'bold' }));
-      (list as Array<{ amount: number; reason: string; at: string }>).slice(0, 6).forEach((a, i) => p.add(text(this, x, -h / 2 + 224 * k + i * 20 * k, `${a.amount > 0 ? '+' : ''}${a.amount / scale}  ${prettyId(a.reason)}`, 12 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
-      if (!list.length) p.add(text(this, x, -h / 2 + 224 * k, 'No activity yet.', 12 * k, COL.dim));
+      p.add(text(this, x, -h / 2 + 190 * k, title, 14 * k, '#f0dca0', { fontStyle: 'bold' }));
+      (list as Array<{ amount: number; reason: string; at: string }>).slice(0, 4).forEach((a, i) => p.add(text(this, x, -h / 2 + 212 * k + i * 18 * k, `${a.amount > 0 ? '+' : ''}${a.amount / scale}  ${prettyId(a.reason)}`, 12 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
+      if (!list.length) p.add(text(this, x, -h / 2 + 212 * k, 'No activity yet.', 12 * k, COL.dim));
     };
     act('BC activity', wl.bcActivity, -w / 2 + 40 * k, 1); act('BE activity', wl.beActivity, 10 * k, 1e6);
     p.add(text(this, 0, h / 2 - 110 * k, 'Reference values are not payouts.', 13 * k, COL.dim).setOrigin(0.5));
@@ -464,7 +465,7 @@ export class UIScene extends Phaser.Scene {
       const y = -70 * k + i * 62 * k, found = !o.available && o.reason === 'done';
       p.add(this.add.rectangle(0, y, w - 60 * k, 52 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
       p.add(text(this, -w / 2 + 50 * k, y - 16 * k, nameOf(o.id), 18 * k, found ? '#f0dca0' : COL.cream, { fontFamily: FONT, fontStyle: 'bold' }));
-      const sub = found ? 'Found' : o.available ? 'Not found yet' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
+      const sub = found ? 'Found' : o.available ? 'Not found yet' : o.reason === 'locked' ? 'Not discoverable yet.' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
       p.add(text(this, -w / 2 + 50 * k, y + 6 * k, sub, 13 * k, COL.dim)); p.add(text(this, w / 2 - 50 * k, y, found ? '✓' : '•', 24 * k, found ? COL.ok : COL.dim).setOrigin(0.5));
     });
     p.add(text(this, 0, 90 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));

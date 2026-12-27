@@ -41,6 +41,8 @@ try {
   await page.screenshot({ path: `${OUT}/02_river.png` });
   await at(acct, 14, 57, base.replace("?", "?grass=0&"));
   step("?grass=0 turns both off", await page.evaluate(() => !window.__grass && !window.__reeds));
+  await at(acct, 14, 57, base.replace("?", "?grasscalm=1&"));
+  step("low-fps guard: with ?grasscalm=1 the sway stops (every resident tile stays on frame 0) and the grass is still there", await page.evaluate(async () => { await new Promise((r) => setTimeout(r, 1500)); const g = window.__grass; const sc = window.__game.scene.getScene("World"); const imgs = sc.children.list.filter((o) => o.texture && /^grass_/.test(o.texture.key) && o.frame); return !!g && g.calm() && g.resident() > 0 && imgs.length > 0 && imgs.every((o) => o.frame.name === "0"); }));
   step("no page errors", errs.length === 0, errs.join(" | "));
 } finally { await browser.close(); await server.close?.(); await stack.stop?.(); }
 console.log(`${results.filter(Boolean).length}/${results.length} steps passed`); process.exit(results.every(Boolean) ? 0 : 1);
