@@ -18,11 +18,27 @@
   canvas { display: block; }
   #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0b1410; color: #e8dcb0; font: 600 22px Georgia, serif; text-align: center; align-items: center; justify-content: center; flex-direction: column; gap: 18px; }
   #rotate span { font-size: 64px; }
+  /* Loading screen (Director: key art try 1 + the original logo; ART art/loading-screen-v1 layout). Shown by the page itself, so it appears before the game code has downloaded; PreloadScene feeds it the REAL load progress and removes it. */
+  #boot { position: fixed; inset: 0; z-index: 9; background: #0b1c20 url(assets/brand/loading/loading_keyart_v1.webp) center 30% / cover no-repeat; font-family: system-ui, sans-serif; transition: opacity .35s ease; }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  #boot .top { position: absolute; left: 0; right: 0; top: 0; height: 31vh; background: linear-gradient(180deg, rgba(8,20,30,.45), transparent); }
+  #boot .fog { position: absolute; left: 0; right: 0; bottom: 0; height: 18vh; background: linear-gradient(0deg, rgba(10,28,32,.92), rgba(10,28,32,0)); }
+  #boot img { position: absolute; left: calc(50% - 25vh + 7vh); top: 0; width: 50vh; max-width: 70vw; filter: drop-shadow(0 3px 8px rgba(0,0,0,.7)); }
+  #boot .bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 7.5vh; width: min(92vh, 80vw); height: max(9px, 2.1vh); background: #10282d; border: 2px solid #0b1c20; border-radius: 2vh 0.5vh; box-shadow: 0 2px 0 #0b1c20; overflow: hidden; }
+  #boot .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 2%; background: linear-gradient(90deg, #2fae66, #ffb82e); border-radius: 2vh 0.4vh 0.4vh 2vh; transition: width .15s linear; }
+  #boot .lbl { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(7.5vh + max(9px, 2.1vh) + 8px); width: min(92vh, 80vw); display: flex; justify-content: space-between; font: 700 max(12px, 2.2vh) Fredoka, system-ui, sans-serif; color: #fff8e8; text-shadow: 0 1px 0 #0b1c20; }
+  #boot .tip { position: absolute; left: 0; right: 0; bottom: 2.2vh; text-align: center; font: 800 max(12px, 2.2vh) Nunito, system-ui, sans-serif; color: #fff8e8; text-shadow: 0 1px 0 #0b1c20; }
+  #boot .tip b { color: #ffb82e; margin-right: 8px; }
   @media (orientation: portrait) and (max-aspect-ratio: 4/5) { #rotate { display: flex; } }
 </style>
 </head>
 <body>
 <div id="game"></div>
+<div id="boot"><div class="top"></div><div class="fog"></div><img src="assets/brand/loading/loading_logo_v1.webp" alt="Hiraya Wildlands">
+  <div class="lbl"><span id="boot-msg">Loading the Wildlands...</span><span id="boot-pct" style="color:#ffb82e">0%</span></div>
+  <div class="bar"><div class="fill" id="boot-fill"></div></div>
+  <div class="tip"><b>TIP</b>Wild Beasts hide in the tall grass.</div></div>
+
 <div id="rotate"><span>↻</span>Rotate your device to landscape<small style="font:400 15px system-ui;color:#9fb58f">Hiraya Wildlands is played in landscape.</small></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

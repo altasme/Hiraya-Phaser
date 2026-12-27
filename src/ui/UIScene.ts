@@ -1,5 +1,5 @@
 import { TEST_TOOLS } from '../test_tools';
-import { hasArt, portraitUrl } from '../art/beasts';
+import { hasArt, portraitUrl, loadBeasts, readBeastBoxes, BEAST_SET } from '../art/beasts';
 import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
@@ -7,6 +7,7 @@ import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, hea
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { UI_TEST } from './flag';
+import { bodyArt, glow, elementChip, statBar } from './beastart';
 import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
@@ -64,6 +65,7 @@ export class UIScene extends Phaser.Scene {
 
   preload(): void {
     for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (hasArt(id) && !this.textures.exists(id + '_p')) this.load.image(id + '_p', portraitUrl(id)); }
+    if (!this.textures.exists('beast_ph_01_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', `assets/${BEAST_SET}/bbox.json`);   // full-body battler art for the menu screens (the battle loads the same files)
     if (!this.textures.exists('logo')) this.load.image('logo', 'assets/brand/hiraya__logo_cutout_v1.png');
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', 'assets/environments/battle_bg__hab_forest_v0.png');
   }
@@ -78,6 +80,7 @@ export class UIScene extends Phaser.Scene {
 
   create(): void {
     this.makePlaceholderPortraits();
+    readBeastBoxes(this);
     this.scale.on('resize', () => this.build(), this);
     this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
@@ -233,35 +236,36 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, -w * 0.28, h / 2 - 60 * k, 'Sign out', 140 * k, 40 * k, async () => { await services.api.logout(); this.game.events.emit('ui-done', 'logout'); }, 'ghost'));
   }
   s_starter(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.9, 600 * k), p = this.card(w, h, str(services.data, 'ui.starter.title', true) || 'Choose your first Beast', k);
-    p.add(text(this, 0, -h / 2 + 70 * k, str(services.data, 'ui.starter.cant_change', true) || "You can't change this choice later.", 16 * k, COL.dim).setOrigin(0.5));
+    // ART screen audit v1 (Director "Approve"): three tall cards, full-body art, name, element chip with shape icon, three real stat bars (base HP / ATK / SPD from the species data), amber CTA 44+ high
+    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.92, 600 * k), p = this.card(w, h, str(services.data, 'ui.starter.title', true) || 'Choose your first Beast', k);
+    p.add(text(this, 0, -h / 2 + 62 * k, `${str(services.data, 'ui.starter.cant_change', true) || "You can't change this choice later."} ${str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.'}`, 14 * k, COL.dim).setOrigin(0.5));
     if (!this.starters.length) { p.add(text(this, 0, 0, str(services.data, 'ui.starter.not_configured', true) || 'Starter Beasts are not available yet.', 18 * k, COL.cream).setOrigin(0.5)); return; }
-    const cw = (w - 100 * k) / 3;
+    const all = Object.values(services.data.species), mx = (f: (s: typeof all[number]) => number): number => Math.max(1, ...all.map(f));
+    const maxHp = mx((s) => s.base.hp), maxAtk = mx((s) => s.base.atk), maxSpd = mx((s) => s.base.spd);
+    const gap = 14 * k, cw = (w - 56 * k - gap * (this.starters.length - 1)) / this.starters.length, btnH = Math.max(46, 48 * k), top = -h / 2 + 84 * k, ch = h / 2 - 20 * k - btnH - 12 * k - top;
     this.starters.forEach((s, i) => {
-      const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element), accHex = '#' + acc.toString(16).padStart(6, '0');
-      const ch = h - (k >= 0.9 ? 210 : 196) * k, cy = -h / 2 + 100 * k + ch / 2, top = cy - ch / 2, ph = ch * (k >= 0.9 ? 0.43 : 0.3), pw = cw - 28 * k;   // card fills the space between the title and the 'first Beast is free' line at every size
-      const cardBg = this.add.rectangle(x, cy, cw, ch, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.55).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
+      const x = (i - (this.starters.length - 1) / 2) * (cw + gap), sel = s.speciesId === this.selected, acc = accentOf(s.element), cy = top + ch / 2, sp = services.data.species[s.speciesId];
+      const cardBg = this.add.rectangle(x, cy, cw, ch, sel ? 0x1c4a4d : 0x15393d, 1).setStrokeStyle(sel ? 4 : 2, sel ? 0xf2b441 : 0x2b5a5e, 1).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
       cardBg.on('pointerup', () => { this.selected = s.speciesId; this.build(); });
-      // ART presentation: same-size portrait frame for every Beast, element-tinted backdrop, art fitted with the same margin, so framing and scale match across the cards
-      const frame = this.add.rectangle(x, top + 14 * k + ph / 2, pw, ph, 0x120d08, 1).setStrokeStyle(2, acc, sel ? 0.95 : 0.5);
-      const tint = this.add.rectangle(x, top + 14 * k + ph / 2, pw - 4, ph - 4, acc, sel ? 0.26 : 0.12);
-      const portrait = this.add.image(x, top + 14 * k + ph / 2, s.speciesId + '_p'); portrait.setScale(Math.min((pw - 16 * k) / portrait.width, (ph - 12 * k) / portrait.height)); if (!sel) portrait.setAlpha(0.88);
-      const ty = top + 14 * k + ph + 26 * k;
-      p.add([cardBg, frame, tint, portrait, text(this, x, ty, nameOf(s.speciesId), (sel ? 25 : 22) * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, ty + 26 * k, elemText(s.element), 14 * k, accHex).setOrigin(0.5),
-        text(this, x, ty + 50 * k, BLURB[s.speciesId] ?? '', 13 * k, COL.cream, { align: 'center', lineSpacing: 3 * k, wordWrap: { width: cw - 28 * k } }).setOrigin(0.5, 0)]);
+      const artH = ch * 0.44, artY = top + 10 * k + artH / 2;
+      p.add([cardBg, ...glow(this, x, artY, cw * 0.9, artH * 1.05, acc, sel ? 0.5 : 0.3), bodyArt(this, s.speciesId, x, artY, cw - 24 * k, artH)]);
+      let y = top + 10 * k + artH + 14 * k;
+      p.add(text(this, x, y, nameOf(s.speciesId), 20 * k, sel ? '#f6f0dc' : '#e6dcc0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)); y += 24 * k;
+      p.add(elementChip(this, x, y, s.element, elemText(s.element), acc, k)); y += 24 * k;
+      const bw = cw - 28 * k, bx = x - bw / 2, step = Math.max(17, 19 * k);
+      if (sp) [['HP', sp.base.hp, sp.base.hp / maxHp, 0x6fc25a], ['ATK', sp.base.atk, sp.base.atk / maxAtk, 0xf2b441], ['SPD', sp.base.spd, sp.base.spd / maxSpd, 0x45b6d8]].forEach((r, n) => p.add(statBar(this, bx, y + n * step, bw, r[0] as string, r[1] as number, r[2] as number, r[3] as number, k)));
     });
-    p.add(text(this, 0, h / 2 - 84 * k, str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.', 16 * k, COL.ok).setOrigin(0.5));
     const chosen = this.selected;
-    p.add(button(this, 0, h / 2 - 40 * k, `Choose ${nameOf(chosen)}`, 300 * k, 48 * k, async () => {
+    p.add(button(this, 0, h / 2 - 20 * k - btnH / 2, `Choose ${nameOf(chosen)}`, Math.min(w - 60 * k, 420 * k), btnH, async () => {
       const r = await services.api.claimStarter(chosen); if (!r.ok) { this.say(fail(r), 'error'); return; }
       if (r.data?.kit) services.kit = r.data.kit; this.statusMsg = ''; this.game.events.emit('ui-done', 'starter');
-    }).setName('choose-starter'));
+    }, 'amber').setName('choose-starter'));
   }
 
   // ---- beasts ---------------------------------------------------------------------------------------------------------------------------------------------------
   s_collection(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.97, 1100 * k), h = Math.min(H * 0.94, 640 * k), p = this.card(w, h, 'Your Beasts', k);
-    const lw = w * 0.52, x0 = -w / 2 + 28 * k + lw / 2, rowH = 70 * k, maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
+    const lw = w * 0.4, x0 = -w / 2 + 28 * k + lw / 2, rowH = Math.max(58, 62 * k), maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!this.beasts.length) { p.add(text(this, 0, 0, 'No Beasts yet.', 20 * k, COL.dim).setOrigin(0.5)); return; }
     const idx = Math.max(0, this.beasts.findIndex(b => b.id === this.selected)), first = Math.min(Math.max(0, idx - maxRows + 1), Math.max(0, this.beasts.length - maxRows));
@@ -271,41 +275,48 @@ export class UIScene extends Phaser.Scene {
       r.on('pointerup', () => { this.selected = b.id; this.build(); });
       const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.speciesId + '_p'); pt.setScale((rowH - 10 * k) / Math.max(pt.width, pt.height));
       const chip = this.add.rectangle(x0 - lw / 2 + 3, y, 6, rowH - 8, acc);
-      p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, stateText(b), 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
+      p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, `${stateText(b)} · HP ${b.hp}/${b.maxHp}`, 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
       p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
     });
-    p.add(text(this, x0, h / 2 - 36 * k, `${this.beasts.length} Beasts`, 13 * k, COL.dim).setOrigin(0.5));
+    const cap = Number(services.data.params['collection_cap'] ?? 40);
+    const cnt = text(this, -w / 2 + 28 * k + 150 * k, -h / 2 + 34 * k, `${this.beasts.length} / ${cap}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 9, y: 3 } }).setOrigin(0, 0.5); p.add(cnt);   // ART: count badge next to the title
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
-    const dx = w / 2 - w * 0.22, acc = accentOf(b.element), top = -h / 2 + 90 * k;
-    const big = this.add.image(dx, top, b.speciesId + '_p'); big.setScale(Math.min(w * 0.2 / big.width, h * 0.17 / big.height));
-    p.add([this.add.rectangle(dx, top, w * 0.22, h * 0.19, COL.panel2).setStrokeStyle(2, acc), big]);
-    let y = top + h * 0.1 + 8 * k;
-    p.add(text(this, dx, y, `${nameOf(b.speciesId)}  L${b.level}`, 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 30 * k;
-    const det = text(this, dx, y, `${elemText(b.element)} · ${rarityText(b.rarity)}\n${stateText(b)}\nHP ${b.hp}/${b.maxHp}${b.expToNext != null ? ` · EXP ${b.exp}/${b.expToNext}` : ''}\nAP max ${b.apMax} · Attack ${b.atk} · Defense ${b.def} · Speed ${b.spd}`, 13 * k, COL.cream, { align: 'center', wordWrap: { width: w * 0.4 }, lineSpacing: 3 }).setName('beast-detail').setOrigin(0.5, 0); p.add(det); y += det.height + 8 * k;   // spacing follows the real text height (the 12 px floor made the fixed 86 px step too small)
-    const sp = services.data.species[b.speciesId]; const slots = Number(services.data.params['card_slots'] ?? 4);
+    const acc = accentOf(b.element), aTop = -h / 2 + 76 * k, aBot = h / 2 - 22 * k, colW = w * 0.3, dx = w / 2 - 26 * k - colW / 2, aw = w * 0.2, ax = dx - colW / 2 - 12 * k - aw / 2, sp = services.data.species[b.speciesId];
+    // full-body art on an element glow (ART audit rule 5)
+    p.add([this.add.rectangle(ax, (aTop + aBot) / 2, aw, aBot - aTop, 0x0e2a2e, 1).setStrokeStyle(2, 0x2b5a5e, 1), ...glow(this, ax, (aTop + aBot) / 2, aw * 0.9, (aBot - aTop) * 0.55, acc, 0.45), bodyArt(this, b.speciesId, ax, (aTop + aBot) / 2, aw - 16 * k, aBot - aTop - 16 * k)]);
+    let y = aTop + 8 * k;
+    const nm = text(this, dx - colW / 2, y, nameOf(b.speciesId), 20 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0); p.add(nm);
+    p.add(text(this, dx - colW / 2 + nm.width + 8 * k, y + 3 * k, `L${b.level}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 6, y: 2 } }).setOrigin(0, 0)); y += nm.height + 6 * k;
+    const chip1 = elementChip(this, 0, y + 11 * k, b.element, elemText(b.element), acc, k); chip1.x = dx - colW / 2 + chip1.getBounds().width / 2; p.add(chip1);
+    p.add(text(this, chip1.x + chip1.getBounds().width / 2 + 8 * k, y + 11 * k, `${rarityText(b.rarity)} · ${stateText(b)}`, 13 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim).setOrigin(0, 0.5).setName('beast-detail')); y += 38 * k;
+    const bw2 = colW, st = Math.max(17, 18 * k), mxs = (f: (s: NonNullable<typeof sp>) => number): number => Math.max(1, ...Object.values(services.data.species).map(f));
+    const rows: Array<[string, string, number, number]> = [['HP', `${b.hp}/${b.maxHp}`, b.maxHp ? b.hp / b.maxHp : 0, 0x6fc25a], ['ATK', String(b.atk), b.atk / mxs((s) => s.base.atk * 2), 0xe0654f], ['DEF', String(b.def), b.def / mxs((s) => s.base.def * 2), 0x45b6d8], ['SPD', String(b.spd), b.spd / mxs((s) => s.base.spd * 2), 0x4fbf8a]];
+    if (b.expToNext != null) rows.push(['EXP', `${b.exp}/${b.expToNext}`, b.expToNext ? b.exp / b.expToNext : 0, 0xa782e0]);
+    rows.forEach((r, n) => { const parts = statBar(this, dx - colW / 2, y + n * st, bw2, r[0], 0, r[2], r[3], k, 54 * k); (parts[3] as Phaser.GameObjects.Text).setText(r[1]); p.add(parts); }); y += rows.length * st + 4 * k;
+    const slots = Number(services.data.params['card_slots'] ?? 4);
     const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
-    p.add(text(this, dx, y, `Cards (${eq.size}/${slots} equipped)`, 14 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 20 * k;
+    p.add(text(this, dx - colW / 2, y, `Cards (${eq.size}/${slots} equipped)`, 13 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0, 0)); y += 17 * k;
     for (const c of sp?.cards ?? []) {
       const locked = !b.unlockedCards.includes(c.id); const cd = services.data.cards[c.id]; const on = eq.has(c.id);
-      const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP · ${cd ? elemText(cd.element) : ''}${locked ? ` · Lv ${c.unlock_level}` : ''}`;
-      const t = text(this, dx - w * 0.2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
+      const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP${locked ? ` · Lv ${c.unlock_level}` : ''}`;
+      const t = text(this, dx - colW / 2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
       if (!locked && b.state === 'tamed') t.setInteractive({ useHandCursor: true }).on('pointerup', async () => {
         const next = new Set(eq); if (next.has(c.id)) next.delete(c.id); else next.add(c.id);
         if (next.size > slots) { this.say(`A Beast carries up to ${slots} cards.`, 'error'); return; }
         const r = await services.api.equipCards(b.id, [...next]); if (r.ok) { this.say('Saved.', 'ok'); await this.show('collection'); } else this.say(fail(r), 'error');
       });
-      p.add(t); y += Math.max(18 * k, t.height + 3);
+      p.add(t); y += Math.max(16 * k, t.height + 2);
     }
-    const by = h / 2 - 80 * k;
+    const bh = Math.max(44, 44 * k), bw = (colW - 8 * k) / 2, by = h / 2 - 22 * k - bh / 2 - 12 * k;   // 44 px targets, 8 px gap (ART audit rule 3)
     if (b.state === 'captured') {
-      const price = b.tamingPriceCentavos; p.add(text(this, dx, by - 44 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
-      p.add(button(this, dx - 80 * k, by, 'Tame', 140 * k, 42 * k, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
-      if (TEST_TOOLS) p.add(button(this, dx + 80 * k, by, 'Demo tame', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
+      const price = b.tamingPriceCentavos; p.add(text(this, dx, by - bh / 2 - 14 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
+      p.add(button(this, dx - bw / 2 - 4 * k, by, 'Tame', bw, bh, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
+      if (TEST_TOOLS) p.add(button(this, dx + bw / 2 + 4 * k, by, 'Demo tame', bw, bh, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
     } else if (b.state === 'tamed') {
-      p.add(button(this, dx - 80 * k, by, 'Add to party', 150 * k, 42 * k, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
+      p.add(button(this, dx - bw / 2 - 4 * k, by, 'Add to party', bw, bh, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
       const starter = b.obtainedVia === 'starter';
-      p.add(button(this, dx + 80 * k, by, 'Harvest', 140 * k, 42 * k, () => { this.selected = b.id; void this.show('harvest'); }, 'danger', !starter).setName('harvest'));
-      if (starter) p.add(text(this, dx, by + 34 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
+      p.add(button(this, dx + bw / 2 + 4 * k, by, 'Harvest', bw, bh, () => { this.selected = b.id; void this.show('harvest'); }, 'danger', !starter).setName('harvest'));
+      if (starter) p.add(text(this, dx, by - bh / 2 - 14 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
     }
   }
 
@@ -358,19 +369,25 @@ export class UIScene extends Phaser.Scene {
     const w = Math.min(W * 0.96, 900 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Tamer Center', k), c = this.center;
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!c) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
-    p.add(button(this, 0, -h / 2 + 90 * k, 'Recover all', w - 80 * k, 44 * k, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }).setName('rest-all'));
+    const bh = Math.max(44, 44 * k), rowH = Math.max(60, 62 * k), pitch = rowH + 8 * k;   // ART audit: 44 px targets with an 8 px gap, no overlapping buttons, 12 px+ text
+    p.add(button(this, 0, -h / 2 + 76 * k + bh / 2, 'Recover all', w - 60 * k, bh, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'amber').setName('rest-all'));
     const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 124 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 14 * k, COL.dim).setName('recovery-times'));
-    const rows = Math.max(1, Math.floor((h - 300 * k) / (70 * k)));
+    p.add(text(this, -w / 2 + 30 * k, -h / 2 + 76 * k + bh + 8 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 13 * k, COL.dim).setName('recovery-times'));
+    const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - 100 * k - top0) / pitch));
+    const potion = c.items.find(i2 => i2.itemId === 'item_healing_potion');
     c.beasts.slice(0, rows).forEach((b, i) => {
-      const y = -h / 2 + 176 * k + i * 70 * k, need = b.hp < b.maxHp, busy = b.state === 'recovering';
-      p.add(this.add.rectangle(0, y, w - 80 * k, 62 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(this.add.image(-w / 2 + 70 * k, y, b.speciesId + '_p').setScale(50 * k / 512));
-      p.add(text(this, -w / 2 + 108 * k, y - 20 * k, `${nameOf(b.speciesId)}  L${b.level}   HP ${b.hp} / ${b.maxHp}`, 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }));
-      p.add(text(this, -w / 2 + 108 * k, y + 6 * k, busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', 14 * k, busy ? COL.ok : need ? '#f0c070' : COL.dim));
-      p.add(button(this, w / 2 - 250 * k, y, 'Recover', 100 * k, 36 * k, async () => { const r = await services.api.startRecovery([b.beastId]); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy).setName('rest-' + b.beastId));
-      const pot = c.items.find(i2 => i2.itemId === 'item_healing_potion');
-      p.add(button(this, w / 2 - 110 * k, y, `Use Potion (${pot?.qty ?? 0})`, 170 * k, 36 * k, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (pot?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
+      const y = top0 + rowH / 2 + i * pitch, need = b.hp < b.maxHp, busy = b.state === 'recovering', left = -w / 2 + 30 * k, right = w / 2 - 30 * k, bw1 = 112 * k, bw2 = 150 * k;
+      p.add(this.add.rectangle(0, y, w - 60 * k, rowH, 0x12363c).setStrokeStyle(1, 0x2b5a5e));
+      p.add(this.add.image(left + 8 * k + rowH * 0.4, y, b.speciesId + '_p').setScale((rowH - 12 * k) / 512));
+      const tx = left + rowH + 10 * k, nm = text(this, tx, y - rowH / 2 + 7 * k, nameOf(b.speciesId), 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0); p.add(nm);
+      p.add(text(this, tx + nm.width + 8 * k, y - rowH / 2 + 10 * k, `L${b.level}`, 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 5, y: 1 } }).setOrigin(0, 0));
+      const st = busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', stCol = busy ? COL.ok : need ? '#f0c070' : COL.dim, btnX = right - bw2 - 8 * k - bw1 / 2 - 0;
+      const barW = btnX - bw1 / 2 - 14 * k - tx - 70 * k;
+      p.add(bar(this, tx, y + rowH / 2 - 14 * k, Math.max(60, barW), 9 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
+      p.add(text(this, tx + Math.max(60, barW) + 8 * k, y + rowH / 2 - 14 * k, `${b.hp} / ${b.maxHp}`, 13 * k, '#f6f0dc', { fontStyle: 'bold' }).setOrigin(0, 0.5));
+      p.add(text(this, tx + Math.max(60, barW) + 8 * k, y - rowH / 2 + 10 * k, st, 13 * k, stCol).setOrigin(0, 0));
+      p.add(button(this, btnX, y, 'Recover', bw1, bh, async () => { const r = await services.api.startRecovery([b.beastId]); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary', need && !busy).setName('rest-' + b.beastId));
+      p.add(button(this, right - bw2 / 2, y, `Use Potion (${potion?.qty ?? 0})`, bw2, bh, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (potion?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
     });
     const caps = c.items.find(i2 => i2.itemId === 'item_essence_capsule'), pot = c.items.find(i2 => i2.itemId === 'item_healing_potion'), candy = c.items.find(i2 => i2.itemId === 'item_beast_candy');
     p.add(text(this, -w / 2 + 40 * k, h / 2 - 96 * k, `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));

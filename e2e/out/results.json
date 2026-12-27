@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T13:48:19.310Z",
+ "at": "2026-12-27T15:55:06.116Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -89,7 +89,7 @@
   {
    "name": "the encounter goes straight into the battle: no formation screen and no Fight button at any moment, the action buttons appear (D-DES-092)",
    "ok": true,
-   "detail": "{\"ok\":true,\"setupSeen\":0,\"ms\":1237}"
+   "detail": "{\"ok\":true,\"setupSeen\":0,\"ms\":741}"
   },
   {
    "name": "the server started the battle without a Fight press (battle_events, active view)",
@@ -127,7 +127,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (8 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -249,7 +249,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/99be7582-1fc8-42db-8190-920428ff0369/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/3672a68f-c60c-4586-ab6e-407c94f9bf36/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -307,14 +307,14 @@
    "detail": ""
   },
   {
-   "name": "hab_river_lake: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_04 L3)",
+   "name": "hab_river_lake: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_05 L3)",
    "ok": true,
-   "detail": "[\"hab_river_lake\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_04\",\"level\":3}]"
+   "detail": "[\"hab_river_lake\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_05\",\"level\":3}]"
   },
   {
-   "name": "QA A1: a real win shows one \"gained 20 EXP\" line per recipient (3)",
+   "name": "QA A1: a real win shows one \"gained 36 EXP\" line per recipient (3)",
    "ok": true,
-   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 20 EXP.\\nMudhorn gained 20 EXP.\\nHoodfang gained 20 EXP.\\nContinue\""
+   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 36 EXP.\\nMudhorn gained 36 EXP.\\nHoodfang gained 36 EXP.\\nContinue\""
   },
   {
    "name": "hab_river_lake: the fight ends with a server result on screen (victory)",
@@ -327,14 +327,14 @@
    "detail": ""
   },
   {
-   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L12)",
+   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_07 L8)",
    "ok": true,
-   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":12}]"
+   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_07\",\"level\":8}]"
   },
   {
-   "name": "QA A1: a real win shows one \"gained 80 EXP\" line per recipient (3)",
+   "name": "QA A1: a real win shows one \"gained 160 EXP\" line per recipient (3)",
    "ok": true,
-   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 80 EXP.\\nMudhorn gained 80 EXP.\\nHoodfang gained 80 EXP.\\nContinue\""
+   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 160 EXP.\\nMudhorn gained 160 EXP.\\nHoodfang gained 160 EXP.\\nContinue\""
   },
   {
    "name": "hab_cave: the fight ends with a server result on screen (victory)",
@@ -349,7 +349,7 @@
   {
    "name": "Eel Pool: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.55,\"x\":5536,\"y\":2592,\"w\":213.4000062942505}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.6524562171216227,\"x\":5536,\"y\":2592,\"w\":217.4071753025055}"
   },
   {
    "name": "Eel Pool: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -384,7 +384,7 @@
   {
    "name": "Glimmer Hollow: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.5986689721016848,\"x\":3104,\"y\":231.68,\"w\":59.50205612182617}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.5920523287644214,\"x\":3104,\"y\":231.68,\"w\":59.43053722381592}"
   },
   {
    "name": "Glimmer Hollow: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -427,14 +427,14 @@
    "detail": ""
   },
   {
-   "name": "QA A1: a real win shows one \"gained 36 EXP\" line per recipient (3)",
+   "name": "QA A1: a real win shows one \"gained 20 EXP\" line per recipient (3)",
    "ok": true,
-   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 36 EXP.\\nMudhorn gained 36 EXP.\\nHoodfang gained 36 EXP.\\nSprigdeer reached Level 6.\\nContinue\""
+   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 20 EXP.\\nMudhorn gained 20 EXP.\\nHoodfang gained 20 EXP.\\nSprigdeer reached Level 6.\\nContinue\""
   },
   {
    "name": "a won fight with EXP past the threshold levels the Beast up on the server (L5 -> L6) and the result screen is shown",
    "ok": true,
-   "detail": "[\"Victory!\",\"\",\"You won the battle.\",\"Sprigdeer gained 36 EXP.\",\"Mudhorn gained 36 EXP.\",\"Hoodfang gained 36 EXP.\"]"
+   "detail": "[\"Victory!\",\"\",\"You won the battle.\",\"Sprigdeer gained 20 EXP.\",\"Mudhorn gained 20 EXP.\",\"Hoodfang gained 20 EXP.\"]"
   },
   {
    "name": "the Collection shows the Beast's unlocked cards as touchable rows",
@@ -444,7 +444,7 @@
   {
    "name": "touching an equipped card unequips it: the server stores the remaining cards",
    "ok": true,
-   "detail": "[[\"card_leaf_dart\",\"card_sprout_guard\"],[\"card_sprout_guard\"],[\"Your Beasts\",\"Saved.\",\"5 Beasts\",\"Starter Beast: can't be harvested.\"]]"
+   "detail": "[[\"card_leaf_dart\",\"card_sprout_guard\"],[\"card_sprout_guard\"],[\"Your Beasts\",\"Saved.\",\"Starter Beast: can't be harvested.\"]]"
   },
   {
    "name": "touching it again equips it again (stored by the server)",
@@ -494,7 +494,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / 8318f679-0286-4069-970c-dec7e0d28824|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / fe3f04f8-ba91-4fc9-b2b9-7d66716ec194|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -544,12 +544,12 @@
   {
    "name": "[Mudhorn] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
    "ok": true,
-   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.\"]"
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later. Your first Beast is free.\",\"Sprigdeer\",\"Flora\",\"HP\"]"
   },
   {
-   "name": "[Mudhorn] starter cards show the Director's descriptions, no HP/AP or other combat statistics, and the real Beast portrait (not the grey placeholder)",
+   "name": "[Mudhorn] starter cards show the full-body Beast art (not the grey placeholder), its element and the real base HP / ATK / SPD (ART-approved design replaces the earlier text-only cards)",
    "ok": true,
-   "detail": "{\"art\":[512,512,512],\"texts\":[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.\",\"Mudhorn\",\"Terra\",\"A steadfast beast shaped by the strength of the earth. Patient and powerful, it stands firm when the wilderness tests its limits.\",\"Hoodfang\",\"Venom\",\"A cunning predator that moves quietly through the undergrowth. Its venomous nature makes it a creature best approached with respect.\"]}"
+   "detail": "{\"art\":[317,539,323],\"texts\":[\"Choose your first Beast\",\"\",\"You can't change this choice later. Your first Beast is free.\",\"Sprigdeer\",\"Flora\",\"HP\",\"44\",\"ATK\",\"10\",\"SPD\",\"10\",\"Mudhorn\"]}"
   },
   {
    "name": "[Mudhorn] starter screen: no PH_ prefix is drawn anywhere on screen",
@@ -569,7 +569,7 @@
   {
    "name": "[Mudhorn] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T1067155|beast_ph_02|tamed|starter|1"
+   "detail": "Vs1T1705083|beast_ph_02|tamed|starter|1"
   },
   {
    "name": "[Mudhorn] the first forest encounter is the guided fight: beast_ph_03 at level 2",
@@ -599,12 +599,12 @@
   {
    "name": "[Sprigdeer] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
    "ok": true,
-   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.\"]"
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later. Your first Beast is free.\",\"Sprigdeer\",\"Flora\",\"HP\"]"
   },
   {
-   "name": "[Sprigdeer] starter cards show the Director's descriptions, no HP/AP or other combat statistics, and the real Beast portrait (not the grey placeholder)",
+   "name": "[Sprigdeer] starter cards show the full-body Beast art (not the grey placeholder), its element and the real base HP / ATK / SPD (ART-approved design replaces the earlier text-only cards)",
    "ok": true,
-   "detail": "{\"art\":[512,512,512],\"texts\":[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.\",\"Mudhorn\",\"Terra\",\"A steadfast beast shaped by the strength of the earth. Patient and powerful, it stands firm when the wilderness tests its limits.\",\"Hoodfang\",\"Venom\",\"A cunning predator that moves quietly through the undergrowth. Its venomous nature makes it a creature best approached with respect.\"]}"
+   "detail": "{\"art\":[317,539,323],\"texts\":[\"Choose your first Beast\",\"\",\"You can't change this choice later. Your first Beast is free.\",\"Sprigdeer\",\"Flora\",\"HP\",\"44\",\"ATK\",\"10\",\"SPD\",\"10\",\"Mudhorn\"]}"
   },
   {
    "name": "[Sprigdeer] starter screen: no PH_ prefix is drawn anywhere on screen",
@@ -624,7 +624,7 @@
   {
    "name": "[Sprigdeer] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T2117744|beast_ph_01|tamed|starter|1"
+   "detail": "Vs1T2746562|beast_ph_01|tamed|starter|1"
   },
   {
    "name": "[Sprigdeer] the first forest encounter is the guided fight: beast_ph_02 at level 2",
@@ -654,12 +654,12 @@
   {
    "name": "[Hoodfang] the starter screen offers exactly the three starters, says the choice is final, and names a free first Beast",
    "ok": true,
-   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.\"]"
+   "detail": "[\"Choose your first Beast\",\"\",\"You can't change this choice later. Your first Beast is free.\",\"Sprigdeer\",\"Flora\",\"HP\"]"
   },
   {
-   "name": "[Hoodfang] starter cards show the Director's descriptions, no HP/AP or other combat statistics, and the real Beast portrait (not the grey placeholder)",
+   "name": "[Hoodfang] starter cards show the full-body Beast art (not the grey placeholder), its element and the real base HP / ATK / SPD (ART-approved design replaces the earlier text-only cards)",
    "ok": true,
-   "detail": "{\"art\":[512,512,512],\"texts\":[\"Choose your first Beast\",\"\",\"You can't change this choice later.\",\"Sprigdeer\",\"Flora\",\"A swift woodland spirit with a keen sense for the wild. Its graceful movements and untamed nature make it a loyal companion on the journey ahead.\",\"Mudhorn\",\"Terra\",\"A steadfast beast shaped by the strength of the earth. Patient and powerful, it stands firm when the wilderness tests its limits.\",\"Hoodfang\",\"Venom\",\"A cunning predator that moves quietly through the undergrowth. Its venomous nature makes it a creature best approached with respect.\"]}"
+   "detail": "{\"art\":[317,539,323],\"texts\":[\"Choose your first Beast\",\"\",\"You can't change this choice later. Your first Beast is free.\",\"Sprigdeer\",\"Flora\",\"HP\",\"44\",\"ATK\",\"10\",\"SPD\",\"10\",\"Mudhorn\"]}"
   },
   {
    "name": "[Hoodfang] starter screen: no PH_ prefix is drawn anywhere on screen",
@@ -679,7 +679,7 @@
   {
    "name": "[Hoodfang] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T3163112|beast_ph_03|tamed|starter|1"
+   "detail": "Vs1T3786034|beast_ph_03|tamed|starter|1"
   },
   {
    "name": "[Hoodfang] the first forest encounter is the guided fight: beast_ph_01 at level 2",
@@ -744,8 +744,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 POST /beasts/99be7582-1fc8-42db-8190-920428ff0369/demo-tame",
+  "200 POST /beasts/3672a68f-c60c-4586-ab6e-407c94f9bf36/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
@@ -775,12 +774,14 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 PUT /beasts/f0a2a93c-f095-4040-a37c-bb1c6cbc1ac2/cards",
   "200 GET /beasts",
-  "200 PUT /beasts/f0a2a93c-f095-4040-a37c-bb1c6cbc1ac2/cards",
+  "200 GET /beasts",
+  "200 PUT /beasts/34dd1f78-c7ec-40bb-b30b-55836d17f804/cards",
+  "200 GET /beasts",
+  "200 PUT /beasts/34dd1f78-c7ec-40bb-b30b-55836d17f804/cards",
   "200 GET /beasts",
   "200 GET /recovery",
-  "200 POST /beasts/f0a2a93c-f095-4040-a37c-bb1c6cbc1ac2/use-item",
+  "200 POST /beasts/34dd1f78-c7ec-40bb-b30b-55836d17f804/use-item",
   "200 GET /recovery",
   "402 POST /items/healing-potion/buy",
   "200 GET /recovery",
@@ -791,8 +792,7 @@
   "200 GET /recovery",
   "200 POST /recovery/start",
   "200 GET /recovery",
-  "200 GET /beasts",
-  "403 POST /purchases"
+  "200 GET /beasts"
  ],
  "framesSeen": [
   "auth_ok",
