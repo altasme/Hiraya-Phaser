@@ -3,6 +3,8 @@ import { FONTS } from '../ui/tokens';
 import { UI_TEST } from '../ui/flag';
 import { ACCENT } from '../battle/presentation';
 import { glyph } from '../ui/glyphs';
+import { TallGrass } from '../world/grass';
+import { TEST_TOOLS } from '../test_tools';
 import { iconify } from '../ui/icons';
 import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
@@ -36,6 +38,7 @@ export class WorldScene extends Phaser.Scene {
   private art!: ArtLayer;
   private rows: string[] = [];
   private tamer!: Tamer;
+  private grass?: TallGrass;
   private sprite!: Phaser.GameObjects.Image;
   private water: { img: Phaser.GameObjects.Image; idx: number }[] = [];
   private waterFrame = -1;
@@ -78,6 +81,7 @@ export class WorldScene extends Phaser.Scene {
     this.buildGround(mw, mh);
     this.buildTownGround(ov);
     this.buildSorted(ov, ctl.gateOpen());
+    if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { this.grass = new TallGrass(this, this.canopy); this.grass.start(); }   // ART tall grass v3 (test build default; ?grass=0 = off)
 
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
@@ -556,5 +560,6 @@ export class WorldScene extends Phaser.Scene {
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);
+    this.grass?.update(time, this.tamer);
   }
 }
