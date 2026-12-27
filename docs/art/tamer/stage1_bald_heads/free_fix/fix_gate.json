@@ -1,0 +1,82 @@
+{
+ "male": {
+  "front_neck_cut_row": 284,
+  "front": {
+   "reg_iou": 0.906,
+   "scale": 0.9775,
+   "dx": -3,
+   "dy": 4,
+   "dome_sx": 0.86,
+   "dome_sy": 0.86,
+   "viol_before": 341,
+   "viol_after": 153,
+   "iou_body": 0.0,
+   "iou_lower_head": 0.785
+  },
+  "side": {
+   "reg_iou": 0.97,
+   "scale": 0.97,
+   "dx": -22,
+   "dy": 27,
+   "dome_sx": 0.96,
+   "dome_sy": 1.0,
+   "viol_before": 300,
+   "viol_after": 29,
+   "iou_body": 0.919,
+   "iou_lower_head": 0.928
+  },
+  "back_neck_cut_row": 315,
+  "back": {
+   "reg_iou": 0.894,
+   "scale": 0.9875,
+   "dx": -2,
+   "dy": 5,
+   "dome_sx": 0.86,
+   "dome_sy": 0.86,
+   "viol_before": 685,
+   "viol_after": 492,
+   "iou_body": 0.018,
+   "iou_lower_head": 0.854
+  }
+ },
+ "female": {
+  "front_neck_cut_row": 278,
+  "front": {
+   "reg_iou": 0.905,
+   "scale": 0.985,
+   "dx": 23,
+   "dy": 11,
+   "dome_sx": 0.86,
+   "dome_sy": 0.86,
+   "viol_before": 43442,
+   "viol_after": 25118,
+   "iou_body": 0.0,
+   "iou_lower_head": 0.819
+  },
+  "side": {
+   "reg_iou": 0.828,
+   "scale": 0.97,
+   "dx": 28,
+   "dy": -30,
+   "dome_sx": 0.86,
+   "dome_sy": 0.86,
+   "viol_before": 63781,
+   "viol_after": 41047,
+   "iou_body": 0.73,
+   "iou_lower_head": 0.973
+  },
+  "back_neck_cut_row": 300,
+  "back": {
+   "reg_iou": 0.917,
+   "scale": 0.98,
+   "dx": -25,
+   "dy": -25,
+   "dome_sx": 0.86,
+   "dome_sy": 0.86,
+   "viol_before": 51447,
+   "viol_after": 30145,
+   "iou_body": 0.0,
+   "iou_lower_head": 0.816
+  }
+ }
+}
