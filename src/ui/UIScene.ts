@@ -473,7 +473,7 @@ export class UIScene extends Phaser.Scene {
   /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
   private s_hubRail(W: number, H: number, k: number): void {
     const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
-    const sound = AUDIO_TEST && audioOn(), rows = items.length + 1 + (sound ? 1 : 0), pitch = Math.min(60 * k + 4, (H - 20) / rows), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 10 + pitch / 2;
+    const sound = AUDIO_TEST && audioOn(), rows = items.length + 1 + (sound ? 1 : 0), pitch = Math.min(60 * k + 4, (H - 28) / rows), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // top 14 px stay clear for the test-build tag
     const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
     items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
     this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));

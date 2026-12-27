@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { FONTS } from '../ui/tokens';
 import { UI_TEST } from '../ui/flag';
+import { ACCENT } from '../battle/presentation';
+import { glyph } from '../ui/glyphs';
+import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { battleMusic, footstep, sfx, worldMusic, worldResumed } from '../audio/hooks';
@@ -409,7 +412,7 @@ export class WorldScene extends Phaser.Scene {
   /** The objective strip needs the player's Beasts (progress). Read from the server at most every 4 s, then redraw the strip. */
   private refreshBeasts(): void {
     if (Date.now() - this.beastAt < 4000) return; this.beastAt = Date.now();
-    void services.api.beasts().then((r) => { if (r.ok && r.data) { this.beastCache = r.data.beasts; if (this.objectiveT?.active) this.setObjective(services.allowProposed ? str(services.data, objectiveKey({ beasts: this.beastCache, npcs: services.ctl.npcs, pois: services.ctl.pois, ...inferProgress(this.beastCache, services.ctl.npcs, services.ctl.pois), riverReached: this.riverSeen }), true) : ''); } });
+    void services.api.beasts().then((r) => { if (r.ok && r.data) { this.beastCache = r.data.beasts; this.layoutParty(); if (this.objectiveT?.active) this.setObjective(services.allowProposed ? str(services.data, objectiveKey({ beasts: this.beastCache, npcs: services.ctl.npcs, pois: services.ctl.pois, ...inferProgress(this.beastCache, services.ctl.npcs, services.ctl.pois), riverReached: this.riverSeen }), true) : ''); } });
   }
 
   /** The objective strip has a dark background and padding: with empty text it still drew a small black square at the top left of the HUD (QA A4). Hide it when there is no text. */
@@ -436,18 +439,40 @@ export class WorldScene extends Phaser.Scene {
   /** Fixed HUD objects: every descendant needs scroll factor 0, or its click area drifts with the camera (Phaser reads the child's own factor for hit tests). */
   private fixHud(): void { const walk = (o: Phaser.GameObjects.GameObject): void => { (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor?.(0); if (o instanceof Phaser.GameObjects.Container) o.list.forEach(walk); }; walk(this.hudRoot); }
 
+  /** ?ui=test (direction A): up to three round Beast chips (portrait, element-coloured ring, thin HP bar) under the top-left corner. Read-only; same server data the objective strip uses. */
+  private partyBox?: Phaser.GameObjects.Container; private partySig = '';
+  private layoutParty(): void {
+    if (!UI_TEST || !this.hudRoot) return;
+    const k = uiScale(this), list = this.beastCache.slice(0, 3), sig = JSON.stringify([list.map((b) => [b.id, b.hp, b.maxHp]), k, this.scale.width]);
+    if (sig === this.partySig && this.partyBox?.active) return; this.partySig = sig;
+    this.partyBox?.destroy(); const box = this.add.container(0, 0); this.hudRoot.add(box); this.partyBox = box;
+    const r = Math.max(18, 22 * k), y = 10 * k + r + (this.status?.visible ? 26 * k : 0);
+    list.forEach((b, i) => {
+      const x = 14 * k + r + i * (r * 2 + 8), col = ACCENT[b.element] ?? ACCENT.none, key = `${b.speciesId}_p`;
+      const g = this.add.graphics(); g.fillStyle(0x12363c, 0.92).fillCircle(x, y, r).lineStyle(3, b.ready ? col : 0x6f8582, 1).strokeCircle(x, y, r); box.add(g);
+      if (!this.textures.exists(key) && hasArt(b.speciesId) && !this.load.isLoading()) { this.load.image(key, portraitUrl(b.speciesId)); this.load.once('complete', () => { this.partySig = ''; this.layoutParty(); }); this.load.start(); }
+      if (this.textures.exists(key)) { const im = this.add.image(x, y - 1, key); im.setScale((r * 1.5) / Math.max(im.width, im.height)); box.add(im); }
+      else box.add(glyph(this, b.element, x, y - 1, r * 1.1, col));
+      const w = r * 1.6, f = Phaser.Math.Clamp(b.hp / Math.max(1, b.maxHp), 0, 1);
+      g.fillStyle(0x0a1c20, 1).fillRoundedRect(x - w / 2, y + r - 4, w, 6, 3).fillStyle(f > 0.5 ? 0x6fc25a : f > 0.25 ? 0xd9b13b : 0xd2603a, 1).fillRoundedRect(x - w / 2 + 1, y + r - 3, Math.max(0, (w - 2) * f), 4, 2);
+    });
+    this.fixHud();
+  }
+
   private layoutHud(): void {
     const { width, height } = this.scale, k = uiScale(this), ctl = services.ctl;
     this.status?.setPosition(14 * k, 10 * k).setFontSize(Math.round(16 * k));
-    this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
+    if (UI_TEST) this.objectiveT?.setOrigin(1, 0).setPosition(width - 14 * k, 34 * k + 10 + 24 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.42).setAlign('right');   // direction A: quest card under the Menu button, right side
+    else this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
+    this.layoutParty();
     this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
     this.habBanner?.setPosition(width / 2, height * 0.17).setFontSize(Math.round(34 * k));
     this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));   // direction A: clear of the test-build tag in the top-right corner
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
-    const n = ctl.nearby(); let y = height - 44 * k; const x = width / 2;
-    const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, Math.min(420 * k, width * 0.6), 44 * k, fn, 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
+    const n = ctl.nearby(); let y = height - (UI_TEST ? 40 : 44) * k; const bw = UI_TEST ? Math.min(300 * k + 40, width * 0.42) : Math.min(420 * k, width * 0.6), x = UI_TEST ? width - 14 * k - bw / 2 : width / 2;   // direction A: the action buttons are amber and sit bottom-right, the d-pad is bottom-left
+    const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, bw, Math.max(44, 44 * k), fn, UI_TEST ? 'amber' : 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
     for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${plainName(nameOf(o.id))}: defeated` : `Talk: ${plainName(nameOf(o.id))}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
     for (const o of n.pois) add(`Investigate: ${plainName(nameOf(o.id))}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
     if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => this.openUi('tamercenter'));
