@@ -8,6 +8,11 @@ Requested by the Director through QA: immersive music and effects, free and roya
 - **Nobody has listened to anything.** Candidates were picked from titles and descriptions. The drafts were checked for length and loudness only.
 - Preview = open the linked page in a browser. No link given means the search did not return a clear one.
 
+## Version 4: recorded instruments (Director, 2026-12-27: improve quality, not "gameboy pokemon")
+**Newest drafts: `drafts/hq/`** (music, ambience, all effects and footsteps; same names as the game package, not yet swapped into it). Same tunes, played by recorded orchestra and percussion, with hall reverb and mastering. Effects are built from recordings plus filtered noise and low thumps; the synth tones of set C are gone. Water, wind and birds are still synthesised.
+
+Sources, licence text read 2026-12-27: VSCO 2 Community Edition, Versilian Studios, **CC0** ([repository](https://github.com/sgossner/VSCO-2-CE), commit 52ceb82); MuseScore General soundfont, **MIT, parts PD / CC0** (Ubuntu package musescore-general-soundfont-lossless). Generator: `drafts/make_hq.py`.
+
 ## Style: version 3 (Director, 2026-12-27: "rather modern day pokemon-like")
 **Current drafts are in `drafts/modern/`**: piano, guitar, strings, brass, woodwinds, harp and drums, stereo, with room reverb. Original tunes; nothing taken from Pokemon. Versions 1 (soft synth, commit 516c8db) and 2 (chiptune, `drafts/`) are kept for comparison.
 
