@@ -473,17 +473,17 @@ export class UIScene extends Phaser.Scene {
   /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
   private s_hubRail(W: number, H: number, k: number): void {
     const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
-    const sound = AUDIO_TEST && audioOn(), rows = items.length + 1 + (sound ? 1 : 0), pitch = Math.min(60 * k + 4, (H - 28) / rows), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // top 14 px stay clear for the test-build tag
+    const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min(60 * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
     const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
     items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
     this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));
     if (sound) {
-      const v = volumes()!, by = y0 + (items.length + 1) * pitch, sw = 104, sq = Math.max(44, bh), pct = Math.round(v.music * 100), redraw = (): void => { void this.show('hub'); };
+      const v = volumes()!, by = 20 + main * pitch + 28, sw = 104, sq = 48, pct = Math.round(v.music * 100), redraw = (): void => { void this.show('hub'); };
       const x0 = W - railW + 16;
-      this.root.add(button(this, x0 + sw / 2, by, v.muted ? 'Sound: Off' : 'Sound: On', sw, bh, () => { setVolumes({ muted: !v.muted }); redraw(); }, v.muted ? 'ghost' : 'secondary').setName('hub-sound'));
-      this.root.add(button(this, x0 + sw + 8 + sq / 2, by, '-', sq, bh, () => { setVolumes({ music: Math.max(0, Math.round((v.music - 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-down'));
+      this.root.add(button(this, x0 + sw / 2, by, v.muted ? 'Sound: Off' : 'Sound: On', sw, 48, () => { setVolumes({ muted: !v.muted }); redraw(); }, v.muted ? 'ghost' : 'secondary').setName('hub-sound'));
+      this.root.add(button(this, x0 + sw + 8 + sq / 2, by, '-', sq, 48, () => { setVolumes({ music: Math.max(0, Math.round((v.music - 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-down'));
       this.root.add(text(this, x0 + sw + 8 + sq + 6 + 24, by, `${pct}%`, 16, COL.cream).setOrigin(0.5));
-      this.root.add(button(this, x0 + sw + 8 + sq + 6 + 48 + sq / 2, by, '+', sq, bh, () => { setVolumes({ music: Math.min(1, Math.round((v.music + 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-up'));
+      this.root.add(button(this, x0 + sw + 8 + sq + 6 + 48 + sq / 2, by, '+', sq, 48, () => { setVolumes({ music: Math.min(1, Math.round((v.music + 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-up'));
     }
   }
   s_hub(W: number, H: number, k: number): void {
