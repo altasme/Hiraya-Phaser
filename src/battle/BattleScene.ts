@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
+import { UI_TEST } from '../ui/flag';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
 import { sfx } from '../audio/hooks';
@@ -167,7 +168,7 @@ export class BattleScene extends Phaser.Scene {
   private layout(): void {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
-    const dockH = Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));      // short (phone) screens get a taller dock so cards stay readable
+    const dockH = UI_TEST ? Math.round(Phaser.Math.Clamp(H * 0.17, 64, 104)) : Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));   // ?ui=test (direction A): half-height cards, so the stage keeps ~84% of the height and the wide V its depth      // short (phone) screens get a taller dock so cards stay readable
     this.stage.setTo(0, 0, W, H - dockH);
     // The backdrop is fitted to the STAGE with its horizon high, so there is a deep ground plane for all three rows to stand on (the old full-screen fit left the upper wing above the horizon, in the trees).
     const bd = this.bg ? fitBackdrop({ width: W, stageHeight: this.stage.height, texW: this.bg.width, texH: this.bg.height }) : null;
@@ -177,7 +178,7 @@ export class BattleScene extends Phaser.Scene {
     const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
     const rowsOf = (sd: SideName): LRow[] => this.view!.units.filter(u => u.side === sd).map(u => u.row as LRow);
-    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : UI_TEST ? Math.round(46 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
       const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
       const x = slot.footX, y = slot.footY;
@@ -227,6 +228,7 @@ export class BattleScene extends Phaser.Scene {
     this.apBar.removeAll(true);
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
+    if (UI_TEST) { this.renderApA(); return; }
     const n = this.view.apMax, r = Math.max(9, H * 0.014), gap = r * 2.7;
     const x0 = (this.actions.length ? W - 330 * uiScale(this) : W) / 2 - ((n - 1) * gap) / 2, y = this.stage.height + 18 + r;
     this.apBar.add(this.add.text(x0 - r * 3.2, y, 'AP', { fontFamily: FONT, fontSize: Math.round(r * 1.5) + 'px', color: '#e8dcb0' }).setOrigin(1, 0.5));
@@ -235,6 +237,31 @@ export class BattleScene extends Phaser.Scene {
       this.apBar.add(this.add.circle(x0 + i * gap, y, r, on ? 0xf0c84a : 0x2b241c, 1).setStrokeStyle(2, on ? 0xfff0b0 : 0x5a4d38));
     }
     this.renderApLayout++;
+  }
+
+  /** ?ui=test (direction A): the AP chip sits top-left over the stage, glass teal, amber pips. */
+  private renderApA(): void {
+    const v = this.view!, k = uiScale(this), r = Math.max(6, 7 * k), gap = r * 2.5, w = 40 * k + v.apMax * gap, h = 30 * k, x = 8 * k, y = 8 * k;
+    const g = this.add.graphics(); g.fillStyle(0x000000, 0.35).fillRoundedRect(x + 2, y + 3, w, h, 10 * k); g.fillStyle(0x12363c, 0.82).fillRoundedRect(x, y, w, h, 10 * k); g.lineStyle(2, 0x0a1c20, 1).strokeRoundedRect(x, y, w, h, 10 * k);
+    this.apBar.add(g); this.apBar.add(this.add.text(x + 10 * k, y + h / 2, 'AP', { fontFamily: FONT, fontSize: Math.round(14 * k) + 'px', color: '#f1e8c8', fontStyle: 'bold' }).setOrigin(0, 0.5));
+    for (let i = 0; i < v.apMax; i++) { const on = i < v.ap; this.apBar.add(this.add.circle(x + 40 * k + i * gap + r, y + h / 2, r, on ? 0xffb52e : 0x1b2c30, 1).setStrokeStyle(2, on ? 0xfff0b0 : 0x3d555a)); }
+    this.renderApLayout++;
+  }
+
+  /** ?ui=test (direction A): a half-height card, cream paper with an element-coloured cost block; the name and the real power/category (data the game has). */
+  private cardA(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
+    const accent = ACCENT[c.element] ?? ACCENT.none, ct = this.add.container(0, 0), g = this.add.graphics(), r = Math.min(10, h * 0.2), bw = Math.min(h * 0.9, w * 0.32);
+    g.fillStyle(0x000000, 0.4).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, r);
+    g.fillStyle(c.playable ? 0xf3ead0 : 0x8f8a7a, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    g.fillStyle(accent, c.playable ? 1 : 0.5).fillRoundedRect(-w / 2, -h / 2, bw, h, { tl: r, bl: r, tr: 0, br: 0 });
+    g.lineStyle(2, 0x1a1410, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
+    const fs = Math.max(11, Math.round(h * 0.27)), tw = w - bw - 12;
+    const fit = (tx: Phaser.GameObjects.Text, maxW: number): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while (tx.width > maxW && s > 9) { s -= 1; tx.setFontSize(s); } return tx; };
+    const cost = this.add.text(-w / 2 + bw / 2, 0, String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * 0.5) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
+    const name = fit(this.add.text(-w / 2 + bw + 8, -h * 0.16, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: '#2a2018', fontStyle: 'bold' }).setOrigin(0, 0.5), tw);
+    const sub = fit(this.add.text(-w / 2 + bw + 8, h * 0.2, c.power ? `Power ${c.power}` : c.category, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.82) + 'px', color: '#4a3c2c' }).setOrigin(0, 0.5), tw);
+    ct.setData('size', [w, h]); ct.add([g, cost, name, sub]);
+    return ct;
   }
 
   private cardTexture(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
@@ -271,6 +298,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
     const dh = H - this.stage.height;
+    if (UI_TEST) { this.renderDockA(W, dh); return; }
     const bar = this.add.rectangle(W / 2, this.stage.height + dh / 2, W, dh, 0x120d0a, 0.88);
     this.dock.add(bar);
     this.dock.add(this.add.rectangle(W / 2, this.stage.height, W, 3, 0xc9a94a, 0.7));
@@ -285,6 +313,27 @@ export class BattleScene extends Phaser.Scene {
         obj.add(hit);
         hit.on('pointerover', () => this.tweens.add({ targets: obj, y: y - 14, scale: 1.06, duration: 120 }));
         hit.on('pointerout', () => this.tweens.add({ targets: obj, y, scale: 1, duration: 120 }));
+        hit.on('pointerdown', () => this.onCard?.(c));
+      }
+      obj.setName('card-' + c.id); this.cardObjs.push(obj);
+    });
+  }
+
+  /** width of a dock button: the label is drawn at 0.4 x the button height, so give it room (never below 86 x scale) */
+  private actW(label: string, bh: number, k: number): number { return Math.max(86 * k, label.length * bh * 0.23 + 24); }
+
+  /** ?ui=test (direction A): one thin glass dock. Flee on the left, the cards in the middle, the other actions on the right, every control 44 px or more. */
+  private renderDockA(W: number, dh: number): void {
+    const k = uiScale(this), top = this.stage.height, bar = this.add.rectangle(W / 2, top + dh / 2, W, dh, 0x0d2428, 0.72); this.dock.add(bar); this.dock.add(this.add.rectangle(W / 2, top, W, 2, 0x0a1c20, 0.9));
+    const ch = Math.max(44, dh - 12), cy = top + dh / 2, m = 8 * k, hand = this.view!.hand, n = hand.length;
+    const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k) + 8 * k, m);
+    const areaL = left, areaR = W - right, cw = Math.min(170 * k, (areaR - areaL) / Math.max(n, 1) - 8), x0 = (areaL + areaR) / 2 - ((n - 1) * (cw + 8)) / 2;
+    this.dock.setData('areaA', [areaL, areaR]);
+    hand.forEach((c, i) => {
+      const x = x0 + i * (cw + 8), obj = this.cardA(c, cw, ch).setPosition(x, cy).setDepth(520);
+      if (c.playable) {
+        const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: true }); obj.add(hit);
+        hit.on('pointerover', () => this.tweens.add({ targets: obj, y: cy - 6, duration: 100 })); hit.on('pointerout', () => this.tweens.add({ targets: obj, y: cy, duration: 100 }));
         hit.on('pointerdown', () => this.onCard?.(c));
       }
       obj.setName('card-' + c.id); this.cardObjs.push(obj);
@@ -490,11 +539,16 @@ export class BattleScene extends Phaser.Scene {
   private layoutLabels(): void { this.roundText.setText(`Round ${this.view.turn}${this.view.capsules !== undefined ? '  ·  Capsules ' + this.view.capsules : ''}`); }
 
   /** The non-card actions offered right now. Empty while animations play or it is not the player's turn. */
-  setActions(a: { id: string; label: string; kind?: 'primary' | 'secondary' | 'danger' }[]): void { this.actions = a; this.renderActions(); this.busyHint.setText(a.length || this.view?.hand.length ? '' : '...'); }
+  setActions(a: { id: string; label: string; kind?: 'primary' | 'secondary' | 'danger' }[]): void { this.actions = a; if (UI_TEST) this.renderDock(); this.renderActions(); this.busyHint.setText(a.length || this.view?.hand.length ? '' : '...'); }
   private renderActions(): void {
     this.actionObjs.forEach(o => o.destroy()); this.actionObjs = [];
     if (!this.view) return;
     const { width: W, height: H } = this.scale, k = uiScale(this), dh = H - this.stage.height;
+    if (UI_TEST) {   // direction A: Flee at the left of the dock, the rest at the right, one row
+      const bh = Math.max(44, dh - 12), cy = this.stage.height + dh / 2, m = 8 * k; let rx = W - m;
+      for (const a of [...this.actions].reverse()) { const flee = /flee/i.test(a.id), bw = this.actW(a.label, bh, k), x = flee ? m + bw / 2 : rx - bw / 2; if (!flee) rx -= bw + 8 * k; const b = kitButton(this, x, cy, a.label, bw, bh, () => this.onAction?.(a.id), a.kind ?? 'secondary'); b.setDepth(530); b.setName('action-' + a.id); this.actionObjs.push(b); }
+      this.busyHint.setPosition(W / 2, cy).setOrigin(0.5); return;
+    }
     const bw = 150 * k, bh = Math.min(40 * k, dh / 4.4), cols = this.actions.length > 3 ? 2 : 1;
     this.actions.forEach((a, i) => {
       const col = i % cols, row = Math.floor(i / cols);
