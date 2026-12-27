@@ -1,31 +1,41 @@
-// Builds (and caches) one Phaser texture per Tamer look from ART's layers, same 16x4 frames of 96x144 as 'tamer', so any code that draws 'tamer' can draw a look by key.
+// Builds (and caches) one Phaser texture per Tamer look from ART's layer package (compose.ts), same 16x4 frame grid as 'tamer', so code that draws 'tamer' can draw a look by key.
+// scale 1 = 96x144 frames (the world), scale 2 = 192x288 frames (the creation screen's large view).
 import Phaser from 'phaser';
 import { TEST_TOOLS } from '../test_tools';
 import { lookKey, sanitize, type Gender, type Look } from './appearance';
-import { SHEET, SLOTS, composeSheet, type LayerSet, type Slot } from './compose';
+import { SLOTS, composeSheet, type LayerSet, type Manifest, type Slot } from './compose';
 import { decodePng } from './png';
 
 /** ?creator=test: the new creation screen and the world drawing from the saved appearance. Default builds are unchanged. */
 export const CREATOR_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('creator') === 'test';
 
+export type Scale = 1 | 2;
 const BASE = (import.meta.env.BASE_URL ?? '/') + 'assets/world/placeholder/tamer_layers/';
-const sets = new Map<Gender, LayerSet>(), loading = new Map<Gender, Promise<void>>();
-async function load(g: Gender): Promise<void> {
-  const get = async (n: string): Promise<Uint8Array> => { const r = await fetch(`${BASE}${g}_${n}.png`); if (!r.ok) throw new Error(`tamer layer ${g}_${n}: HTTP ${r.status}`); return decodePng(new Uint8Array(await r.arrayBuffer())).then((x) => x.data); };
-  const [rest, ...ls] = await Promise.all([get('rest'), ...SLOTS.map((s) => get('layer_' + s))]);
-  const layers = {} as Record<Slot, Uint8Array>; SLOTS.forEach((s, i) => { layers[s] = ls[i]!; }); sets.set(g, { rest: rest!, layers });
+interface Loaded { man: Manifest; set: LayerSet }
+const loaded = new Map<string, Loaded>(), loading = new Map<string, Promise<void>>();
+const idOf = (g: Gender, s: Scale): string => `${g}@${s}`;
+async function load(g: Gender, s: Scale): Promise<void> {
+  const sfx = s === 2 ? '_x2' : '', man = await (await fetch(`${BASE}${g}_manifest${sfx}.json`)).json() as Manifest;
+  const px = async (file: string): Promise<Uint8Array> => { const r = await fetch(BASE + file); if (!r.ok) throw new Error(`tamer layer ${file}: HTTP ${r.status}`); return (await decodePng(new Uint8Array(await r.arrayBuffer()))).data; };
+  const [rest, ...ls] = await Promise.all([px(man.rest.file), ...SLOTS.map((slot) => px(man.layers.find((l) => l.slot === slot)!.file))]);
+  const grey = {} as Record<Slot, Uint8Array>;
+  SLOTS.forEach((slot, i) => { const a = ls[i]!, one = new Uint8Array(a.length / 4); for (let p = 0; p < one.length; p++) one[p] = a[p * 4]!; grey[slot] = one; });   // the layers are neutral grey: one byte per pixel is enough
+  loaded.set(idOf(g, s), { man, set: { rest: rest!, grey } });
 }
-/** Loads ART's layer files for both bodies once (about 1.6 MB, only when ?creator=test is on). Await it before drawing a look. */
-export function preloadLayers(): Promise<void> {
-  return Promise.all((['male', 'female'] as Gender[]).map((g) => { let p = loading.get(g); if (!p) { p = load(g); loading.set(g, p); p.catch(() => loading.delete(g)); } return p; })).then(() => undefined);
+/** Loads ART's files for one body at one scale, once. Await it before drawing that look. The 2x set is about 3 MB per body in memory, so it is loaded only for the creation screen. */
+export function preloadLayers(g: Gender, s: Scale = 1): Promise<void> {
+  const id = idOf(g, s); let p = loading.get(id);
+  if (!p) { p = load(g, s); loading.set(id, p); p.catch(() => loading.delete(id)); }
+  return p;
 }
-/** Texture key for this look. Needs preloadLayers() done; falls back to the plain 'tamer' texture if the layers are not there (never throws into a scene). */
-export function ensureLookTexture(scene: Phaser.Scene, lookIn: Partial<Look>): string {
-  const look = sanitize(lookIn), key = 'tamer_' + lookKey(look), tm = scene.textures, set = sets.get(look.gender);
+export const manifestOf = (g: Gender, s: Scale = 1): Manifest | undefined => loaded.get(idOf(g, s))?.man;
+/** Texture key for this look ('tamer_<look>' at 1x, 'tamer2_<look>' at 2x). Needs preloadLayers(gender, scale) done; otherwise returns the plain 'tamer' texture (never throws into a scene). */
+export function ensureLookTexture(scene: Phaser.Scene, lookIn: Partial<Look>, scale: Scale = 1): string {
+  const look = sanitize(lookIn), key = (scale === 2 ? 'tamer2_' : 'tamer_') + lookKey(look), tm = scene.textures, ld = loaded.get(idOf(look.gender, scale));
   if (tm.exists(key)) return key;
-  if (!set) return 'tamer';
-  const W = SHEET.w * SHEET.cols, H = SHEET.h * SHEET.rows, px = composeSheet(set, look);
+  if (!ld) return 'tamer';
+  const [W, H] = ld.man.sheet, [fw, fh] = ld.man.frame, cols = ld.man.columns, px = composeSheet(ld.set, ld.man, look);
   const tex = tm.createCanvas(key, W, H)!, ctx = tex.getContext(); ctx.putImageData(new ImageData(px, W, H), 0, 0); tex.refresh();
-  for (let i = 0; i < SHEET.cols * SHEET.rows; i++) tex.add(i, 0, (i % SHEET.cols) * SHEET.w, Math.floor(i / SHEET.cols) * SHEET.h, SHEET.w, SHEET.h);
+  for (let i = 0; i < cols * (H / fh); i++) tex.add(i, 0, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh);
   return key;
 }

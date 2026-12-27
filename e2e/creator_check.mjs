@@ -48,7 +48,7 @@ try {
   await tapName("tab-face"); await tapName("next-eyeColor"); await tapName("next-eyeStyle"); await tapName("next-facialHair"); await tapName("next-facialHair");
   const d1 = await cre(); const want1 = { ...DEFAULT_LOOK, top: 2, pants: 3, shoes: 3, hairColor: 3, hairStyle: 2, skin: 4, eyeColor: 2, eyeStyle: 2, facialHair: 2 };
   step("touch taps edit every choice (wraps around at the ends)", JSON.stringify(d1.look) === JSON.stringify(want1), JSON.stringify(d1.look));
-  step("the preview texture follows the look", d1.tex === "tamer_" + lookKey(want1), d1.tex);
+  step("the preview (2x art) texture follows the look", d1.tex === "tamer2_" + lookKey(want1), d1.tex);
   await page.screenshot({ path: `${OUT}/02_edited.png` });
   // turn: down(0) -> left(2) -> up(1) -> right(3)
   const rows = []; for (let i = 0; i < 4; i++) { rows.push(Math.floor((await cre()).frame / 16)); await tapName("turn-left"); }

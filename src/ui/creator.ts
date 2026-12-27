@@ -3,8 +3,8 @@
 import Phaser from 'phaser';
 import { COL, FONT, button, field, heading, panel, text } from './kit';
 import { COUNTS, randomLook, sanitize, DEFAULT_LOOK, toServer, type Look, type ServerAppearance } from '../world/appearance';
-import { swatches, type Slot } from '../world/compose';
-import { ensureLookTexture } from '../world/looktex';
+import { optionColours, type Slot } from '../world/compose';
+import { ensureLookTexture, manifestOf, preloadLayers } from '../world/looktex';
 import { IDLE_FRAMES, WALK_FRAMES, ROW, COLS, FRAME, type Dir } from '../world/tamer';
 
 type Tab = 'Body' | 'Face' | 'Hair' | 'Outfit';
@@ -34,7 +34,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
 
   // --- the Tamer itself, large (the in-game sprite, scaled up), with a turn button and a walk toggle
   const colL = L + (R - L) * 0.2, turnY = bottomY - B - G, prevBottom = turnY - B / 2 - G, prevH = prevBottom - rowsTop, scale = Math.max(1, prevH / 135);
-  const sprite = scene.add.image(colL, prevBottom - 4 * scale, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h).setScale(scale);   // feet (pivot row 128) stand at the bottom of the preview area
+  const sprite = scene.add.image(colL, prevBottom - 4 * scale, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h).setScale(scale * 0.5);   // 2x sheet (192x288 frames), same pivot ratios; feet stand at the bottom of the preview area
   p.add(scene.add.ellipse(colL, sprite.y + 2 * scale, 56 * scale, 12 * scale, 0x000000, 0.35));
   p.add(sprite);
   const frameOf = (): number => ROW[DIRS[dirIx]!] * COLS + (walking ? IDLE_FRAMES + (Math.floor(frameClock * 8 / 1000) % WALK_FRAMES) : Math.floor(frameClock * 6 / 1000) % IDLE_FRAMES);
@@ -48,7 +48,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
 
   // --- tabs + option rows (right column); rebuilt when the tab or a value changes
   const cx0 = L + (R - L) * 0.42, cw = R - 16 * s - cx0, dyn = scene.add.container(0, 0); p.add(dyn);
-  const refresh = (): void => { look = sanitize(look); sprite.setTexture(ensureLookTexture(scene, look), frameOf()); draw(); };
+  const refresh = (): void => { look = sanitize(look); sprite.setTexture(ensureLookTexture(scene, look, 2), frameOf()); draw(); };
   const draw = (): void => {
     dyn.removeAll(true);
     const tw = (cw - 3 * G) / 4;
@@ -57,7 +57,8 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
       const y = rowsTop + B + G + B / 2 + G + i * (B + G), off = row.maleOnly && look.gender === 'female', lw = cw * 0.3, vx = cx0 + lw + B + G;
       dyn.add(text(scene, cx0, y, row.label + (row.pending ? ' *' : ''), 15 * s, off ? COL.dim : COL.cream).setOrigin(0, 0.5));
       const get = (): number => (row.key === 'gender' ? (look.gender === 'female' ? 1 : 0) : look[row.key]);
-      const set = (v: number): void => { const n = row.first + ((v - row.first + row.count) % row.count); look = row.key === 'gender' ? { ...look, gender: n === 1 ? 'female' : 'male' } : { ...look, [row.key]: n }; refresh(); };
+      const set = (v: number): void => { const n = row.first + ((v - row.first + row.count) % row.count); look = row.key === 'gender' ? { ...look, gender: n === 1 ? 'female' : 'male' } : { ...look, [row.key]: n };
+        if (row.key === 'gender') void preloadLayers(look.gender, 2).then(refresh, () => hooks.say('Could not load the Tamer art. Reload to try again.', 'error')); else refresh(); };
       dyn.add(button(scene, cx0 + lw + B / 2, y, '<', B, B, () => set(get() - 1), 'ghost', !off).setName(`prev-${row.key}`));
       dyn.add(button(scene, R - 16 * s - B / 2, y, '>', B, B, () => set(get() + 1), 'ghost', !off).setName(`next-${row.key}`));
       const mid = (vx + (R - 16 * s - B - G)) / 2; let label: string;
@@ -65,7 +66,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
       else if (off) label = 'Not offered';
       else if (row.key === 'facialHair') label = look.facialHair === 0 ? 'None' : `Style ${look.facialHair}`;
       else label = `${get()} of ${row.count}`;
-      if (row.swatch && !off) { const c = swatches(row.swatch, look.gender)[get() - 1]!; dyn.add(scene.add.rectangle(mid - 42 * s, y, 26 * s, 26 * s, hex(c), 1).setStrokeStyle(2, COL.gold, 0.8)); dyn.add(text(scene, mid - 22 * s, y, label, 15 * s, COL.cream).setOrigin(0, 0.5)); }
+      if (row.swatch && !off) { const man = manifestOf(look.gender, 2); const c = man ? optionColours(man, row.swatch)[get() - 1]! : [128, 128, 128] as const; dyn.add(scene.add.rectangle(mid - 42 * s, y, 26 * s, 26 * s, hex(c), 1).setStrokeStyle(2, COL.gold, 0.8)); dyn.add(text(scene, mid - 22 * s, y, label, 15 * s, COL.cream).setOrigin(0, 0.5)); }
       else dyn.add(text(scene, mid, y, label, 15 * s, off ? COL.dim : COL.cream).setOrigin(0.5));
     });
   };

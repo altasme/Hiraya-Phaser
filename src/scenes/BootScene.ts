@@ -88,8 +88,8 @@ export class BootScene extends Phaser.Scene {
       const me = await services.api.me();
       if (!me.ok) { this.openUi('login'); return; }
       if (!me.data!.tamer) { this.openUi('creation'); return; }
-      if (CREATOR_TEST) await preloadLayers().catch(() => undefined);   // a failed load draws the plain sheet
       services.myLook = CREATOR_TEST ? fromServer((me.data!.tamer as { appearance?: Partial<ServerAppearance> }).appearance) : undefined;
+      if (CREATOR_TEST && services.myLook) await preloadLayers(services.myLook.gender, 1).catch(() => undefined);   // a failed load draws the plain sheet
       const beasts = await services.api.beasts();
       if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }
       try { await services.connectRealtime(); } catch { note.setText("Can't reach the game server. Reload to try again."); return; }
