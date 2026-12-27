@@ -156,13 +156,13 @@ export class BattleScene extends Phaser.Scene {
     o.hpFill.setScale(r, 1).setFillStyle(r > 0.5 ? 0x6fc25a : r > 0.25 ? 0xd9b13b : 0xd2603a);
     o.hpText.setText(`${v.hp} / ${v.hpMax}`);
     o.badges.removeAll(true);
-    let x = -74;
-    for (const s of v.statuses) {
-      const st = STATUS_STYLE[s.id];
-      const b = this.statusBadge(st.shape, st.color, `${st.label} ${s.turns}`);
-      b.setPosition(x, 0); o.badges.add(b); x += 62;
-    }
-    if (v.defend) { const b = this.statusBadge('brace', 0xc9d6e0, 'Defend'); b.setPosition(x, 0); o.badges.add(b); }
+    const list: Phaser.GameObjects.Container[] = [];
+    for (const s of v.statuses) { const st = STATUS_STYLE[s.id]; list.push(this.statusBadge(st.shape, st.color, `${st.label} ${s.turns}`)); }
+    if (v.defend) list.push(this.statusBadge('brace', 0xc9d6e0, 'Defend'));
+    if (UI_TEST) {   // direction A: chips sit under the plate, centred on it, two per row at 0.9 scale, so they never leave the plate's width (or the screen edge)
+      const sc = 0.9, step = 60 * sc;
+      list.forEach((b, i) => { const row = Math.floor(i / 2), inRow = Math.min(2, list.length - row * 2); b.setScale(sc).setPosition((i % 2 - (inRow - 1) / 2) * step - 29 * sc, row * 17); o.badges.add(b); });
+    } else list.forEach((b, i) => { b.setPosition(-74 + i * 62, 0); o.badges.add(b); });
     o.img.setAlpha(v.down ? 0.0 : 1);
     o.shadow.setAlpha(v.down ? 0 : 0.36); (o.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setAlpha(v.down ? 0 : 0.55);
   }

@@ -442,7 +442,7 @@ export class WorldScene extends Phaser.Scene {
     this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
     this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
     this.habBanner?.setPosition(width / 2, height * 0.17).setFontSize(Math.round(34 * k));
-    this.menuBtn?.setPosition(width - 70 * k, 34 * k);
+    this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));   // direction A: clear of the test-build tag in the top-right corner
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
