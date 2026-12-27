@@ -73,7 +73,8 @@ describe("continuous walking", async () => {
     expect(maxJump).toBeLessThan(TILES_PER_S / 60 + 1e-9); expect(Number.isInteger(s.tamer.fx)).toBe(true); expect(s.tamer.fx).toBeGreaterThan(before - 1e-9); expect(s.tamer.isMoving).toBe(false);
   });
   it("4-direction only: switching the held direction never moves on two axes at once and never drifts off a tile row or column", () => {
-    const open = openSquare(region, 12); const s = run(region, open, ["right", ""], { fps: 60, latencyMs: 100, seconds: 1 });
+    // 9, not 12: the cave route rocks (D-DES-094) removed the only 13x13 open block; the test only needs room to walk right, down, right
+    const open = openSquare(region, 9); const s = run(region, open, ["right", ""], { fps: 60, latencyMs: 100, seconds: 1 });
     // the scene passes only the most recently pressed direction; emulate right, then down (still holding right), then back to right
     let now = 500000; const seq: Dir[] = ["right", "down", "right"]; let bothAxes = 0, offLattice = 0;
     for (const d of seq) for (let i = 0; i < 40; i++) {
