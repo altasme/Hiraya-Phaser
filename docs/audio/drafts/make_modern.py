@@ -167,29 +167,43 @@ def cave():
 
 
 def battle():
-    bpm = 174
+    """Intense version: faster, double-time strings, low brass, choir, chugging guitar, heavier kit."""
+    bpm = 186
     s, prog, mel = Song(bpm), chords(BATTLE_CH), line(BATTLE)
-    strings, brass, bass = s.part(48, 92, 44, 45), s.part(61, 90, 80, 50), s.part(38, 92, 64, 10)
-    trumpet, lead, gtr, timp = s.part(56, 100, 66, 55), s.part(81, 52, 58, 40), s.part(30, 58, 90, 30), s.part(47, 100, 64, 60)
-    kit = s.part(0, 105, 64, 30, drums=True)
+    strings, brass, bass = s.part(48, 105, 40, 40), s.part(61, 104, 82, 45), s.part(34, 108, 64, 5)
+    trumpet, lead, high = s.part(56, 112, 68, 50), s.part(81, 70, 56, 35), s.part(40, 92, 46, 50)
+    low, choir, timp = s.part(57, 100, 72, 45), s.part(52, 92, 64, 80), s.part(47, 118, 64, 55)
+    chug, gtr, hit = s.part(29, 74, 24, 15), s.part(30, 70, 104, 25), s.part(55, 92, 64, 45)
+    kit = s.part(0, 120, 64, 25, drums=True)
     for i, (root, n) in enumerate(prog):
-        b = i*4
-        for k in range(8): s.note(strings, b + k*0.5, n[(0, 2, 1, 2)[k % 4]], 0.32, 92 if k % 2 == 0 else 68)
-        for k in (0, 1.5, 3):
-            for m in n: s.note(brass, b + k, m, 0.35, 82)
-        for k in range(8): s.note(bass, b + k*0.5, root + (12 if k in (2, 6) else 0), 0.4, 96)
-        for k in (0, 0.75, 1.5, 2, 2.75): s.note(kit, b + k, 36, 0.15, 110)
-        for k in (1, 3): s.note(kit, b + k, 38, 0.15, 112)
-        for k in range(8): s.note(kit, b + k*0.5, 42, 0.1, 66 if k % 2 == 0 else 46)
-        if i % 4 == 0:
-            s.note(kit, b, 49, 1.5, 92)
-            s.note(timp, b, root, 1.0, 96)
+        b, late = i*4, i >= 8
+        for k in range(16):                                      # sixteenth-note string drive
+            s.note(strings, b + k*0.25, n[(0, 2, 1, 2)[k % 4]] + (12 if late and k % 8 >= 4 else 0), 0.18, 108 if k % 4 == 0 else 74)
+        for k in (0, 0.75, 1.5, 2.5, 3, 3.5):
+            for m in n: s.note(brass, b + k, m, 0.22, 104 if k in (0, 1.5, 3) else 88)
+        s.note(low, b, root + 12, 1.4, 108)
+        s.note(low, b + 1.5, root + 12, 1.4, 100)
+        s.note(low, b + 3, root + 11 if i % 4 == 3 else root + 19, 0.9, 104)
+        for k in range(16): s.note(bass, b + k*0.25, root + (12 if k % 8 == 6 else 0), 0.2, 112 if k % 4 == 0 else 90)
+        for k in range(8):
+            for m in (root + 12, root + 19): s.note(chug, b + k*0.5, m, 0.22, 104 if k % 2 == 0 else 78)
+        for k in (0, 0.5, 0.75, 1.5, 2, 2.5, 2.75, 3.5): s.note(kit, b + k, 36, 0.12, 122)
+        for k in (1, 3):
+            s.note(kit, b + k, 38, 0.15, 127)
+            s.note(kit, b + k, 40, 0.15, 96)
+        for k in range(16): s.note(kit, b + k*0.25, 51 if late else 42, 0.08, 78 if k % 4 == 0 else 46)
+        if i % 2 == 0: s.note(kit, b, 49, 1.5, 108)
+        for k, v in ((0, 118), (1.5, 96), (2.5, 84)): s.note(timp, b + k, root, 0.6, v)
+        if i % 4 == 0: s.note(hit, b, root + 24, 0.5, 112)
         if i % 4 == 3:
-            for k, m in enumerate((50, 47, 45, 43)): s.note(kit, b + 3 + k*0.25, m, 0.2, 90 + k*7)
-        if i >= 8:
-            for m in (root + 12, root + 19): s.note(gtr, b, m, 3.8, 70)
-    melody(s, trumpet, mel, 102)
-    melody(s, lead, mel, 70, octave=-1)
+            for k in range(8): s.note(kit, b + 2 + k*0.25, (50, 50, 48, 48, 45, 45, 43, 41)[k], 0.2, 92 + k*5)
+            for k in range(8): s.note(timp, b + 2 + k*0.25, root, 0.2, 70 + k*8)
+        if late:
+            for m in n: s.note(choir, b, m + 12, 3.9, 100)
+            for m in (root + 12, root + 19): s.note(gtr, b, m, 3.8, 92)
+    melody(s, trumpet, mel, 118)
+    melody(s, lead, mel, 84, octave=-1)
+    melody(s, high, mel, 90, only=lambda at: at >= 32)
     return s.render(loop_len(prog, bpm), loop=True)
 
 
@@ -324,7 +338,7 @@ def main():
     mus = {"mus_plaza": plaza(), "mus_wilds": wilds(), "mus_cave": cave(), "mus_battle": battle(),
            "mus_victory": fanfare(132, 4.2, True), "mus_defeat": fanfare(84, 4.6, False)}
     for name, x in mus.items():
-        save(name, x, -3, -17)
+        save(name, x, -3, -15 if name == "mus_battle" else -17)
 
     def norm(x, g): return x / np.abs(x).max() * g
 
