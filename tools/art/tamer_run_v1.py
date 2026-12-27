@@ -77,10 +77,12 @@ src = src.replace(_a3, """    def run_arm(n):
 """ + _a3)
 cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
 g = {"__file__": HERE + "/redraw_base/redraw_walk_natural.py", "__name__": "rd", "__builtins__": __builtins__}
+g["NECKDY"] = {}
 
 def patch(a, b):
     global src, cut
     assert src.count(a) == 1, (src.count(a), a[:80]); src = src.replace(a, b, 1); cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
+patch("(8.0 if view == \"left\" else 5.0) - hh)", "(8.0 if view == \"left\" else 5.0 - NECKDY.get(view, 0.0)) - hh)")
 if FEM:
     # body: the MALE torso, shoulders, arms and collar exactly (Director: drop the x0.88 shoulders and waist taper)
     FB = os.environ.get("FEM_BOTTOM", "skirt")     # skirt: one clean A-line garment, bare legs below | shorts: plain fitted shorts
@@ -197,6 +199,15 @@ def head_masks(tex):
         eyes = er & (a[..., 3] > 40) & ~sk
         iris = eyes & (r < 140) & (r - b > 55) & (r > gg)
     return a, {"skin": sk, "hair": hair, "eyes": iris}
+_NK = os.environ.get("NECK", "1") != "0"
+if _NK:
+    for _v in ("down", "up"):
+        _h = TXV[_v]["head"]; _a = np.asarray(_h)[..., 3] > 40; _w = _a.sum(1); _H = len(_w)
+        _pl = float(np.median(_w[_H - 40:_H - 12])); _C = next(y for y in range(_H - 14, 0, -1) if _w[y] > _pl + 6) + 1     # first row above the neck stub (the stub is the constant-width plateau)
+        TXV[_v]["head"] = _h.crop((0, 0, _h.width, _C)); g["NECKDY"][_v] = (_H - _C) * 0.086
+        print("neck crop", _v, "rows", _H, "->", _C, "px shift", round((_H - _C) * 0.086, 2))
+if os.environ.get("DUMPN"):
+    for _v in ("down", "up", "left"): TXV[_v]["head"].save(os.environ["DUMPN"] + "_" + _v + ".png")
 ORIG = {v: TXV[v]["head"].copy() for v in ("down", "up", "left")}
 HM = {v: head_masks(ORIG[v]) for v in ORIG}
 def scale_head(slot, f):
