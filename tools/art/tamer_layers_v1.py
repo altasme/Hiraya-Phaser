@@ -20,24 +20,18 @@ def patch(a, b):
     global src, cut
     assert src.count(a) == 1, (src.count(a), a[:80]); src = src.replace(a, b, 1); cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
 if FEM:
-    patch('TOPKIND = "vest";', 'FX = 0.88; WA = 0.80; TOPKIND = "vest";')
-    # front/back torso: narrower shoulders, waist taper, hips as before
-    patch('poly(t, [(cx - 8, sy + 0.5), (cx + 8, sy + 0.5), (cx + 14.2, sy + 4.5), (cx + 12.2, sy + 12), (cx + 11.4, sy + 22), (cx + 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("near", (0, 0))[0]), (cx - 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("far", (0, 0))[0]), (cx - 11.4, sy + 22), (cx - 12.2, sy + 12), (cx - 14.2, sy + 4.5)])',
-          'poly(t, [(cx - 8, sy + 0.5), (cx + 8, sy + 0.5), (cx + 14.2 * FX, sy + 4.5), (cx + 12.2 * FX, sy + 12), (cx + 11.4 * FX * WA, sy + 22), (cx + 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("near", (0, 0))[0]), (cx - 13.6, hy + 6 + 1.4 * P.get("zz", {}).get("far", (0, 0))[0]), (cx - 11.4 * FX * WA, sy + 22), (cx - 12.2 * FX, sy + 12), (cx - 14.2 * FX, sy + 4.5)])')
-    patch('sh = (cx + s * 10.0, sy + 7.5); el = (cx + s * 16.0, sy + 17.5 + dy * 0.45); ha = (cx + s * 16.6 + dx, sy + 29.0 + dy); return sh, el, ha',
-          'sh = (cx + s * 10.0 * FX, sy + 7.5); el = (cx + s * 16.0 * FX, sy + 17.5 + dy * 0.45); ha = (cx + s * 16.6 * FX + dx, sy + 29.0 + dy); return sh, el, ha')
+    # body: the MALE torso, shoulders, arms and collar exactly (Director: drop the x0.88 shoulders and waist taper)
     FB = os.environ.get("FEM_BOTTOM", "skirt")     # skirt: one clean A-line garment, bare legs below | shorts: plain fitted shorts
     if FB == "skirt":
         patch('    put(im, m, SHORT)\n    if not side: detail(im, m, [(cx, hy + 3), (cx, hy + 14)], (104, 78, 52), 1.0)',
-              """    m = mask(); fl = 10.4 if side else 18.4; hm = hy + 19
+              """    m = mask(); fl = 10.4 if side else 13.6; hm = hy + 19
     poly(m, [(cx - half, hy - 5), (cx + half, hy - 5), (cx + fl, hm - 3), (cx + fl * 0.55, hm - 0.6), (cx, hm + 0.4), (cx - fl * 0.55, hm - 0.6), (cx - fl, hm - 3)])
     put(im, m, SHORT)
     if not side:
         dkc = tuple(int(v * 0.8) for v in SHORT); detail(im, m, [(cx - 5.0, hy + 2), (cx - 7.5, hm - 1)], dkc, 0.9); detail(im, m, [(cx + 5.0, hy + 2), (cx + 7.5, hm - 1)], dkc, 0.9)""")
         patch('        if side and n == "far": m = mask(); thigh(m); put(im, m, SHORT, f)', '        pass')
     else:
-        assert src.count("13.0, 12.2)") == 2; src = src.replace("13.0, 12.2)", "11.6, 10.8)"); cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
-    patch('        detail(im, t, [(cx - 8, sy + 1.6), (cx, sy + 3.2), (cx + 8, sy + 1.6)], CREAM, 2.6)', '        pass')    # back view: no collar line peeking out under the ponytail head
+        pass    # shorts = the male's shorts exactly
 
 SCALE = int(os.environ.get("SCALE", "1"))      # 2 = 192x288 frames for the creation screen (same render, downsampled by 2 instead of 4)
 if SCALE != 1: patch("    return im.resize((FW, FH), Image.LANCZOS)", "    return im.resize((FW * %d, FH * %d), Image.LANCZOS)" % (SCALE, SCALE))
@@ -66,14 +60,49 @@ if FEM:
         im = KI.crop(box); im = im.resize((round(im.width * q), round(im.height * q)), Image.LANCZOS)
         out = Image.new("RGBA", (im.width, im.height + pad_bottom), (0, 0, 0, 0)); out.alpha_composite(im, (0, 0)); return out
     FH_Y = int(os.environ.get("FEM_PAD", "6"))
-    TXV["down"]["head"] = crop_head((75, 38, 452, 452), 1.03, FH_Y)
-    TXV["up"]["head"] = crop_head((1079, 37, 1464, 452), 1.00, FH_Y)
+    from scipy.ndimage import map_coordinates
+    MALE = {v: TXV[v]["head"].copy() for v in ("down", "up")}
+    TOPX = 0     # canvas = the male texture box: the head is bottom-anchored AND clamped at the frame top, so extra canvas above would push the head down; her hair tops out below his anyway
+    def sk(x): r, gg, b = x[..., 0], x[..., 1], x[..., 2]; return (x[..., 3] > 200) & (r > 195) & (r - b > 60) & (gg > 120) & (gg < 205) & (r - gg > 28)
+    def smooth(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+    def seat(view, box, src_lm, male_lm, neck_row, neck_cut, ear_dy=0.0, ear_x0=140.0, ear_rows=(230, 400), mirror_ear=None):
+        """Female head warped INTO the male head's texture coordinates, so every landmark (dome top, eyes/ears, chin or nape, ear width, centre) lands where the male's is.
+        src_lm / male_lm: dict(dome, mid, low, xc, ew)  (mid = eye row front / ear row back, low = chin front / nape back).  Below the chin/nape the male's neck stub is used (recoloured)."""
+        im = KI.crop(box)
+        if mirror_ear:      # back view: her right ear is hidden by the ponytail in the concept: mirror the visible left ear onto the right side (drawn over the hair)
+            a0 = np.asarray(im).astype(np.uint8).copy(); (ex0, ex1, ey0, ey1), xm = mirror_ear; reg = a0[ey0:ey1, ex0:ex1]
+            sm = ndi.binary_dilation(sk(reg.astype(np.float32)), iterations=3) & (reg[..., 3] > 128); ear = np.zeros_like(a0); ear[ey0:ey1, ex0:ex1][sm] = reg[sm]
+            ear = ear[:, ::-1]; sh_ = xm - (im.width - 1); ear = np.roll(ear, sh_, 1) if sh_ >= 0 else np.roll(ear, sh_, 1)
+            ov = Image.fromarray(ear, "RGBA"); im = im.copy(); im.alpha_composite(ov)
+        a = np.asarray(im).astype(np.float32); a[..., :3] *= a[..., 3:4] / 255.0          # premultiplied for resampling
+        m = MALE[view]; Wo, Ho = m.width, m.height + TOPX
+        sx = male_lm["ew"] / src_lm["ew"]
+        yo = np.arange(Ho)[:, None].astype(np.float32) - TOPX; xo = np.arange(Wo)[None, :].astype(np.float32)
+        bm = [male_lm["dome"], male_lm["mid"], male_lm["low"]]; bf = [src_lm["dome"], src_lm["mid"], src_lm["low"]]
+        k1 = (bf[1] - bf[0]) / (bm[1] - bm[0]); k2 = (bf[2] - bf[1]) / (bm[2] - bm[1])
+        ys = np.where(yo < bm[1], bf[1] - (bm[1] - yo) * k1, bf[1] + (yo - bm[1]) * k2)
+        xs = src_lm["xc"] + (xo - male_lm["xc"]) / sx + 0 * yo
+        if ear_dy:
+            w = smooth((np.abs(xo - male_lm["xc"]) - ear_x0) / 25.0) * smooth((yo - ear_rows[0]) / 40.0) * smooth((ear_rows[1] - yo) / 40.0)
+            ys = ys + ear_dy * w
+        out = np.zeros((Ho, Wo, 4), np.float32)
+        for c in range(4): out[..., c] = map_coordinates(a[..., c], [ys + 0 * xs, xs + 0 * ys], order=1, mode="constant", cval=0.0)
+        out[..., :3] = np.where(out[..., 3:4] > 1, out[..., :3] * 255.0 / np.maximum(out[..., 3:4], 1), 0)
+        out[(yo + 0 * xo) > neck_cut] = 0                                                   # nothing of hers below the chin / nape row
+        fem = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+        pa = np.asarray(m).astype(np.float32); ms = pa.copy(); fs = np.asarray(fem).astype(np.float32)
+        k = np.median(fs[sk(fs)][:, :3], 0) / np.median(ms[sk(ms)][:, :3], 0)
+        pa[..., :3] = np.clip(pa[..., :3] * k, 0, 255); patch = Image.fromarray(pa.astype(np.uint8), "RGBA").crop((0, neck_row, m.width, m.height))
+        canvas = Image.new("RGBA", (Wo, Ho), (0, 0, 0, 0)); canvas.alpha_composite(patch, (0, neck_row + TOPX)); canvas.alpha_composite(fem); return canvas
+    TXV["down"]["head"] = seat("down", (75, 38, 452, 452), dict(dome=35, mid=319.5, low=408, xc=211, ew=322), dict(dome=39, mid=282, low=383, xc=221, ew=348), 390, 388, ear_dy=-16.0)
+    TXV["up"]["head"] = seat("up", (1079, 37, 1464, 452), dict(dome=33, mid=338, low=392, xc=168, ew=328), dict(dome=44, mid=313, low=368, xc=212, ew=331), 372, 372, mirror_ear=((0, 60, 288, 365), 336))
+    if os.environ.get("DUMPTEX"): TXV["down"]["head"].save(os.environ["DUMPTEX"]+"_f.png"); TXV["up"]["head"].save(os.environ["DUMPTEX"]+"_b.png")
     SIDE_F = crop_head((511, 49, 970, 450), 0.95, 0).transpose(Image.FLIP_LEFT_RIGHT); SIDE_NOSE = (970 - 930) * 0.95; TXV["left"]["head"] = SIDE_F   # concept side view faces RIGHT; the sheet "left" row faces LEFT, so mirror (ponytail trails behind, to the right)
-    sc_ = 0.086
+    sc_ = float(os.environ.get("FEM_SIDE_SC", "0.078"))
     def head_side(im, cx, bottom):
         SF = TXV["left"]["head"]; t = SF.resize((round(SF.width * sc_ * K), round(SF.height * sc_ * K)), Image.LANCZOS)
-        nose_x = cx * K + (50 - 198) * sc_ * K    # nose tip at the same place as the male head (male nose tip x=50 of 396, faces left)
-        im.alpha_composite(t, (int(round(nose_x - SIDE_NOSE * sc_ * K)), max(0, int(round(bottom * K - t.height + FH_Y * K * 0 - 0)))))
+        nose_x = cx * K + (50 - 198) * sc_ * K + float(os.environ.get("FEM_SIDE_DX", "-2.5")) * K    # nose tip at the same place as the male head (male nose tip x=50 of 396, faces left)
+        im.alpha_composite(t, (int(round(nose_x - SIDE_NOSE * sc_ * K)), max(0, int(round(bottom * K - t.height + FH_Y * K * 0 - float(os.environ.get("FEM_SIDE_DY", "1.0")) * K)))))
     g["head_side"] = head_side
 NW, NI = 8, 6; NC = NI + NW + 2
 def bake():

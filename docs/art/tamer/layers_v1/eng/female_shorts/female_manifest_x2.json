@@ -44,7 +44,7 @@
    "tintable": true,
    "blend": "add",
    "gender": "female",
-   "default_tint": "#ED9E65",
+   "default_tint": "#EEA066",
    "gain": 1.25,
    "palette": "skin"
   },
@@ -56,7 +56,7 @@
    "tintable": true,
    "blend": "add",
    "gender": "female",
-   "default_tint": "#354D22",
+   "default_tint": "#374F23",
    "gain": 2.0,
    "palette": "eyes"
   },
@@ -152,16 +152,16 @@
  "clothes": "top, pants and shoes are TINTED (3 colours each); gloves, belt, strap, collar are fixed (in rest).",
  "bottom": "shorts",
  "default_check": {
-  "max_abs_diff_alpha_ge_128": 26.0,
-  "mean_abs_diff_alpha_ge_128": 0.37746068835258484,
-  "pixels_diff_gt4_alpha_ge_128": 56852,
+  "max_abs_diff_alpha_ge_128": 20.0,
+  "mean_abs_diff_alpha_ge_128": 0.3290472626686096,
+  "pixels_diff_gt4_alpha_ge_128": 46502,
   "clipped_share": {
    "skin": 0.0,
    "top": 0.0,
    "pants": 0.0,
    "shoes": 0.0,
-   "hair": 0.0003852002027369488,
-   "eyes": 0.0012787723785166241
+   "hair": 0.0001868624050359418,
+   "eyes": 0.0
   }
  }
 }
