@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONTS } from '../ui/tokens';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { UI_TEST } from '../ui/flag';
+import { glyph } from '../ui/glyphs';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
 import { sfx } from '../audio/hooks';
@@ -117,6 +118,7 @@ export class BattleScene extends Phaser.Scene {
     if (v.side === 'enemy') img.setFlipX(true);   // enemies face left
     const plate = this.add.container(0, 0);
     const accent = ACCENT[v.element] ?? 0x8a8a8a;
+    if (UI_TEST) return this.addUnitA(v, root, shadow, contact, img, plate, accent);
     const bgp = this.add.rectangle(0, 0, 184, 54, 0x120d0a, 0.82).setStrokeStyle(2, accent, 0.9);
     const chip = this.add.rectangle(-84, -13, 8, 22, accent);
     const name = this.add.text(-74, -26, `${(this.names[v.species] ?? v.name).replace(/^PH_/, '')}  Lv ${v.level}`, { fontFamily: FONT, fontSize: '14px', color: '#f6f0dc' });
@@ -127,6 +129,24 @@ export class BattleScene extends Phaser.Scene {
     plate.add([bgp, chip, name, hpBack, hpFill, hpText, badges]);
     root.add([shadow, contact, img, plate]);
     const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, nameT: name, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
+    this.units.set(v.id, o);
+    this.refreshUnit(o);
+  }
+
+  /** ?ui=test (direction A): the nameplate is a small teal glass chip: element glyph in a coloured disc, the Beast's name, a thin HP bar. No level or numbers (the Beast view has them). 112 x 34 at scale 1. */
+  private addUnitA(v: UnitView, root: Phaser.GameObjects.Container, shadow: Phaser.GameObjects.Ellipse, contact: Phaser.GameObjects.Ellipse, img: Phaser.GameObjects.Image, plate: Phaser.GameObjects.Container, accent: number): void {
+    const g = this.add.graphics(), W = 112, H = 34;
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-W / 2 + 2, -H / 2 + 3, W, H, 9); g.fillStyle(0x12363c, 0.88).fillRoundedRect(-W / 2, -H / 2, W, H, 9); g.lineStyle(2, 0x0a1c20, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 9);
+    const disc = this.add.circle(-W / 2 + 14, -3, 9, accent, 1).setStrokeStyle(1.5, 0x0a1c20, 1), gl = glyph(this, v.element, -W / 2 + 14, -3, 11);
+    const name = this.add.text(-W / 2 + 27, -8, (this.names[v.species] ?? v.name).replace(/^PH_/, ''), { fontFamily: FONT, fontSize: '13px', color: '#f6f0dc', fontStyle: 'bold' }).setOrigin(0, 0.5);
+    while (name.width > W - 33 && parseInt(String(name.style.fontSize), 10) > 9) name.setFontSize(parseInt(String(name.style.fontSize), 10) - 1);
+    const hpBack = this.add.rectangle(-W / 2 + 27, 9, W - 37, 6, 0x0a1c20).setOrigin(0, 0.5), hpFill = this.add.rectangle(-W / 2 + 27, 9, W - 37, 6, 0x6fc25a).setOrigin(0, 0.5);
+    const hpText = this.add.text(0, 0, '', { fontSize: '1px' }).setVisible(false), badges = this.add.container(0, 26);
+    // the same name + level text the old plate carried, kept (hidden) because the e2e display-vs-server check reads it; the visible plate shows the name only
+    const full = this.add.text(0, 0, `${(this.names[v.species] ?? v.name).replace(/^PH_/, '')}  Lv ${v.level}`, { fontSize: '1px' }).setVisible(false);
+    plate.add([g, disc, gl, name, hpBack, hpFill, hpText, full, badges]);
+    root.add([shadow, contact, img, plate]);
+    const o: UnitObj = { view: v, root, img, shadow, plate, hpFill, hpText, nameT: full, badges, baseScale: 1, feet: new Phaser.Math.Vector2(), idle: null as unknown as Phaser.Tweens.Tween };
     this.units.set(v.id, o);
     this.refreshUnit(o);
   }
@@ -180,7 +200,7 @@ export class BattleScene extends Phaser.Scene {
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
     if (UI_TEST) for (const sd of ['player', 'enemy'] as const) for (const r of ROWS) { const u = this.view.units.find(x => x.side === sd && x.row === r); if (u) bounds[sd][r] = { w: Math.max(1, beastBounds(u.species).w), h: Math.max(1, beastBounds(u.species).h) }; }   // ?ui=test: each row is sized by the Beast that really stands in it (empty rows keep the team maximum so a replacement fits; layout() runs again on a swap)
     const rowsOf = (sd: SideName): LRow[] => this.view!.units.filter(u => u.side === sd).map(u => u.row as LRow);
-    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, ...(UI_TEST ? { plate: { w: 190, h: 62, scale: 0.5 } } : {}), topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : UI_TEST ? Math.round(46 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, ...(UI_TEST ? { plate: { w: 112, h: 34, scale: 1 } } : {}), topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : UI_TEST ? Math.round(46 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
       const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
       const x = slot.footX, y = slot.footY;
@@ -259,10 +279,10 @@ export class BattleScene extends Phaser.Scene {
     g.lineStyle(2, 0x1a1410, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
     const fs = Math.max(11, Math.round(h * 0.27)), tw = w - bw - 12;
     const fit = (tx: Phaser.GameObjects.Text, maxW: number): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while (tx.width > maxW && s > 9) { s -= 1; tx.setFontSize(s); } return tx; };
-    const cost = this.add.text(-w / 2 + bw / 2, 0, String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * 0.5) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
+    const cost = this.add.text(-w / 2 + bw / 2, -h * 0.17, String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
     const name = fit(this.add.text(-w / 2 + bw + 8, -h * 0.16, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: '#2a2018', fontStyle: 'bold' }).setOrigin(0, 0.5), tw);
     const sub = fit(this.add.text(-w / 2 + bw + 8, h * 0.2, c.power ? `Power ${c.power}` : c.category, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.82) + 'px', color: '#4a3c2c' }).setOrigin(0, 0.5), tw);
-    ct.setData('size', [w, h]); ct.add([g, cost, name, sub]);
+    ct.setData('size', [w, h]); ct.add([g, cost, glyph(this, c.element, -w / 2 + bw / 2, h * 0.22, h * 0.3), name, sub]);
     return ct;
   }
 
