@@ -4,7 +4,9 @@
 // Sway: 3 frames per tile, slow; a faster rustle on the tile the Tamer enters and its 4 neighbours. Test hook window.__grass.check() re-measures the overlap pixel by pixel.
 import Phaser from 'phaser';
 
-const T = 64, CELL_H = 204, PATCHES_URL = 'assets/data/grass_patches_v1.json', IMG = (v: number, m: number, l: 'back' | 'front'): string => `assets/world/grass/v${v}_m${String(m).padStart(2, '0')}_${l}.png`;
+const T = 64, CELL_H = 204;
+/** Which patch family: ART grass v3 on the forest layout, ART reeds v1 on the river layout (same cells, rules and occlusion). */
+export type Family = 'grass' | 'reeds';
 interface PatchFile { patches: Array<{ id: string; tiles: Array<[number, number]> }> }
 interface Tuft { x: number; y: number; back: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image | null; phase: number; rustleUntil: number; frontKey: string; behind: Phaser.GameObjects.Image[]; canvas: HTMLCanvasElement | null; pre: ImageData | null }
 type Occluder = Phaser.GameObjects.Image;
@@ -12,19 +14,21 @@ type Occluder = Phaser.GameObjects.Image;
 export class TallGrass {
   private tufts = new Map<string, Tuft>();
   private lastTile = '';
-  constructor(private scene: Phaser.Scene, private sorted: Occluder[]) {}
+  constructor(private scene: Phaser.Scene, private sorted: Occluder[], private fam: Family = 'grass') {}
+  private get pre(): string { return this.fam === 'grass' ? 'grass' : 'reed'; }
+  private img(v: number, m: number, l: 'back' | 'front'): string { return `assets/world/${this.fam}/v${v}_m${String(m).padStart(2, '0')}_${l}.png`; }
 
   /** Loads the patch list and only the cell textures it needs, then builds. Never blocks the world: the world is already drawn when this runs. */
   start(): void {
     const sc = this.scene;
-    fetch(PATCHES_URL).then((r) => (r.ok ? r.json() : null)).then((data: PatchFile | null) => {
+    fetch(`assets/data/${this.pre}_patches_v1.json`).then((r) => (r.ok ? r.json() : null)).then((data: PatchFile | null) => {
       if (!data || !sc.scene.isActive()) return;
       const set = new Set<string>(); for (const p of data.patches) for (const [x, y] of p.tiles) set.add(x + ',' + y);
       const mask = (x: number, y: number): number => (set.has(x + ',' + (y - 1)) ? 0 : 1) | (set.has(x + 1 + ',' + y) ? 0 : 2) | (set.has(x + ',' + (y + 1)) ? 0 : 4) | (set.has(x - 1 + ',' + y) ? 0 : 8);   // N,E,S,W bit = that side has NO grass neighbour (ART)
       const need = new Set<string>(); const items: Array<[number, number, number, number]> = [];
       for (const k of set) { const [x, y] = k.split(',').map(Number) as [number, number], v = y % 2, m = mask(x, y); items.push([x, y, v, m]); for (const l of ['back', 'front'] as const) need.add(`${v}|${m}|${l}`); }
       let queued = 0;
-      for (const n of need) { const [v, m, l] = n.split('|'); const key = `grass_${v}_${m}_${l}`; if (!sc.textures.exists(key)) { sc.load.image(key, IMG(+v!, +m!, l as 'back' | 'front')); queued++; } }
+      for (const n of need) { const [v, m, l] = n.split('|'); const key = `${this.pre}_${v}_${m}_${l}`; if (!sc.textures.exists(key)) { sc.load.image(key, this.img(+v!, +m!, l as 'back' | 'front')); queued++; } }
       const build = (): void => { if (sc.scene.isActive()) this.build(items); };
       if (queued) { sc.load.once('complete', build); sc.load.start(); } else build();
     }).catch(() => { /* decoration only: no grass if the layout cannot be fetched */ });
@@ -35,15 +39,15 @@ export class TallGrass {
   private build(items: Array<[number, number, number, number]>): void {
     const sc = this.scene;
     for (const [x, y, v, m] of items) {
-      const bk = `grass_${v}_${m}_back`, fk = `grass_${v}_${m}_front`; if (!sc.textures.exists(bk) || !sc.textures.exists(fk)) continue;
+      const bk = `${this.pre}_${v}_${m}_back`, fk = `${this.pre}_${v}_${m}_front`; if (!sc.textures.exists(bk) || !sc.textures.exists(fk)) continue;
       this.frames(bk);
       const depthRef = (y + 0.5) * T + 0.5, left = x * T, top = (y + 1) * T - CELL_H;
       const back = sc.add.image(left, (y + 1) * T, bk, '0').setOrigin(0, 1).setDepth(3.6);
-      const { cv, pre, behind } = this.bake(x, y, fk, `grassf_${x}_${y}`); if (!cv) continue; const ck = `grassf_${x}_${y}`;
+      const { cv, pre, behind } = this.bake(x, y, fk, `${this.pre}f_${x}_${y}`); if (!cv) continue; const ck = `${this.pre}f_${x}_${y}`;
       const front = sc.add.image(left, (y + 1) * T, ck, '0').setOrigin(0, 1).setDepth(depthRef);
       this.tufts.set(x + ',' + y, { x, y, back, front, phase: (x * 7 + y * 13) % 3, rustleUntil: 0, frontKey: ck, behind, canvas: cv.canvas, pre });
     }
-    (window as unknown as { __grass: unknown }).__grass = { count: () => this.tufts.size, check: () => this.check(), probe: (x: number, y: number) => this.probe(x, y), tiles: () => [...this.tufts.values()].map((t) => ({ x: t.x, y: t.y, behind: t.behind.length })) };
+    (window as unknown as Record<string, unknown>)['__' + (this.fam === 'grass' ? 'grass' : 'reeds')] = { count: () => this.tufts.size, check: () => this.check(), probe: (x: number, y: number) => this.probe(x, y), tiles: () => [...this.tufts.values()].map((t) => ({ x: t.x, y: t.y, behind: t.behind.length })) };
     const t0 = sc.time.now; this.update(t0, null);
   }
 
@@ -70,9 +74,9 @@ export class TallGrass {
 
   /** Test hook: bake a throw-away strip at ANY tile (for a tile just south of a tree) and report how many opaque-prop pixels it covered before and after the bake. Proves the rule can fail. */
   private probe(x: number, y: number): { pre: number; post: number; behind: number } {
-    const fk = [...this.tufts.values()][0]?.frontKey ? `grass_0_0_front` : ''; const key = this.scene.textures.exists('grass_0_0_front') ? 'grass_0_0_front' : [...this.scene.textures.getTextureKeys()].find((k) => /^grass_\d+_\d+_front$/.test(k)) ?? fk;
+    const key = [...this.scene.textures.getTextureKeys()].find((k) => k.startsWith(this.pre + '_') && k.endsWith('_front')) ?? '';
     if (!key) return { pre: -1, post: -1, behind: 0 };
-    const out = `grassprobe_${x}_${y}`, { cv, pre, behind } = this.bake(x, y, key, out); if (!cv) return { pre: -1, post: -1, behind: 0 };
+    const out = `${this.pre}probe_${x}_${y}`, { cv, pre, behind } = this.bake(x, y, key, out); if (!cv) return { pre: -1, post: -1, behind: 0 };
     const post = cv.getContext().getImageData(0, 0, 3 * T, CELL_H), left = x * T, top = (y + 1) * T - CELL_H; let a = 0, b = 0;
     for (const im of behind) {
       const tl = im.getTopLeft(), kx = im.frame.cutWidth / im.displayWidth, ky = im.frame.cutHeight / im.displayHeight;

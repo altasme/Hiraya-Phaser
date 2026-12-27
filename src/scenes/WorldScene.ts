@@ -38,7 +38,7 @@ export class WorldScene extends Phaser.Scene {
   private art!: ArtLayer;
   private rows: string[] = [];
   private tamer!: Tamer;
-  private grass?: TallGrass;
+  private grass?: TallGrass[];
   private sprite!: Phaser.GameObjects.Image;
   private water: { img: Phaser.GameObjects.Image; idx: number }[] = [];
   private waterFrame = -1;
@@ -81,7 +81,7 @@ export class WorldScene extends Phaser.Scene {
     this.buildGround(mw, mh);
     this.buildTownGround(ov);
     this.buildSorted(ov, ctl.gateOpen());
-    if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') === '1') { this.grass = new TallGrass(this, this.canopy); this.grass.start(); }   // ART tall grass v3 (HELD until QA says publish: opt-in with ?grass=1; the plan is default on with ?grass=0 off)
+        if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { this.grass = [new TallGrass(this, this.canopy, 'grass'), new TallGrass(this, this.canopy, 'reeds')]; this.grass.forEach((g) => g.start()); }   // ART tall grass v3 + reeds v1 (Director-approved: default on in the test build, ?grass=0 = off)
 
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
@@ -560,6 +560,6 @@ export class WorldScene extends Phaser.Scene {
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);
-    this.grass?.update(time, this.tamer);
+    this.grass?.forEach((g) => g.update(time, this.tamer));
   }
 }

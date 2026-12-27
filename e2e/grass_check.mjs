@@ -31,8 +31,15 @@ try {
   step("Tamer stands in the patch", covered.tile[0] === px && covered.tile[1] === py, JSON.stringify(covered.tile));
   await page.screenshot({ path: `${OUT}/01_in_patch.png` });
   const pos = (await sql(`select pos_x x, pos_y y from tamers where account_id = '${acct}'`))[0]; step("server position untouched (no collision change)", pos.x === px && pos.y === py);
+  // reeds (river layout): same cells, rules and occlusion
+  const rl = JSON.parse(readFileSync("docs/design/reed_patches_v1.json", "utf8")); const rtotal = rl.patches.reduce((s, p) => s + p.tiles.length, 0); const [rx, ry] = rl.patches[0].tiles[2];
+  await sql(`update tamers set pos_x = ${rx}, pos_y = ${ry} where account_id = '${acct}'`); await page.goto(base); await worldReady(); await sleep(9000);
+  const r = await page.evaluate(() => ({ n: window.__reeds?.count(), chk: window.__reeds?.check(), g: window.__grass?.count() }));
+  step("one reed tuft per DES reed patch tile (grass still built)", r.n === rtotal && r.g === total, `${r.n} of ${rtotal}, grass ${r.g}`);
+  step("reeds overlap no prop that stands behind their row", r.chk && r.chk.overlapPixels === 0, JSON.stringify(r.chk));
+  await page.screenshot({ path: `${OUT}/02_in_reeds.png` });
   await page.goto(base.replace("grass=1", "grass=0")); await worldReady(); await sleep(3000);
-  step("?grass=0 turns it off", await page.evaluate(() => !window.__grass));
+  step("?grass=0 turns both off", await page.evaluate(() => !window.__grass && !window.__reeds));
   step("no page errors", errs.length === 0, errs.join(" | "));
 } finally { await browser.close(); await server.close?.(); await stack.stop?.(); }
 console.log(`${results.filter(Boolean).length}/${results.length} steps passed`); process.exit(results.every(Boolean) ? 0 : 1);
