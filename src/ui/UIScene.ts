@@ -7,6 +7,7 @@ import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, hea
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { UI_TEST } from './flag';
+import { iconify } from './icons';
 import { bodyArt, glow, elementChip, statBar } from './beastart';
 import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
@@ -332,8 +333,8 @@ export class UIScene extends Phaser.Scene {
       const bg = this.add.rectangle(x, -h * 0.12, cellW, h * 0.34, COL.panel2).setStrokeStyle(id && id === sel ? 4 : 2, id && id === sel ? COL.goldHi : COL.gold, 0.9).setInteractive({ useHandCursor: true }); bg.setName('slot-' + pos);
       bg.on('pointerup', () => { if (sel && sel !== id) { const e = m.assign(sel, pos); this.say(e ? errorText(e, { speciesName: nameOf(m.beasts.get(sel)?.speciesId ?? '') }) : '', 'error'); this.selected = e ? sel : ''; } else this.selected = id === sel ? '' : id; this.build(); });
       p.add([bg, text(this, x, -h * 0.12 - h * 0.17 - 14 * k, label + (m.highlighted[pos] ? ' (changed by the server)' : ''), 15 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
-      if (b) { const im = this.add.image(x, -h * 0.15, b.speciesId + '_p'); im.setScale(Math.min((cellW - 16 * k) / im.width, h * 0.2 / im.height)); p.add(im); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? '\nTEST DATA' : ''}`, 13 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
-      else p.add(text(this, x, -h * 0.12, '(empty)', 14 * k, COL.dim).setOrigin(0.5));
+      if (b) { p.add([...glow(this, x, -h * 0.15, cellW * 0.9, h * 0.2, accentOf(services.data.species[b.speciesId]?.element ?? ''), 0.35), bodyArt(this, b.speciesId, x, -h * 0.15, cellW - 16 * k, h * 0.2)]); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? '\nTEST DATA' : ''}`, 13 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
+      else p.add([text(this, x, -h * 0.15, '+', 40 * k, '#45b6d8', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, -h * 0.12 + h * 0.08, '(empty)\nTap to place a Beast', 13 * k, COL.dim, { align: 'center' }).setOrigin(0.5)]);
     });
     const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(pool.length, 1) - 8 * k);
     p.add(text(this, cx0 - areaW / 2, py - 24 * k, `Reserve (${m.reserve.length}/3) and collection`, 13 * k, COL.dim));
@@ -344,9 +345,9 @@ export class UIScene extends Phaser.Scene {
       p.add([chip, text(this, x, py + 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 12 * k, b.ready ? COL.cream : COL.dim).setOrigin(0.5), text(this, x, py + 28 * k, b.ready ? (this.odd(b) ? 'TEST DATA' : `HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${inRes ? ' · reserve' : ''}`) : 'cannot fight', 11 * k, b.ready ? COL.dim : COL.danger).setOrigin(0.5)]);
     });
     // The Beast-moving buttons sit in their own row ABOVE the Save/Cancel (and Fight/Not now) row: the old fixed 0.36h put them under Cancel at 1280x720 (and on narrow screens). Regression: e2e/journey.mjs (formation audit at 5 sizes).
-    const by = Math.min(h * 0.36, h / 2 - 111 * k);
-    p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, 36 * k, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
-    p.add(button(this, cx0 - areaW * 0.3 + 140 * k, by, 'Remove', 110 * k, 36 * k, () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
+    const by = Math.min(h * 0.36, h / 2 - 121 * k);
+    p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, Math.max(44, 44 * k), () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
+    p.add(button(this, cx0 - areaW * 0.3 + 140 * k, by, 'Remove', 110 * k, Math.max(44, 44 * k), () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
     if (confirm && s) {
       const ex = w * 0.33; const enemy = this.add.container(0, 0); enemy.setName('enemy-side'); p.add(enemy);
       enemy.add(this.add.rectangle(ex, -h * 0.02, w * 0.28, h * 0.62, 0x1d1510).setStrokeStyle(2, 0xe07a5f, 0.8));
@@ -357,11 +358,11 @@ export class UIScene extends Phaser.Scene {
       p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Fight', 220 * k, 48 * k, () => { const custom = this.fm0 && m.differsFrom(this.fm0); this.game.events.emit('ui-fight', custom ? m.toConfirmFormation() : undefined); }, 'primary').setName('fight'));
       p.add(button(this, -w * 0.30, h / 2 - 40 * k, 'Not now', 140 * k, 40 * k, () => { this.game.events.emit('ui-not-now'); }, 'secondary').setName('not-now'));
     } else {
-      p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Save', 200 * k, 46 * k, async () => {
+      p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Save', 200 * k, Math.max(44, 46 * k), async () => {
         const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);
         if (r.ok) { toast(this, 'Formation saved.', 1800, 'ok'); this.back(); } else { this.say(errorText(r.code), 'error'); if (r.code === 'version_conflict') await this.show('formation'); }
-      }, 'primary').setName('save'));
-      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, 40 * k, () => this.back(), 'secondary').setName('cancel'));
+      }, 'amber').setName('save'));
+      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, Math.max(44, 40 * k), () => this.back(), 'secondary').setName('cancel'));
     }
   }
 
@@ -395,25 +396,28 @@ export class UIScene extends Phaser.Scene {
   }
 
   s_wallet(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 620 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Wallet', k), wl = this.wallet;
+    // ART screen audit v1 (Director "Approve"): two currency cards side by side with a coin badge, big number, the last activity inside the card; one footer line and a disabled amber Withdraw
+    const w = Math.min(W * 0.94, 760 * k), h = Math.min(H * 0.9, 420 * k), p = this.card(w, h, 'Wallet', k), wl = this.wallet;
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!wl) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
     const num = (n: number): string => n.toLocaleString('en-US');
-    const rowsData: Array<[string, string, string]> = [['Gained in play', `BC ${num(wl.bc)}`, 'wallet-bc'], ['From harvesting', `BE ${wl.be.availableMicro / 1e6}${wl.be.holdMicro ? ` (+${wl.be.holdMicro / 1e6} on hold)` : ''}`, 'wallet-be']];
-    rowsData.forEach((r, i) => {
-      const y = -h / 2 + 86 * k + i * 64 * k;   // QA: the two boxes are tighter so the activity lists below them never overlap the BE box
-      p.add(this.add.rectangle(0, y, w - 60 * k, 58 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 23 * k, r[0], 14 * k, COL.dim)); p.add(text(this, -w / 2 + 50 * k, y - 7 * k, r[1], 26 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(r[2]));
+    const cards: Array<{ code: string; title: string; value: string; name: string; col: number; list: unknown[]; scale: number }> = [
+      { code: 'BC', title: 'Gained in play', value: `BC ${num(wl.bc)}`, name: 'wallet-bc', col: 0xf2b441, list: wl.bcActivity, scale: 1 },
+      { code: 'BE', title: 'From harvesting', value: `BE ${wl.be.availableMicro / 1e6}${wl.be.holdMicro ? ` (+${wl.be.holdMicro / 1e6} on hold)` : ''}`, name: 'wallet-be', col: 0x7ad7f0, list: wl.beActivity, scale: 1e6 }];
+    const gap = 14 * k, cw = (w - 56 * k - gap) / 2, ch = Math.min(h - 190 * k, 200 * k), top = -h / 2 + 76 * k;
+    cards.forEach((c, i) => {
+      const x = -w / 2 + 28 * k + cw / 2 + i * (cw + gap), l = x - cw / 2 + 18 * k;
+      p.add(this.add.rectangle(x, top + ch / 2, cw, ch, 0x0f2a2f, 1).setStrokeStyle(2, 0x2b5a5e, 1));
+      p.add(this.add.circle(l + 15 * k, top + 26 * k, 15 * k, c.col).setStrokeStyle(2, 0x0e2327)); p.add(text(this, l + 15 * k, top + 26 * k, c.code, 13 * k, '#0e2327', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
+      p.add(text(this, l + 38 * k, top + 26 * k, c.title, 15 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      p.add(text(this, l, top + 48 * k, c.value, 30 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(c.name));
+      const items = (c.list as Array<{ amount: number; reason: string }>).slice(0, 3);
+      if (!items.length) p.add(text(this, l, top + 96 * k, 'No activity yet.', 13 * k, COL.dim));
+      items.forEach((a, n) => p.add(text(this, l, top + 94 * k + n * 18 * k, `${a.amount > 0 ? '+' : ''}${a.amount / c.scale}  ${prettyId(a.reason)}`, 13 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
     });
-    const act = (title: string, list: unknown[], x: number, scale: number): void => {
-      p.add(text(this, x, -h / 2 + 190 * k, title, 14 * k, '#f0dca0', { fontStyle: 'bold' }));
-      (list as Array<{ amount: number; reason: string; at: string }>).slice(0, 4).forEach((a, i) => p.add(text(this, x, -h / 2 + 212 * k + i * 18 * k, `${a.amount > 0 ? '+' : ''}${a.amount / scale}  ${prettyId(a.reason)}`, 12 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
-      if (!list.length) p.add(text(this, x, -h / 2 + 212 * k, 'No activity yet.', 12 * k, COL.dim));
-    };
-    act('BC activity', wl.bcActivity, -w / 2 + 40 * k, 1); act('BE activity', wl.beActivity, 10 * k, 1e6);
-    p.add(text(this, 0, h / 2 - 110 * k, 'Reference values are not payouts.', 13 * k, COL.dim).setOrigin(0.5));
-    p.add(button(this, 0, h / 2 - 70 * k, 'Withdraw – soon', w - 100 * k, 42 * k, () => undefined, 'secondary', false));
-    p.add(text(this, 0, h / 2 - 40 * k, 'Withdrawals open later.', 12 * k, COL.dim).setOrigin(0.5));
+    const bh = Math.max(44, 44 * k);
+    p.add(text(this, -w / 2 + 28 * k, h / 2 - 28 * k - bh / 2 - 6 * k, 'Reference values are not payouts. Withdrawals open later.', 13 * k, COL.dim).setOrigin(0, 0.5));
+    p.add(button(this, w / 2 - 28 * k - 100 * k, h / 2 - 22 * k - bh / 2 - 0, 'Withdraw – soon', 200 * k, bh, () => undefined, 'amber', false));
   }
 
   s_harvest(W: number, H: number, k: number): void {
@@ -466,16 +470,19 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, 0, h / 2 - 70 * k, 'Continue', 220 * k, 48 * k, () => { this.game.events.emit('ui-result-continue'); }, 'primary').setName('continue'));
   }
   s_dialogue(W: number, H: number, k: number): void {
-    const ctl = services.ctl; const npc = ctl.npcs.find(n => n.id === this.init0.npcId); const w = Math.min(W * 0.94, 900 * k), h = 190 * k;
+    // ART screen audit v1 (Director "Approve"): the NPC stands out of the box on the left (the game's own NPC sprite, enlarged: no portrait art exists yet), amber speaker tab, 16 px+ text, 44 px choices stacked on the right
+    const ctl = services.ctl; const npc = ctl.npcs.find(n => n.id === this.init0.npcId); const w = Math.min(W * 0.96, 900 * k), h = Math.max(150, 150 * k);
     this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.0).setInteractive());
-    const p = panel(this, w, h); p.setPosition(W / 2, H - h / 2 - 28 * k); this.root.add(p);
-    const id = this.init0.npcId ?? '';
-    p.add([this.add.rectangle(-w / 2 + 130 * k, -h / 2, 220 * k, 38 * k, COL.panel2).setStrokeStyle(2, COL.gold), text(this, -w / 2 + 130 * k, -h / 2, nameOf(id), 19 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
+    const p = panel(this, w, h); p.setPosition(W / 2, H - h / 2 - 14 * k); this.root.add(p);
+    const id = this.init0.npcId ?? '', bh = Math.max(44, 44 * k), tx = -w / 2 + 150 * k;
+    const ch = npc ? (this.cache.json.get('artlayer')?.characters as Array<{ id: string; tile: [number, number] }> | undefined)?.find((c) => c.tile[0] === npc.x && c.tile[1] === npc.y) : undefined, key = ch ? 'npc_' + ch.id.replace('npc_', '') : '';
+    if (key && this.textures.exists(key)) { const sc = (h * 1.2) / 128; p.add(this.add.image(-w / 2 + 70 * k, h / 2 + 4, key).setOrigin(0.5, 1).setScale(sc)); }
+    const nm = text(this, tx, -h / 2, nameOf(id), 16 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 12, y: 5 } }).setOrigin(0, 0.5); p.add(nm);
     const line = !npc ? errorText('unknown_npc') : !npc.available ? ctl.npcWhy(npc) : (str(services.data, `npc.${id}.challenge`, services.allowProposed) || 'Do you want to battle this Tamer?');
-    const role = str(services.data, `npc.${id}.role`, services.allowProposed);
-    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 36 * k, (role ? role + '\n' : '') + line, 20 * k, COL.cream, { wordWrap: { width: w - 80 * k }, lineSpacing: 6 }).setName('dialogue-line'));
-    p.add(button(this, w / 2 - 190 * k, h / 2 - 34 * k, 'Battle', 140 * k, 40 * k, () => { this.game.events.emit('ui-closed'); this.scene.stop(); ctl.interactNpc(id); }, 'primary', !!npc?.available).setName('dialogue-battle'));
-    p.add(button(this, w / 2 - 60 * k, h / 2 - 34 * k, 'Not now', 110 * k, 40 * k, () => this.close(), 'secondary').setName('dialogue-close'));
+    const role = str(services.data, `npc.${id}.role`, services.allowProposed), bw = Math.min(190 * k, w * 0.26);
+    p.add(text(this, tx, -h / 2 + 24 * k, (role ? role + '\n' : '') + line, 17 * k, COL.cream, { wordWrap: { width: w - 150 * k - bw - 40 * k }, lineSpacing: 5 }).setName('dialogue-line'));
+    p.add(button(this, w / 2 - 20 * k - bw / 2, -bh / 2 - 4 * k, 'Battle', bw, bh, () => { this.game.events.emit('ui-closed'); this.scene.stop(); ctl.interactNpc(id); }, 'amber', !!npc?.available).setName('dialogue-battle'));
+    p.add(button(this, w / 2 - 20 * k - bw / 2, bh / 2 + 8 * k, 'Not now', bw, bh, () => this.close(), 'secondary').setName('dialogue-close'));
   }
   s_quest(W: number, H: number, k: number): void {
     const ctl = services.ctl; const w = Math.min(W * 0.94, 600 * k), h = 400 * k, p = this.card(w, h, 'Discovery', k);
@@ -495,7 +502,7 @@ export class UIScene extends Phaser.Scene {
     const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
     const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min(60 * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
     const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
-    items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
+    items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); iconify(this, b, ({ collection: 'beasts', formation: 'up', tamercenter: 'ap', wallet: 'bag', quest: 'map' } as Record<string, string>)[s] ?? 'menu', bh); this.root.add(b); });   // ART rail: icon + label
     this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));
     if (sound) {
       const v = volumes()!, by = 20 + main * pitch + 28, sw = 104, sq = 48, pct = Math.round(v.music * 100), redraw = (): void => { void this.show('hub'); };
