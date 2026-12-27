@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T13:25:09.212Z",
+ "at": "2026-12-27T13:48:19.310Z",
  "results": [
   {
    "name": "guest entry creates an account, Tamer and the free starter through the public endpoints",
@@ -89,7 +89,7 @@
   {
    "name": "the encounter goes straight into the battle: no formation screen and no Fight button at any moment, the action buttons appear (D-DES-092)",
    "ok": true,
-   "detail": "{\"ok\":true,\"setupSeen\":0,\"ms\":1126}"
+   "detail": "{\"ok\":true,\"setupSeen\":0,\"ms\":1237}"
   },
   {
    "name": "the server started the battle without a Fight press (battle_events, active view)",
@@ -127,7 +127,7 @@
    "detail": "2 cards, 4 buttons"
   },
   {
-   "name": "after every server command the drawn battle equalled the server state (6 checks, 0 misses)",
+   "name": "after every server command the drawn battle equalled the server state (7 checks, 0 misses)",
    "ok": true,
    "detail": ""
   },
@@ -249,7 +249,7 @@
   {
    "name": "taming (demo switch) turns it into a tamed Beast on the server",
    "ok": true,
-   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/ba8db0ab-a810-4708-b09f-2d9e9d600092/demo-tame\"]]"
+   "detail": "[\"\",[\"201 POST /tamer\",\"200 POST /beasts/99be7582-1fc8-42db-8190-920428ff0369/demo-tame\"]]"
   },
   {
    "name": "after a dropped connection the client reconnects, re-authenticates and resumes",
@@ -327,14 +327,14 @@
    "detail": ""
   },
   {
-   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L10)",
+   "name": "hab_cave: walking triggers a server-rolled habitat encounter whose enemy belongs to the habitat (beast_ph_02 L12)",
    "ok": true,
-   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":10}]"
+   "detail": "[\"hab_cave\",{\"uid\":\"wild_1\",\"speciesId\":\"beast_ph_02\",\"level\":12}]"
   },
   {
-   "name": "QA A1: a real win shows one \"gained 66 EXP\" line per recipient (3)",
+   "name": "QA A1: a real win shows one \"gained 80 EXP\" line per recipient (3)",
    "ok": true,
-   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 66 EXP.\\nMudhorn gained 66 EXP.\\nHoodfang gained 66 EXP.\\nContinue\""
+   "detail": "lines=3 text=\"Victory!\\n\\nYou won the battle.\\nSprigdeer gained 80 EXP.\\nMudhorn gained 80 EXP.\\nHoodfang gained 80 EXP.\\nContinue\""
   },
   {
    "name": "hab_cave: the fight ends with a server result on screen (victory)",
@@ -349,7 +349,7 @@
   {
    "name": "Eel Pool: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.892896828843265,\"x\":5536,\"y\":2592,\"w\":226.81108713150024}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.55,\"x\":5536,\"y\":2592,\"w\":213.4000062942505}"
   },
   {
    "name": "Eel Pool: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -384,7 +384,7 @@
   {
    "name": "Glimmer Hollow: the discovery marker exists and is visible (its width pulses, so the check is a minimum)",
    "ok": true,
-   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.6478824242293864,\"x\":3104,\"y\":231.68,\"w\":60.0339994430542}"
+   "detail": "{\"visible\":true,\"active\":true,\"alpha\":0.5986689721016848,\"x\":3104,\"y\":231.68,\"w\":59.50205612182617}"
   },
   {
    "name": "Glimmer Hollow: the prompt uses the plain player-facing name (no PH_ prefix)",
@@ -494,7 +494,7 @@
   {
    "name": "taming purchase with payments ON (sandbox): a purchase is created at the server's price and the player is told to complete the payment",
    "ok": true,
-   "detail": "Purchase started. Complete the payment to finish taming. / ea50dca3-a9a7-46b6-8919-84aa9065c3e7|pending"
+   "detail": "Purchase started. Complete the payment to finish taming. / 8318f679-0286-4069-970c-dec7e0d28824|pending"
   },
   {
    "name": "the sandbox provider confirms: the server tames the Beast (fulfilled) and credits Beast Energy once",
@@ -569,7 +569,7 @@
   {
    "name": "[Mudhorn] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T1679610|beast_ph_02|tamed|starter|1"
+   "detail": "Vs1T1067155|beast_ph_02|tamed|starter|1"
   },
   {
    "name": "[Mudhorn] the first forest encounter is the guided fight: beast_ph_03 at level 2",
@@ -624,7 +624,7 @@
   {
    "name": "[Sprigdeer] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T2729698|beast_ph_01|tamed|starter|1"
+   "detail": "Vs1T2117744|beast_ph_01|tamed|starter|1"
   },
   {
    "name": "[Sprigdeer] the first forest encounter is the guided fight: beast_ph_02 at level 2",
@@ -679,7 +679,7 @@
   {
    "name": "[Hoodfang] the server holds exactly one free tamed starter, the chosen one, for the named Tamer",
    "ok": true,
-   "detail": "Vs1T3777921|beast_ph_03|tamed|starter|1"
+   "detail": "Vs1T3163112|beast_ph_03|tamed|starter|1"
   },
   {
    "name": "[Hoodfang] the first forest encounter is the guided fight: beast_ph_01 at level 2",
@@ -745,8 +745,7 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 POST /beasts/ba8db0ab-a810-4708-b09f-2d9e9d600092/demo-tame",
+  "200 POST /beasts/99be7582-1fc8-42db-8190-920428ff0369/demo-tame",
   "200 GET /beasts",
   "200 GET /beasts",
   "200 POST /auth/refresh",
@@ -776,23 +775,24 @@
   "200 GET /beasts",
   "200 GET /beasts",
   "200 GET /beasts",
+  "200 PUT /beasts/f0a2a93c-f095-4040-a37c-bb1c6cbc1ac2/cards",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 PUT /beasts/9a0981d3-ecea-4b3b-bcd8-48945e6f84ad/cards",
-  "200 GET /beasts",
-  "200 PUT /beasts/9a0981d3-ecea-4b3b-bcd8-48945e6f84ad/cards",
+  "200 PUT /beasts/f0a2a93c-f095-4040-a37c-bb1c6cbc1ac2/cards",
   "200 GET /beasts",
   "200 GET /recovery",
-  "200 POST /beasts/9a0981d3-ecea-4b3b-bcd8-48945e6f84ad/use-item",
+  "200 POST /beasts/f0a2a93c-f095-4040-a37c-bb1c6cbc1ac2/use-item",
   "200 GET /recovery",
   "402 POST /items/healing-potion/buy",
   "200 GET /recovery",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /beasts",
+  "200 GET /recovery",
+  "200 POST /recovery/start",
   "200 GET /recovery",
   "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /beasts",
-  "200 GET /recovery"
+  "403 POST /purchases"
  ],
  "framesSeen": [
   "auth_ok",

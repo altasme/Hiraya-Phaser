@@ -556,7 +556,7 @@ export class BattleScene extends Phaser.Scene {
   sync(v: BattleView): void {
     const sig = (x: BattleView) => x.units.map(u => `${u.id}:${u.side}:${u.row}`).sort().join('|');
     if (!this.view || sig(v) !== sig(this.view)) { this.setView(v); return; }
-    this.view = v;
+    this.view = v; this.layoutLabels();   // QA: the Capsules counter follows every snapshot (it did not drop after a throw)
     for (const nu of v.units) { const o = this.units.get(nu.id)!; o.view = nu; this.refreshUnit(o); }
     this.layoutLabels(); this.renderDock(); this.renderAp(); this.renderTurn();
   }
