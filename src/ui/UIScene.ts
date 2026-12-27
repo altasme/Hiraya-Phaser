@@ -221,7 +221,7 @@ export class UIScene extends Phaser.Scene {
     if (CREATOR_TEST) {   // ?creator=test only: the new creation screen (look editor); the default screen below is unchanged
       buildCreator(this, this.root, {
         say: (m, kind) => this.say(m, kind), nameAvailable: async (n) => { const a = await services.api.nameAvailable(n); return !(a.ok && !a.data!.available); },
-        create: async (n, ap) => { const r = await services.api.createTamer(n, { ...ap }); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); return true; } this.say(r.message || fail(r), 'error'); return false; },
+        create: async (n, ap) => { const r = await services.api.createTamer(n, { ...ap }); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); return { ok: true as const }; } return { ok: false as const, message: r.message || fail(r), ...(r.status === 401 ? { expired: true } : {}) }; },
         signOut: () => { void services.api.logout().then(() => this.game.events.emit('ui-done', 'logout')); },
       });
       return;

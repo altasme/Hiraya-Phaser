@@ -15,7 +15,7 @@ const server = await startServer({ port: PORT, dist: "dist-playtest", apiOrigin:
 const sql = async (q) => { const c = new pg.Client({ connectionString: stack.dbUrl }); await c.connect(); const r = await c.query(q); await c.end(); return r.rows; };
 const chromePath = existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined;
 const browser = await pw.chromium.launch({ ...(chromePath ? { executablePath: chromePath } : {}), args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 820, height: 360 } }); const page = await ctx.newPage(); const errs = []; const frames = [];
+const ctx = await browser.newContext({ hasTouch: true, serviceWorkers: "block", viewport: { width: 820, height: 360 } }); const page = await ctx.newPage(); const errs = []; const frames = [];
 page.on("pageerror", (e) => errs.push(String(e).slice(0, 160))); page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 160)); });
 page.on("websocket", (ws) => ws.on("framereceived", (f) => { try { frames.push(JSON.parse(String(f.payload))); } catch { /* */ } }));
 const whereOn = (pg2, name) => pg2.evaluate((name) => { const g = window.__game; if (!g) return null;
@@ -68,6 +68,12 @@ try {
   await setLook(); const d2 = await cre(); step("a chosen final look is set by taps", JSON.stringify(d2.look) === JSON.stringify(final), JSON.stringify(d2.look));
   // empty name is refused with a message; then Create
   await tapName("create-tamer"); await sleep(400); step("Create with no name is refused with a clear message", (await page.evaluate(() => window.__hirayaUI.status())).includes("Enter a name"), await page.evaluate(() => window.__hirayaUI.status()));
+  { const rej = async (val, re, what) => { await page.fill('input[placeholder="Tamer name"]', val); await tapName("create-tamer"); await sleep(500); const tx = await texts(); step(`a refused name is explained on screen: ${what}`, tx.some((x) => re.test(x)), JSON.stringify(tx.filter((x) => /name|letters|characters|taken/i.test(x)))); };
+    await rej("ab", /3 to 16 characters/, "too short"); await rej("bad name", /no spaces|underscore/i, "a space"); await rej("", /Enter a name/, "empty");
+    await page.evaluate(() => { window.__noReload = true; }); let hit = 0; await page.route(/\/tamer$/, (route) => { if (route.request().method() === "POST") { hit++; return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { code: "unauthorized", message: "no" } }) }); } return route.continue(); });
+    await page.fill('input[placeholder="Tamer name"]', "Valid_Name1"); await tapName("create-tamer"); await sleep(800); const tx401 = await texts(); step("a 401 on Create (session from before a server reset) says so and restarts", hit >= 1 && tx401.some((x) => /session ended/i.test(x)), `hits=${hit} ${JSON.stringify(tx401)}`);
+    for (let i = errs.length - 1; i >= 0; i--) if (/401/.test(errs[i])) errs.splice(i, 1);   /* the two console lines of the faked 401 */
+    await page.unroute(/\/tamer$/); await page.fill('input[placeholder="Tamer name"]', ""); }
   const tname = "Cre" + String(Date.now()).slice(-6); await page.fill('input[placeholder="Tamer name"]', tname); await tapName("create-tamer");
   step("Create opens the starter choice", await until(async () => (await page.evaluate(() => window.__hirayaUI.screen())) === "starter", 45000));
   const saved = (await sql(`select appearance from tamers where name = '${tname}'`))[0]?.appearance;

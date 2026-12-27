@@ -21,7 +21,7 @@ const TABS: Record<Tab, Row[]> = {
 const DIRS: Dir[] = ['down', 'right', 'up', 'left'];
 const hex = (c: readonly [number, number, number]): number => (c[0] << 16) | (c[1] << 8) | c[2];
 
-export interface CreatorHooks { say: (msg: string, kind?: 'info' | 'ok' | 'error') => void; nameAvailable: (n: string) => Promise<boolean>; create: (name: string, a: ServerAppearance) => Promise<boolean>; signOut: () => void }
+export interface CreatorHooks { say: (msg: string, kind?: 'info' | 'ok' | 'error') => void; nameAvailable: (n: string) => Promise<boolean>; create: (name: string, a: ServerAppearance) => Promise<{ ok: true } | { ok: false; message: string; expired?: boolean }>; signOut: () => void }
 
 export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hooks: CreatorHooks): void {
   const { width: W, height: H } = scene.scale, s = Math.max(1, Math.min(W / 820, H / 360)), B = Math.round(48 * s), G = Math.round(6 * s), M = Math.round(8 * s);
@@ -32,7 +32,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const bottomY = Bt - B / 2 - G, rowsTop = T + 36 * s;
 
   // --- the Tamer itself, large (the in-game sprite, scaled up) on a dark card with turn arrows at its sides (ART m_creator)
-  const colL = L + (R - L) * 0.2, cardW = (R - L) * 0.36, cardTop = rowsTop, cardBot = bottomY - B / 2 - G * 2, prevBottom = cardBot - B - 6 * s, prevH = prevBottom - cardTop - 8 * s, scale = Math.max(1, prevH / 135), cardY = (cardTop + cardBot) / 2;
+  const colL = L + (R - L) * 0.2, cardW = (R - L) * 0.36, cardTop = rowsTop, cardBot = bottomY - B / 2 - G * 2 - 20 * s, prevBottom = cardBot - B - 6 * s, prevH = prevBottom - cardTop - 8 * s, scale = Math.max(1, prevH / 135), cardY = (cardTop + cardBot) / 2;
   p.add(scene.add.rectangle(colL, cardY, cardW, cardBot - cardTop, 0x0a1c20, 0.95).setStrokeStyle(2, 0x2b5a5e, 1));
   p.add(scene.add.ellipse(colL, prevBottom - 2 * scale, 120 * scale, 36 * scale, 0x6fae5c, 0.2));
   const sprite = scene.add.image(colL, prevBottom - 4 * scale, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h).setScale(scale * 0.5);   // 2x sheet (192x288 frames), same pivot ratios; feet stand at the bottom of the preview area
@@ -80,11 +80,26 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const nameW = Math.round((R - L) * 0.3), name = field(scene, W / 2 + L + 16 * s + nameW / 2, H / 2 + bottomY, nameW, B, 'Tamer name');
   const rx = L + 16 * s + nameW + G;
   p.add(button(scene, rx + 70 * s, bottomY, 'Randomise', Math.round(140 * s), B, () => { look = randomLook(Math.random); refresh(); }, 'ghost').setName('randomise'));
-  p.add(button(scene, R - 16 * s - 160 * s / 2 - 0, bottomY, 'Create', Math.round(160 * s), B, async () => {
-    const n = name.value().trim(); if (!n) { name.setError(true); hooks.say('Enter a name for your Tamer.', 'error'); return; }
-    if (!(await hooks.nameAvailable(n))) { name.setError(true); hooks.say('That name is taken.', 'error'); return; }
-    await hooks.create(n, toServer(look));
-  }, 'amber').setName('create-tamer'));
+  // visible message line right above the name field (above the on-screen keyboard on phones): the permanent hint, replaced by the reason when a name or the server refuses (QA: Create did nothing visible)
+  const HINT = '3-16 letters, numbers or _';
+  const msg = scene.add.text(L + 16 * s, bottomY - B / 2 - 10 * s, HINT, { fontFamily: FONT, fontSize: Math.max(12, Math.round(13 * s)) + 'px', color: COL.dim, wordWrap: { width: R - L - 32 * s } }).setOrigin(0, 0.5).setName('create-message'); p.add(msg);
+  const show = (m: string, bad: boolean): void => { msg.setText(m || HINT).setColor(bad && m ? COL.danger : COL.dim); name.setError(bad && !!m); };
+  let busy = false;
+  const create = button(scene, R - 16 * s - 160 * s / 2 - 0, bottomY, 'Create', Math.round(160 * s), B, async () => {
+    if (busy) return; const n = name.value().trim();
+    if (!n) { show('Enter a name for your Tamer. ' + HINT, true); hooks.say('Enter a name for your Tamer.', 'error'); return; }
+    if (n.length < 3 || n.length > 16) { show('A name is 3 to 16 characters.', true); return; }
+    if (!/^[A-Za-z0-9_]+$/.test(n)) { show('Letters, numbers and underscore only (no spaces).', true); return; }
+    busy = true; create.setAlpha(0.6); show('Creating...', false);
+    try {
+      if (!(await hooks.nameAvailable(n))) { show('That name is taken. Try another.', true); return; }
+      const r = await hooks.create(n, toServer(look));
+      if (r.ok) return;
+      if (r.expired) { show('Your session ended (the server was reset). Restarting...', true); setTimeout(() => { if (!(window as unknown as { __noReload?: boolean }).__noReload) location.reload(); }, 1500); return; }   // __noReload: e2e only
+      show(r.message, true);
+    } catch { show('Could not reach the server. Check your connection and try again.', true); }
+    finally { busy = false; create.setAlpha(1); }
+  }, 'amber').setName('create-tamer'); p.add(create);
   p.add(button(scene, R - 16 * s - 160 * s - G - 50 * s, bottomY, 'Sign out', Math.round(100 * s), B, hooks.signOut, 'ghost').setName('sign-out'));
   void FONT;
   (window as unknown as { __hirayaCreator?: unknown }).__hirayaCreator = { look: () => look, texture: () => sprite.texture.key, frame: () => Number(sprite.frame.name), name: () => name.value() };   // test hook (this screen exists only under ?creator=test)
