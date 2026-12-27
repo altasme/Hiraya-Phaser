@@ -1,5 +1,17 @@
 # PH_ SFX proposal (Hiraya - Audio, 2026-12-27)
 
+## Option C: modern creature-battle style (Director, 2026-12-27: "Sfx must also be modern and pokemon-like")
+
+One cohesive set: bright digital tones, layered punchy hits, short sparkling jingles. Original designs, nothing taken from Pokemon. Files in `drafts/sfx_c/`, generator `drafts/make_sfx_c.py` (synthesis only for the sounds; FluidR3 is not used in them). Not listened to; not in the Engineering package. A and B below are kept for comparison.
+
+`PH_sfxC_1_menus.m4a`: 0:00.3 ui_click; 0:01.0 ui_confirm; 0:02.1 ui_cancel; 0:03.0 ui_open; 0:04.2 ui_close; 0:05.3 toast_ok; 0:06.8 toast_error
+
+`PH_sfxC_2_battle.m4a`: 0:00.3 encounter; 0:03.4 card_play; 0:04.6 hit_light; 0:05.6 hit_heavy; 0:07.1 hit_crit; 0:09.3 guard; 0:11.1 buff; 0:13.3 debuff; 0:15.5 heal; 0:18.6 flee; 0:20.0 faint
+
+`PH_sfxC_3_capture_rewards.m4a`: 0:00.3 capsule_throw; 0:01.7 capsule_shake; 0:03.0 capsule_shake; 0:04.3 capsule_shake; 0:05.6 capsule_success; 0:09.0 capsule_fail; 0:10.7 levelup; 0:13.8 gate_open
+
+`PH_sfxC_4_footsteps.m4a`: 0:00.3 step_grass; 0:04.1 step_stone; 0:07.9 step_wood
+
 Each cue has option **A** (the set now packaged for Engineering) and **B** (a new take). Pick per cue, e.g. "battle: all B, except guard A". Nothing from this proposal is wired in.
 
 Note: the package at 14cfdde already holds the A effects and `audio.ts`; ENG should not treat A as picked.
