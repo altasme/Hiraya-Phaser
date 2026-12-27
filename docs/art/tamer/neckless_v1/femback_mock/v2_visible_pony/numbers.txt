@@ -1,0 +1,6 @@
+v2 BAKED x1 back | 16 frames | head-mass minus collar centre: min 0.02 max 0.06 | ears-centre minus collar centre: min 0.00 max 0.00
+v2 BAKED x2 back | 16 frames | head-mass minus collar centre: min -0.22 max -0.20 | ears-centre minus collar centre: min -0.25 max -0.25
+v2 TINTED x1 back | 16 frames | head-mass minus collar centre: min 0.02 max 0.06 | ears-centre minus collar centre: min 0.00 max 0.00
+  vs afc2a53 alpha diff px front/left/right: [0, 0, 0]
+v2 TINTED x2 back | 16 frames | head-mass minus collar centre: min -0.22 max -0.20 | ears-centre minus collar centre: min -0.25 max -0.25
+  vs afc2a53 alpha diff px front/left/right: [0, 0, 0]

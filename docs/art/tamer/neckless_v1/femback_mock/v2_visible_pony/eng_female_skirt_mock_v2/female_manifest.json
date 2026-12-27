@@ -1,0 +1,167 @@
+{
+ "gender": "female",
+ "frame": [
+  96,
+  144
+ ],
+ "sheet": [
+  1536,
+  576
+ ],
+ "columns": 16,
+ "rows": [
+  "down",
+  "up",
+  "left",
+  "right"
+ ],
+ "scale": 1,
+ "cols": {
+  "idle": [
+   0,
+   5
+  ],
+  "walk": [
+   6,
+   13
+  ],
+  "stop": 14,
+  "start": 15
+ },
+ "aligned": "full frame, no anchors; pivot (x=frame_w/2, y=frame_h*128/144)",
+ "rest": {
+  "file": "female_rest.png",
+  "tintable": false,
+  "draw_order": 0,
+  "note": "fixed part (outline, belt, strap, gloves, collar, eye whites, mouth) and the sheet alpha"
+ },
+ "layers": [
+  {
+   "slot": "skin",
+   "id": "skin_ph_01",
+   "file": "female_skin_ph_01.png",
+   "draw_order": 1,
+   "tintable": true,
+   "blend": "add",
+   "gender": "female",
+   "default_tint": "#ED9F65",
+   "gain": 1.25,
+   "palette": "skin"
+  },
+  {
+   "slot": "eyes",
+   "id": "eyes_ph_01",
+   "file": "female_eyes_ph_01.png",
+   "draw_order": 2,
+   "tintable": true,
+   "blend": "add",
+   "gender": "female",
+   "default_tint": "#374F23",
+   "gain": 2.0,
+   "palette": "eyes"
+  },
+  {
+   "slot": "hair",
+   "id": "hair_ph_01",
+   "file": "female_hair_ph_01.png",
+   "draw_order": 3,
+   "tintable": true,
+   "blend": "add",
+   "gender": "female",
+   "default_tint": "#753419",
+   "gain": 1.5,
+   "palette": "hair"
+  },
+  {
+   "slot": "pants",
+   "id": "pants_ph_01",
+   "file": "female_pants_ph_01.png",
+   "draw_order": 4,
+   "tintable": true,
+   "blend": "add",
+   "gender": "female",
+   "default_tint": "#9E7C54",
+   "gain": 1.25,
+   "palette": "pants"
+  },
+  {
+   "slot": "shoes",
+   "id": "shoes_ph_01",
+   "file": "female_shoes_ph_01.png",
+   "draw_order": 5,
+   "tintable": true,
+   "blend": "add",
+   "gender": "female",
+   "default_tint": "#603929",
+   "gain": 1.25,
+   "palette": "shoes"
+  },
+  {
+   "slot": "top",
+   "id": "top_ph_01",
+   "file": "female_top_ph_01.png",
+   "draw_order": 6,
+   "tintable": true,
+   "blend": "add",
+   "gender": "female",
+   "default_tint": "#296270",
+   "gain": 1.25,
+   "palette": "top"
+  }
+ ],
+ "palettes": {
+  "skin": [
+   "#F4CEAC",
+   "#EEBC92",
+   "#E29E6F",
+   "#C4825A",
+   "#966240",
+   "#68442E"
+  ],
+  "hair": [
+   "#6B3F24",
+   "#2C2628",
+   "#803822",
+   "#BE5C28",
+   "#D6B060",
+   "#96969C"
+  ],
+  "eyes": [
+   "#54280E",
+   "#285AAA",
+   "#328246",
+   "#6E46A0"
+  ],
+  "top": [
+   "#296270",
+   "#A83E36",
+   "#3C7846"
+  ],
+  "pants": [
+   "#9E7C54",
+   "#3E4660",
+   "#46464C"
+  ],
+  "shoes": [
+   "#603929",
+   "#343A4A",
+   "#966E46"
+  ]
+ },
+ "composite": "out.rgb = clamp(rest.rgb + sum over layers of (layer.grey/255 * gain * tint.rgb)); out.a = rest.a; tint = chosen palette hex (or default_tint). Layers are ADDITIVE and order-independent: combine once per appearance (canvas ImageData or a shader), not by normal alpha-over stacking.",
+ "clothes": "top, pants and shoes are TINTED (3 colours each); gloves, belt, strap, collar are fixed (in rest).",
+ "bottom": "skirt",
+ "default_check": {
+  "max_abs_diff_alpha_ge_128": 17.0,
+  "mean_abs_diff_alpha_ge_128": 0.3055356740951538,
+  "pixels_diff_gt4_alpha_ge_128": 10274,
+  "clipped_share": {
+   "skin": 0.0,
+   "top": 0.0,
+   "pants": 0.0,
+   "shoes": 0.0,
+   "hair": 0.00042826552462526765,
+   "eyes": 0.0
+  }
+ }
+}
