@@ -1,0 +1,22 @@
+{
+ "walkable": 2178,
+ "reachable_gate_closed": 1777,
+ "reachable_gate_open": 2178,
+ "unreachable_walkable_gate_open": [],
+ "newly_blocked_walkable_tiles": [],
+ "newly_walkable_tiles": 0,
+ "zones": {
+  "hab_dense_forest": {
+   "reachable_zone_tiles": 440,
+   "nearest_steps_from_spawn": 32
+  },
+  "hab_river_lake": {
+   "reachable_zone_tiles": 562,
+   "nearest_steps_from_spawn": 29
+  },
+  "hab_cave": {
+   "reachable_zone_tiles": 0,
+   "nearest_steps_from_spawn": null
+  }
+ }
+}

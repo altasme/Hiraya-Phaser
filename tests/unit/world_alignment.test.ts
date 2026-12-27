@@ -16,8 +16,18 @@ describe("collision matches the drawn ground", () => {
   it("water and rock are never walkable", () => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (["water", "rock"].includes(className(x, y))) expect(walk(x, y), `${className(x, y)} at ${x},${y}`).toBe(false);
   });
-  it("roads, bridges and cave floor are never blocked (a drawn path can always be walked)", () => {
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (["road", "bridge", "cave"].includes(className(x, y))) expect(walk(x, y), `${className(x, y)} at ${x},${y}`).toBe(true);
+  // Glimmer Hollow cave route (D-DES-094): three rock clusters shape the walk from the gate to the Hollow. Each rectangle is drawn with existing cave boulders/stalagmites (tools/world_plan/apply_cave_route.py), so a blocked tile inside one is a drawn rock, not an invisible wall.
+  const ROUTE_ROCKS: number[][] = [[46, 18, 5, 2], [41, 14, 7, 2], [51, 12, 5, 2]];
+  const inRock = (x: number, y: number): boolean => ROUTE_ROCKS.some((r) => x >= r[0]! && x < r[0]! + r[2]! && y >= r[1]! && y < r[1]! + r[3]!);
+  it("roads, bridges and cave floor are never blocked (a drawn path can always be walked), except under the drawn cave-route rocks", () => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (["road", "bridge", "cave"].includes(className(x, y)) && !inRock(x, y)) expect(walk(x, y), `${className(x, y)} at ${x},${y}`).toBe(true);
+  });
+  it("every cave-route rock rectangle is blocked and has a drawn rock prop standing in it", () => {
+    for (const r of ROUTE_ROCKS) {
+      for (let y = r[1]!; y < r[1]! + r[3]!; y++) for (let x = r[0]!; x < r[0]! + r[2]!; x++) expect(walk(x, y), `rock at ${x},${y}`).toBe(false);
+      const rocks = art.props.filter((p) => /^cv_(boulder|stalagmite)/.test(p.id) && p.x / 64 >= r[0]! && p.x / 64 <= r[0]! + r[2]! && (p.y - 1) / 64 >= r[1]! && (p.y - 1) / 64 < r[1]! + r[3]!);
+      expect(rocks.length, `drawn rocks for ${r}`).toBeGreaterThanOrEqual(3);
+    }
   });
   it("the region edge is a wall: every border tile is blocked", () => {
     for (let x = 0; x < W; x++) { expect(walk(x, 0)).toBe(false); expect(walk(x, H - 1)).toBe(false); }
