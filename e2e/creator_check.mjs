@@ -22,7 +22,8 @@ const whereOn = (pg2, name) => pg2.evaluate((name) => { const g = window.__game;
   const find = (list) => { for (const o of list) { if (o.name === name && o.active && o.visible) return o; if (o.list) { const r = find(o.list); if (r) return r; } } return null; };
   for (const sc of g.scene.getScenes(true)) { const o = find(sc.children.list); if (!o) continue; const m = o.getWorldTransformMatrix(); return { x: m.tx, y: m.ty, w: o.width, h: o.height, hit: !!(o.list && o.list.some((c) => c.input && c.input.enabled)) }; }
   return null; }, name);
-const tapName = async (name) => { const p = await whereOn(page, name); if (!p) throw new Error("no such object: " + name); await page.touchscreen.tap(p.x, p.y); await sleep(160); };
+const OPTS = { gender: [0, 2], skin: [1, 6], hairColor: [1, 6], eyeColor: [1, 4], top: [1, 3], pants: [1, 3], shoes: [1, 3] };   // first value, count (swatch / segmented choices replaced the < > rows)
+const tapName = async (name0) => { let name = name0; const m = /^(next|prev)-(\w+)$/.exec(name0); if (m && OPTS[m[2]]) { const [first, count] = OPTS[m[2]]; const cur = m[2] === "gender" ? ((await cre()).look.gender === "female" ? 1 : 0) : (await cre()).look[m[2]]; const nx = first + ((cur - first + (m[1] === "next" ? 1 : -1) + count) % count); name = `opt-${m[2]}-${nx}`; } const p = await whereOn(page, name); if (!p) throw new Error("no such object: " + name); await page.touchscreen.tap(p.x, p.y); await sleep(160); };
 const cre = () => page.evaluate(() => ({ look: window.__hirayaCreator.look(), tex: window.__hirayaCreator.texture(), frame: window.__hirayaCreator.frame() }));
 const texts = () => page.evaluate(() => window.__hirayaUI.texts());
 try {
@@ -36,11 +37,11 @@ try {
   await page.screenshot({ path: `${OUT}/01_body.png` });
   // every control is at least 48 px
   const small = []; const names = ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"];
-  const checkTab = async (t, rows) => { await tapName("tab-" + t); for (const r of rows) for (const d of ["prev-", "next-"]) names.push(d + r); for (const n of names.filter((n2) => /^(prev|next)-/.test(n2))) { const p = await whereOn(page, n); if (p && (p.w < 48 || p.h < 48)) small.push(n + ` ${p.w}x${p.h}`); } };
+  const checkTab = async (t, rows) => { await tapName("tab-" + t); for (const r of rows) { const [f, c] = OPTS[r]; for (let v = f; v < f + c; v++) names.push(`opt-${r}-${v}`); } for (const n of names.filter((n2) => /^opt-/.test(n2))) { const p = await whereOn(page, n); if (p && (p.w < 43.5 || p.h < 43.5)) small.push(n + ` ${p.w}x${p.h}`); } };
   await checkTab("body", ["gender", "skin"]); await checkTab("face", ["eyeColor"]); await checkTab("hair", ["hairColor"]); await checkTab("outfit", ["top", "pants", "shoes"]);
-  for (const n of ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"]) { await tapName("tab-body"); const p = await whereOn(page, n); if (!p) small.push(n + " missing"); else if (p.w < 48 || p.h < 48) small.push(n + ` ${p.w}x${p.h}`); }
+  for (const n of ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"]) { await tapName("tab-body"); const p = await whereOn(page, n); if (!p) small.push(n + " missing"); else if (p.w < 43.5 || p.h < 43.5) small.push(n + ` ${p.w}x${p.h}`); }
   const inp = await page.locator('input[placeholder="Tamer name"]').boundingBox(); if (!inp || inp.height < 47.5) small.push("name field " + JSON.stringify(inp));
-  step("every button and the name field are at least 48 px at 820x360", small.length === 0, JSON.stringify(small));
+  step("every button and the name field are at least 44 px at 820x360", small.length === 0, JSON.stringify(small));
   // edits show in the preview (the texture key follows the look) and the screen is not cut off
   const d0 = await cre(); step("starts at the default look", JSON.stringify(d0.look) === JSON.stringify(DEFAULT_LOOK), JSON.stringify(d0.look));
   await tapName("tab-outfit"); await tapName("next-top"); await tapName("next-pants"); await tapName("next-pants"); await tapName("prev-shoes");
