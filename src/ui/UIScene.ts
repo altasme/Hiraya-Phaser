@@ -3,7 +3,7 @@ import { hasArt, portraitUrl } from '../art/beasts';
 import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
-import { COL, FONT, bar, button, field, heading, panel, text, toast, tooltip, u } from './kit';
+import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
@@ -77,7 +77,7 @@ export class UIScene extends Phaser.Scene {
   create(): void {
     this.makePlaceholderPortraits();
     this.scale.on('resize', () => this.build(), this);
-    this.events.once('shutdown', () => { this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
+    this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
     (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
     void this.show(this.screenName);
@@ -87,7 +87,7 @@ export class UIScene extends Phaser.Scene {
   texts(): string[] { const out: string[] = []; const walk = (c: Phaser.GameObjects.GameObject): void => { if (c instanceof Phaser.GameObjects.Text) out.push(c.text); else if (c instanceof Phaser.GameObjects.Container) c.list.forEach(walk); }; if (this.root) walk(this.root); return out; }
 
   close(): void {
-    this.timers.forEach(t => t.remove()); this.timers = [];
+    this.timers.forEach(t => t.remove()); this.timers = []; clearFields(this);
     if (this.overlay) { this.game.events.emit('ui-closed'); this.scene.stop(); } else this.game.events.emit('ui-done', this.screenName);
   }
   private say(msg: string, kind: 'info' | 'ok' | 'error' = 'info'): void { this.statusMsg = msg; this.statusObj?.setText(msg).setColor(kind === 'error' ? COL.danger : kind === 'ok' ? COL.ok : COL.dim); }
@@ -120,13 +120,14 @@ export class UIScene extends Phaser.Scene {
   private async refreshCenter(): Promise<void> { const r = await services.api.recoveryCenter(); if (r.ok && this.screenName === 'tamercenter') { this.center = r.data!.center; this.build(); } }
 
   private build(): void {
-    this.root?.destroy(true); this.children.list.filter(c => c instanceof Phaser.GameObjects.DOMElement).forEach(c => c.destroy());
+    this.root?.destroy(true); beginFields(this, this.screenName);   // text inputs are kept across a rebuild (a keyboard opening resizes the window): see kit.ts field()
     const { width: W, height: H } = this.scale, k = u(this);
     this.root = this.add.container(0, 0);
     if (this.overlay) this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.72).setInteractive());      // swallows clicks: nothing behind the screen can be pressed
     else { const bg = this.add.image(W / 2, H / 2, 'bg_forest'); bg.setScale(Math.max(W / bg.width, H / bg.height)); this.root.add([bg, this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.55)]); }
     this.statusObj = undefined;
     (this as unknown as Record<string, (W: number, H: number, k: number) => void>)['s_' + this.screenName](W, H, k);
+    endFields(this);
     if (this.statusMsg) (this.statusObj as Phaser.GameObjects.Text | undefined)?.setText(this.statusMsg);
   }
 
