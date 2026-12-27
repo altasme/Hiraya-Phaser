@@ -1,5 +1,5 @@
 # The existing Hiraya Wildlands server, rules and data are the ONLY authority for game rules (no copy lives in this repository).
-# 6ad1fc1 = branch eng/security-s1-s2-sand of the backend repo = 7ddeb16 (S-1 RNG blanked, S-2 guest switch) + DES data commit 2e3a2de (SE beach joins hab_river_lake). NOT yet on the backend main; awaiting Director.
+# d86478f = branch eng/security-s1-s2-sand of the backend repo = 7ddeb16 (S-1 RNG blanked, S-2 guest switch) + DES data commits 2e3a2de (SE beach joins hab_river_lake) and fa78980 (Glimmer Hollow cave route: 3 solid rock clusters). NOT yet on the backend main; awaiting Director.
 # tools/fetch_backend.ts checks this exact commit out into .backend/ (gitignored). Bump it deliberately and run the integration tests.
 repo=https://github.com/altasme/Hiraya-Wildlands.git
-commit=6ad1fc15bdcc897ebec4544ef2543541baff0563
+commit=d86478ff54534e5af9f193ff899212ffdad9bc64

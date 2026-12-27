@@ -81,7 +81,7 @@ export class WorldScene extends Phaser.Scene {
     this.buildGround(mw, mh);
     this.buildTownGround(ov);
     this.buildSorted(ov, ctl.gateOpen());
-    if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { this.grass = new TallGrass(this, this.canopy); this.grass.start(); }   // ART tall grass v3 (test build default; ?grass=0 = off)
+    if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') === '1') { this.grass = new TallGrass(this, this.canopy); this.grass.start(); }   // ART tall grass v3 (HELD until QA says publish: opt-in with ?grass=1; the plan is default on with ?grass=0 off)
 
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);

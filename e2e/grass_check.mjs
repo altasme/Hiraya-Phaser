@@ -13,7 +13,7 @@ const server = await startServer({ port: PORT, dist: "dist-playtest", apiOrigin:
 const sql = async (q) => { const c = new pg.Client({ connectionString: stack.dbUrl }); await c.connect(); const r = await c.query(q); await c.end(); return r.rows; };
 const browser = await pw.chromium.launch({ ...(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {}), args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await (await browser.newContext({ viewport: { width: 844, height: 390 } })).newPage(); const errs = []; page.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
-const base = `http://127.0.0.1:${PORT}/?guest=1&fast=1&audio=off`;
+const base = `http://127.0.0.1:${PORT}/?guest=1&fast=1&audio=off&grass=1`;
 const worldReady = async () => { for (let i = 0; i < 120; i++) { if (await page.evaluate(() => !!window.__game?.scene.getScene("World")?.sprite).catch(() => false)) return true; await sleep(500); } return false; };
 try {
   await page.goto(base); step("world loads", await worldReady());
@@ -31,7 +31,7 @@ try {
   step("Tamer stands in the patch", covered.tile[0] === px && covered.tile[1] === py, JSON.stringify(covered.tile));
   await page.screenshot({ path: `${OUT}/01_in_patch.png` });
   const pos = (await sql(`select pos_x x, pos_y y from tamers where account_id = '${acct}'`))[0]; step("server position untouched (no collision change)", pos.x === px && pos.y === py);
-  await page.goto(base.replace("?", "?grass=0&")); await worldReady(); await sleep(3000);
+  await page.goto(base.replace("grass=1", "grass=0")); await worldReady(); await sleep(3000);
   step("?grass=0 turns it off", await page.evaluate(() => !window.__grass));
   step("no page errors", errs.length === 0, errs.join(" | "));
 } finally { await browser.close(); await server.close?.(); await stack.stop?.(); }
