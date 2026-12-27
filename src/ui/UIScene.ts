@@ -6,6 +6,7 @@ import { ACCENT } from '../battle/presentation';
 import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, heading, panel, text, toast, tooltip, u } from './kit';
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
+import { AUDIO_TEST, audioOn, battleResult, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
 import { nameOf, prettyId } from '../data/names';
@@ -94,6 +95,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
   async show(s: ScreenName): Promise<void> {
+    if (s === 'login' || s === 'register' || s === 'creation' || s === 'starter') menuMusic();   // ?audio=test only
     const ticket = ++this.building; this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
     const api = services.api;
     try {
@@ -421,6 +423,7 @@ export class UIScene extends Phaser.Scene {
   // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
   private async prepareResult(): Promise<void> {
     const rd = this.init0.result; if (!rd) return; const v = rd.view, r = v.result as BattleResult; const lines: string[] = [];
+    battleResult(r.outcome);   // ?audio=test only: victory / defeat sting
     const d = services.data; const beasts = (await services.api.beasts()).data?.beasts ?? []; const mine = (uid: string): Beast | undefined => recipientBeast(beasts, v.state.units, uid);
     const npcName = rd.npcName ?? '';
     switch (r.outcome) {
@@ -474,5 +477,13 @@ export class UIScene extends Phaser.Scene {
     const tip = this.add.rectangle(W / 2 + 190 * k, H * 0.42 + 2 * 58 * k, 30 * k, 30 * k, 0, 0).setInteractive();
     tip.on('pointerover', () => { const t = tooltip(this, W / 2 + 200 * k, H * 0.42 + 2 * 58 * k, 'Recovery', 'Fainted Beasts recover at the Tamer Center.'); tip.once('pointerout', () => t.destroy()); });
     this.root.add(tip);
+    if (AUDIO_TEST && audioOn()) {   // ?audio=test only: mute and music volume, saved on this device (key M also mutes)
+      const v = volumes()!, by = H * 0.42 + labels.length * 58 * k + 10 * k + 62 * k, bh = Math.max(48, 44 * k), bw = Math.max(48, 56 * k), pct = Math.round(v.music * 100);
+      const redraw = (): void => { void this.show('hub'); };
+      this.root.add(button(this, W / 2 - 150 * k, by, v.muted ? 'Sound: Off' : 'Sound: On', 150 * k, bh, () => { setVolumes({ muted: !v.muted }); redraw(); }, v.muted ? 'ghost' : 'secondary').setName('hub-sound'));
+      this.root.add(button(this, W / 2 + 10 * k, by, '-', bw, bh, () => { setVolumes({ music: Math.max(0, Math.round((v.music - 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-down'));
+      this.root.add(text(this, W / 2 + 10 * k + bw / 2 + 36 * k, by, `${pct}%`, 18 * k, COL.cream).setOrigin(0.5));
+      this.root.add(button(this, W / 2 + 10 * k + bw + 72 * k, by, '+', bw, bh, () => { setVolumes({ music: Math.min(1, Math.round((v.music + 0.1) * 10) / 10) }); redraw(); }, 'ghost').setName('hub-vol-up'));
+    }
   }
 }

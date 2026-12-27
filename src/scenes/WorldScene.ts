@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
+import { battleMusic, worldMusic, worldResumed } from '../audio/hooks';
 import { CREATOR_TEST, ensureLookTexture } from '../world/looktex';
 import { Tamer, FRAME, TAMER_USE_TEST, type Dir } from '../world/tamer';
 import { playBattleTransition, type Transition } from '../battle/transition';
@@ -381,6 +382,7 @@ export class WorldScene extends Phaser.Scene {
   private startBattle(v: import('../net/protocol').BattleView): void {
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
     const runBattle = (): void => {
+      battleMusic();   // ?audio=test only
       this.scene.sleep();
       this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
       const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => { b.cameras.main.fadeIn(300, 6, 17, 11); if (this.restNotice) { const m = this.restNotice; this.restNotice = ''; b.time.delayedCall(500, () => toast(b, m, 4500, 'info')); } });   // the iris opens into the battle
@@ -391,6 +393,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', runBattle);
   }
   private endBattle(): void {
+    worldResumed();   // ?audio=test only
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
     this.cameras.main.fadeIn(200, 0, 0, 0);
     this.panelOpen = false; services.ctl.locked = false; services.flow.phase = 'idle'; services.flow.battleId = ''; this.encNpc = '';
@@ -419,6 +422,7 @@ export class WorldScene extends Phaser.Scene {
     // No battle-ready Beast: the server starts no encounter, so say why (at most every 20 s, only inside an encounter zone and only once the Beast list is known). DES spec section 1.2.
     if (habitatAt(services.data.region, ctl.x, ctl.y) && this.beastCache.length > 0 && !this.beastCache.some((b) => b.ready) && Date.now() - this.restToastAt > 20000) { this.restToastAt = Date.now(); toast(this, 'Your Beasts need rest. Visit the Tamer Center.', 4000, 'error'); }
     const hab = habitatAt(services.data.region, ctl.x, ctl.y); this.habitatT.setText(hab ? plainName(nameOf(hab)) : '').setVisible(!!hab);
+    worldMusic(hab);   // ?audio=test only
     if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); if (!hab) this.hideBanner(); }
     this.syncMarks();
     const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked]);
