@@ -56,25 +56,28 @@ def render(seed, layer, frame, mask):
         bl = []
         for j in range(n):
             fr = (j - (n - 1) / 2) / ((n - 1) / 2)
-            bl.append(dict(fr=fr, h=hh * (1 - 0.38 * abs(fr) ** 1.2) * rr.uniform(0.9, 1.08), tip=fr * t['spread'] * (hh / 90) + rr.uniform(-1.5, 1.5), dy=rr.uniform(-2.0, 4.0), bw=rr.uniform(4.2, 5.8)))
+            bl.append(dict(fr=fr, h=hh * (1 - 0.38 * abs(fr) ** 1.2) * rr.uniform(0.9, 1.08), tip=fr * t['spread'] * (hh / 90) + rr.uniform(-1.5, 1.5), dy=rr.uniform(-32.0, 3.0), bw=rr.uniform(4.2, 5.8)))
         for b in sorted(bl, key=lambda b: -abs(b['fr'])):
             s = 3.6 * math.sin(2 * math.pi * t['x'] / W + 0.7 * t['yo'] / 20 + 2 * math.pi * frame / 3) * (b['h'] / 100)
             for dx in (-W, 0, W):
                 if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
-                blade(d, t['x'] + dx + b['fr'] * 3.0, base_y + b['dy'], b['h'] - b['dy'] * 0.0, b['tip'], b['bw'], s, t['hue'], t['shade'])
+                blade(d, t['x'] + dx + b['fr'] * 3.0, base_y + b['dy'], b['h'] + b['dy'], b['tip'], b['bw'], s, t['hue'], t['shade'])
         if t['cat']:
             sh = 3.0 * math.sin(2 * math.pi * t['x'] / W + 0.7 * t['yo'] / 20 + 2 * math.pi * frame / 3)
             top = min(hh * 1.04 + t['ch'] * 0.0, 108 if layer == 'front' else 150)
             for dx in (-W, 0, W):
                 if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
                 cattail(d, t['x'] + dx + 1.5, base_y, top, sh)
+    if layer == 'front' and mask & 4:
+        gr = random.Random(seed + 77)
+        for k in range(10):
+            gx = (k * W / 10 + gr.uniform(-3, 3)) % W; gy = TOP + 54 + gr.uniform(0, 9); gh = gr.uniform(20, 36); hue = (gr.uniform(-8, 8), gr.uniform(-6, 8), gr.uniform(-6, 6))
+            for j in range(5):
+                fr = (j - 2) / 2.0
+                for dx in (-W, 0, W):
+                    if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
+                    blade(d, gx + dx + fr * 2.2, gy + abs(fr) * 1.5, gh * (1 - 0.3 * abs(fr)), fr * 6.0 + gr.uniform(-1, 1), 4.6, 0.0, hue, gr.uniform(0.92, 1.1))
     out = img.resize((W, H), Image.LANCZOS); a = np.asarray(out).astype(np.float32)
-    if mask & 4:   # S side has no neighbour: irregular, tapered base that fades into the ground (periodic in x, so tiles stay seamless)
-        rr2 = random.Random(seed); ph = [rr2.uniform(0, 6.28) for _ in range(3)]; xs = np.arange(W)
-        cut0 = TOP + (44 if layer == 'front' else 28)
-        ycut = cut0 + 3.2 * np.sin(2 * np.pi * xs * 2 / W + ph[0]) + 2.4 * np.sin(2 * np.pi * xs * 5 / W + ph[1]) + 1.4 * np.sin(2 * np.pi * xs * 9 / W + ph[2])
-        yy = np.arange(H)[:, None]; fade_a = np.clip((ycut[None, :] - yy) / 16.0, 0, 1); fade_a = fade_a * fade_a * (3 - 2 * fade_a)
-        a[..., 3] *= fade_a
     al = a[..., 3] / 255.0
     edge = (al > 0.55) & (ndi.minimum_filter(al, size=3) < 0.35); a[..., :3] = np.where(edge[..., None], a[..., :3] * 0.68, a[..., :3])
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')

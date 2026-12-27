@@ -27,3 +27,6 @@ Mockups now draw ground -> grass back -> Tamer -> grass front -> trees/bushes/pr
 
 ## Rev 3: tapered base
 Same bottom-edge fix as the reeds (irregular faded base where a side has no neighbour, tapered roots). Close crop: `close_bottom_grass.jpg`. Otherwise unchanged.
+
+## Rev 4: pointed roots + ground tufts (replaces rev 3 blur fade)
+Same change as the reeds. Close crop: `close_bottom_grass.jpg`.

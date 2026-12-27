@@ -6,3 +6,6 @@ Weak / not done: static renders, idle frame only; smooth vector look like the gr
 
 ## Rev 3: tapered base (Director: reed bottom looked flat and square)
 Where a side has no neighbour (mask bit S=4) the bottom of the patch now fades out in an irregular periodic profile (so tiles stay seamless) and the blades taper at the root, so the base blends into the ground instead of ending in flat dark stems. Close crop: `close_bottom_reeds.jpg`. Reeds v1 is the chosen look; `../reeds_v2/` is DROPPED (do not use; its clumps float on pale rims).
+
+## Rev 4: pointed roots + ground tufts (replaces rev 3 blur fade)
+Blur fade removed. Root tips are pointed and end at varied depths (up to about 35 px spread per blade), and a row of small low tufts overlaps the base on open south edges. Close crop: `close_bottom_reeds.jpg`.
