@@ -41,7 +41,7 @@ export class WorldScene extends Phaser.Scene {
   private hud?: Phaser.GameObjects.Container;
   private tileScale = 1;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private touchDir: Dir | '' = '';
+  private touchDir: Dir | '' = ''; private runHeld = false;
   private pressOrder: Dir[] = [];   // keyboard directions in the order they were pressed (last = wins)
   private tapDir: Dir | '' = '';   // a very short tap still moves one step: remembered until the next frame reads it
   private route: Dir[] = [];
@@ -87,7 +87,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, mw * T, mh * T);   // exactly the map: no empty void shown past the rock border at the world edges
     this.buildLiveHud(hideHud);
     if (!hideHud) this.buildHud();
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,M,ESC') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,M,ESC,SHIFT') as Record<string, Phaser.Input.Keyboard.Key>;
     this.attachLive();
     this.scale.on('resize', () => this.fit());
     this.fit();
@@ -264,6 +264,16 @@ export class WorldScene extends Phaser.Scene {
     };
     const pad = this.add.container(0, 0, [mk(0, -66, 'up', '▲'), mk(0, 66, 'down', '▼'), mk(-66, 0, 'left', '◀'), mk(66, 0, 'right', '▶')]).setName('dpad');
     c.add(pad);
+    if (UI_TEST) {   // hold-to-run for the right thumb (direction A, amber disc); works together with the d-pad (two pointers)
+      const run = this.add.container(0, 0).setName('run'), g = this.add.graphics(), R = 32;
+      const draw = (on: boolean): void => { g.clear().fillStyle(0x000000, 0.35).fillCircle(2, 4, R).fillStyle(on ? 0xffd05a : 0xffb52e, 1).fillCircle(0, 0, R).lineStyle(3, 0x0a1c20, 1).strokeCircle(0, 0, R); };
+      draw(false);
+      const t = this.add.text(0, 0, 'Run', { fontFamily: FONTS.display, fontSize: '20px', fontStyle: 'bold', color: '#2a1a00' }).setOrigin(0.5);
+      const hit = this.add.circle(0, 0, R + 6, 0xffffff, 0.001).setInteractive().setName('run-hit');
+      const on = (): void => { this.runHeld = true; draw(true); }, off = (): void => { this.runHeld = false; draw(false); };
+      hit.on('pointerdown', on); hit.on('pointerup', off); hit.on('pointerout', off); hit.on('pointerupoutside', off);
+      run.add([g, t, hit]); c.add(run);
+    }
     this.layoutPad();
   }
 
@@ -273,6 +283,7 @@ export class WorldScene extends Phaser.Scene {
     const pad = this.hud.getByName('dpad') as Phaser.GameObjects.Container;
     const touch = this.sys.game.device.input.touch || width < 900;
     pad.setVisible(touch).setPosition(110, height - 120).setScale(Math.min(1.2, Math.max(0.8, height / 720)));
+    const run = this.hud.getByName('run') as Phaser.GameObjects.Container | null; run?.setVisible(touch).setPosition(width - 14 - 38, height * 0.52).setScale(Math.min(1.2, Math.max(0.9, height / 720)));
     this.fixHud();
   }
 
@@ -329,7 +340,7 @@ export class WorldScene extends Phaser.Scene {
     });
     const ge = this.game.events;
     if (TAMER_USE_TEST) {   // losing focus or hiding the page (app switch, lock screen) must stop the walk even if the finger-up never arrives
-      const release = (): void => { this.touchDir = ''; this.tapDir = ''; this.pressOrder = []; };
+      const release = (): void => { this.touchDir = ''; this.tapDir = ''; this.pressOrder = []; this.runHeld = false; };
       ge.on('blur', release); ge.on('hidden', release); this.events.once('shutdown', () => { ge.off('blur', release); ge.off('hidden', release); });
     }
     const fight = (formation?: Partial<Record<'front' | 'mid' | 'back', string>>): void => { this.scene.stop('UI'); flow.confirm(formation); };
@@ -534,7 +545,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.tamer.queued < 2) { const r = services.ctl.step(this.route[0]!); if (r === 'sent') { this.tamer.enqueue(services.ctl.predicted()); this.route.shift(); } else if (r !== 'throttled' && r !== 'busy') this.route = []; }
       d = '';
     }
-    this.tamer.held = d;
+    this.tamer.held = d; this.tamer.running = !this.panelOpen && !services.ctl.locked && (this.runHeld || k.SHIFT.isDown);
     // Real elapsed time, not Phaser's smoothed delta (the smoothing averages frame times and made walking about 7 % slow when frames are long); capped so a stall does not teleport the Tamer.
     const realDt = this.lastUpdateAt < 0 ? delta : Math.min(100, Math.max(0, time - this.lastUpdateAt)); this.lastUpdateAt = time;
     const ph0 = this.tamer.walkPhase; this.tamer.update(time, realDt);

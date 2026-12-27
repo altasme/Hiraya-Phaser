@@ -27,6 +27,8 @@ export class Tamer {
   fx: number; fy: number;           // float tile position along the tile path (what the server will agree with)
   rx: number; ry: number;           // DRAWN position: the path position (4-direction walking only: no diagonal smoothing; kept as separate fields for the camera and sprite)
   facing: Dir = 'down';
+  /** Hold-to-run (Run button or Shift): walk at TILES_PER_S (3.6, under the server's 4/s cap) instead of the 2.0 crisp pace. Same cycle, ground distance matched, so no sliding. */
+  running = false;
   held: Dir | '' = '';              // the one direction currently walked (4-direction only; with two keys the scene passes the most recently pressed)
   movedNow = false;
   private queue: Tile[] = []; private easing = false;
@@ -61,7 +63,7 @@ export class Tamer {
   update(now: number, dtMs: number): void {
     this.pump();
     const px0 = this.rx, py0 = this.ry;
-    let budget = (this.crisp ? TILES_PER_S_TEST : TILES_PER_S) * (dtMs / 1000) * (this.easing ? EASE_BACK_FACTOR : 1), moved = 0;
+    let budget = (this.crisp && !this.running ? TILES_PER_S_TEST : TILES_PER_S) * (dtMs / 1000) * (this.easing ? EASE_BACK_FACTOR : 1), moved = 0;
     if (!this.crisp && this.queue.length === 1 && !this.held && !this.easing) {                 // smooth stop: slow down over the last 0.4 tile
       const t = this.queue[0]!; budget *= Math.min(1, Math.max(0.45, Math.hypot(t.x - this.fx, t.y - this.fy) / 0.4));
     }
