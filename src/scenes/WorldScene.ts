@@ -7,6 +7,7 @@ import { TallGrass, type Avoid } from '../world/grass';
 import { TEST_TOOLS } from '../test_tools';
 import { iconify } from '../ui/icons';
 import { Minimap } from '../ui/minimap';
+import { CaveMist } from '../world/mist';
 import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
@@ -41,6 +42,7 @@ export class WorldScene extends Phaser.Scene {
   private tamer!: Tamer;
   private grass?: TallGrass[];
   private minimap?: Minimap;
+  private mist?: CaveMist;
   private sprite!: Phaser.GameObjects.Image;
   private water: { img: Phaser.GameObjects.Image; idx: number }[] = [];
   private waterFrame = -1;
@@ -83,7 +85,8 @@ export class WorldScene extends Phaser.Scene {
     this.buildGround(mw, mh);
     this.buildTownGround(ov);
     this.buildSorted(ov, ctl.gateOpen());
-        if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { const avoid = (): Avoid => ({ npcs: ctl.npcs, pois: ctl.pois, extra: services.data.region.gates.map((g) => [g.rect[0], g.rect[1], g.rect[2], g.rect[3]] as [number, number, number, number]) }); this.grass = [new TallGrass(this, this.canopy, 'grass', avoid), new TallGrass(this, this.canopy, 'reeds', avoid)]; this.grass.forEach((g) => g.start()); }   // ART tall grass v3 + reeds v1 (Director-approved: default on in the test build, ?grass=0 = off)
+        if (TEST_TOOLS && new URLSearchParams(location.search).get('mist') !== '0') { this.mist = new CaveMist(this); this.mist.start(); }   // ART cave low mist (Director-approved: default on in the test build, ?mist=0 = off)
+    if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { const avoid = (): Avoid => ({ npcs: ctl.npcs, pois: ctl.pois, extra: services.data.region.gates.map((g) => [g.rect[0], g.rect[1], g.rect[2], g.rect[3]] as [number, number, number, number]) }); this.grass = [new TallGrass(this, this.canopy, 'grass', avoid), new TallGrass(this, this.canopy, 'reeds', avoid)]; this.grass.forEach((g) => g.start()); }   // ART tall grass v3 + reeds v1 (Director-approved: default on in the test build, ?grass=0 = off)
 
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
@@ -565,6 +568,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);
     this.grass?.forEach((g) => g.update(time, this.tamer));
+    this.mist?.update(time, this.tamer, px, py);
     this.minimap?.update(Math.round(this.tamer.rx), Math.round(this.tamer.ry), this.tamer.facing, time);
   }
 }
