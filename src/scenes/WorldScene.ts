@@ -3,6 +3,7 @@ import { FONTS } from '../ui/tokens';
 import { UI_TEST } from '../ui/flag';
 import { ACCENT } from '../battle/presentation';
 import { glyph } from '../ui/glyphs';
+import { iconify } from '../ui/icons';
 import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
@@ -242,6 +243,7 @@ export class WorldScene extends Phaser.Scene {
     this.habitatT = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: UI_TEST ? '#f6f0dc' : '#e8f3c8', backgroundColor: UI_TEST ? '#12363ccc' : '#0b0806aa', padding: { x: 10, y: 4 }, ...(UI_TEST ? { fontStyle: 'bold' } : {}) }).setOrigin(0.5, 0);   // which habitat the Tamer stands in (wild encounters depend on it)
     const k = uiScale(this);
     this.menuBtn = kitButton(this, 0, 0, 'Menu', 110 * k, 40 * k, () => this.openUi('hub'), UI_TEST ? 'amber' : 'secondary').setName('menu');
+    if (UI_TEST) iconify(this, this.menuBtn, 'menu', 40 * k);
     this.habBanner = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0).setVisible(false);
     this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.habBanner, this.menuBtn]);
     if (hide) this.hudRoot.setVisible(false);
@@ -483,7 +485,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
     const n = ctl.nearby(); let y = height - (UI_TEST ? 40 : 44) * k; const bw = UI_TEST ? Math.min(300 * k + 40, width * 0.42) : Math.min(420 * k, width * 0.6), x = UI_TEST ? width - 14 * k - bw / 2 : width / 2;   // direction A: the action buttons are amber and sit bottom-right, the d-pad is bottom-left
-    const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, bw, Math.max(44, 44 * k), fn, UI_TEST ? 'amber' : 'primary', enabled); b.setName(id); box.add(b); y -= 54 * k; };
+    const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, bw, Math.max(44, 44 * k), fn, UI_TEST ? 'amber' : 'primary', enabled); b.setName(id); if (UI_TEST && /^npc-/.test(id)) iconify(this, b, 'talk', Math.max(44, 44 * k)); box.add(b); y -= 54 * k; };
     for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${plainName(nameOf(o.id))}: defeated` : `Talk: ${plainName(nameOf(o.id))}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
     for (const o of n.pois) add(`Investigate: ${plainName(nameOf(o.id))}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
     if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => this.openUi('tamercenter'));

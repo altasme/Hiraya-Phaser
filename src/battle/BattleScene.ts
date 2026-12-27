@@ -3,6 +3,7 @@ import { FONTS } from '../ui/tokens';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { UI_TEST } from '../ui/flag';
 import { glyph } from '../ui/glyphs';
+import { iconify } from '../ui/icons';
 import { button as kitButton, u as uiScale } from '../ui/kit';
 import { LiveBattle } from './live';
 import { sfx } from '../audio/hooks';
@@ -342,13 +343,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** width of a dock button: the label is drawn at 0.4 x the button height, so give it room (never below 86 x scale) */
-  private actW(label: string, bh: number, k: number): number { return Math.max(86 * k, label.length * bh * 0.23 + 24); }
+  private actW(label: string, bh: number, k: number, id = ''): number { return Math.max(86 * k, label.length * bh * 0.23 + 24) + (/flee|capsule|^end/i.test(id) ? bh * 0.66 : 0); }   // buttons with a glyph are wider
 
   /** ?ui=test (direction A): one thin glass dock. Flee on the left, the cards in the middle, the other actions on the right, every control 44 px or more. */
   private renderDockA(W: number, dh: number): void {
     const k = uiScale(this), top = this.stage.height, bar = this.add.rectangle(W / 2, top + dh / 2, W, dh, 0x0d2428, 0.72); this.dock.add(bar); this.dock.add(this.add.rectangle(W / 2, top, W, 2, 0x0a1c20, 0.9));
     const ch = Math.max(44, dh - 12), cy = top + dh / 2, m = 8 * k, hand = this.view!.hand, n = hand.length;
-    const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k) + 8 * k, m);
+    const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k, a.id) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k, a.id) + 8 * k, m);
     const areaL = left, areaR = W - right, cw = Math.min(170 * k, (areaR - areaL) / Math.max(n, 1) - 8), x0 = (areaL + areaR) / 2 - ((n - 1) * (cw + 8)) / 2;
     this.dock.setData('areaA', [areaL, areaR]);
     hand.forEach((c, i) => {
@@ -505,6 +506,7 @@ export class BattleScene extends Phaser.Scene {
     u.view.down = true;
     this.tweens.add({ targets: [u.shadow, u.shadow.getData('contact')], alpha: 0, duration: 650, delay: 250 });   // shadow stays under the fallen Beast, then fades with it
     await this.tween({ targets: u.img, angle: u.view.side === 'player' ? -78 : 78, y: 8, alpha: 0, duration: 650, ease: 'Cubic.easeIn' });
+    if (UI_TEST) this.tweens.add({ targets: u.plate, alpha: 0, duration: 300 });   // direction A: the nameplate leaves with its Beast (QA: it stayed on screen)
     this.pop('vfx_dust', u.feet.x, u.feet.y - 20, 0xd8cdb0, 1.6, 600);
     u.shadow.setAlpha(0); (u.shadow.getData('contact') as Phaser.GameObjects.Ellipse).setAlpha(0);
     this.refreshUnit(u);
@@ -568,7 +570,7 @@ export class BattleScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale, k = uiScale(this), dh = H - this.stage.height;
     if (UI_TEST) {   // direction A: Flee at the left of the dock, the rest at the right, one row
       const bh = Math.max(44, dh - 12), cy = this.stage.height + dh / 2, m = 8 * k; let rx = W - m;
-      for (const a of [...this.actions].reverse()) { const flee = /flee/i.test(a.id), bw = this.actW(a.label, bh, k), x = flee ? m + bw / 2 : rx - bw / 2; if (!flee) rx -= bw + 8 * k; const b = kitButton(this, x, cy, a.label, bw, bh, () => this.onAction?.(a.id), a.kind ?? 'secondary'); b.setDepth(530); b.setName('action-' + a.id); this.actionObjs.push(b); }
+      for (const a of [...this.actions].reverse()) { const flee = /flee/i.test(a.id), ic = flee ? 'flee' : /capsule/i.test(a.id) ? 'tame' : /^end/i.test(a.id) ? 'end' : '', bw = this.actW(a.label, bh, k, a.id), x = flee ? m + bw / 2 : rx - bw / 2; if (!flee) rx -= bw + 8 * k; const b = kitButton(this, x, cy, a.label, bw, bh, () => this.onAction?.(a.id), a.kind ?? 'secondary'); b.setDepth(530); b.setName('action-' + a.id); if (ic) iconify(this, b, ic, bh); this.actionObjs.push(b); }   // ART HUD rev 2 glyphs: the capsule (never a ball) for the capture action
       this.busyHint.setPosition(W / 2, cy).setOrigin(0.5); return;
     }
     const bw = 150 * k, bh = Math.min(40 * k, dh / 4.4), cols = this.actions.length > 3 ? 2 : 1;
