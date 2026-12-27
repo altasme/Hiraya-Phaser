@@ -1,0 +1,12 @@
+{
+ "cap": 3,
+ "jobs": [
+  {
+   "key": "try1",
+   "job_id": "63201db7-e35b-4008-972e-c4e3e34cc45e",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "Epic wide painted key art for a creature-collection adventure game, 16:9 landscape, hand-painted storybook gouache-and-watercolour look with rich colour, soft visible brush strokes, thin darker same-hue edges (no hard black outlines), legendary, heroic, fun and competitive, high detail. Reference images: (1) male Tamer turnaround, (2) female Tamer turnaround, (3) Sprigdeer, a slender tan deer with a huge mane and tail of broad green leaves, (4) Hoodfang, a black-and-purple cobra with a wide hood showing two yellow-green eye markings. Keep these four characters EXACTLY as designed in the references: same faces, hair, clothes, colours and body shapes; only the poses change. Male Tamer: messy dark-brown hair, teal sleeveless vest, tan shorts, brown fingerless gloves, brown boots, small brown satchel. Female Tamer: auburn high ponytail with a green leaf scrunchie, coral-and-white jacket, olive wrap skirt over dark shorts, brown boots, brown satchel. COMPOSITION: dynamic face-off. LEFT: the male Tamer in a forward fighting stance, fist clenched, determined shouting face, with Sprigdeer rearing up beside and behind him wrapped in swirling green leaf energy. RIGHT: the female Tamer thrusting one arm forward in a casting pose, fierce expression, with Hoodfang rising and lunging forward beside her, hood flared, wrapped in swirling purple venom energy. CENTRE: where the two energies meet on the ground, a blinding golden-white light burst with sparks and cracked stone, rays spreading outwards. Large, bold, readable figures filling the lower two thirds. BACKGROUND: an epic misty fantasy wilderness: giant ancient trees, a ruined stone shrine gate, a waterfall cliff and a far glowing mountain under a luminous dawn sky, warm rim light, cool shadows. The TOP CENTRE of the picture, above the light burst, must stay open sky and mountain with no characters and NO text, so a title can be placed there later. Keep the bottom 15 percent calm foreground grass and stone. Do not paint any text, letters, logos or UI. Original design, not pixel art, not 3D, not a photograph."
+  }
+ ]
+}
