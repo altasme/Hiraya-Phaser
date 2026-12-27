@@ -1,0 +1,19 @@
+{
+ "cap": 4,
+ "jobs": [
+  {
+   "key": "male",
+   "job_id": "98d230f6-573b-4d1e-9a8b-673568449199",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "Using the attached reference head exactly (same head size, same face position, same angle, same line weight, shading and palette), paint ONLY: the same character's completely BALD base head. THREE views side by side, same size, on one baseline: front (left), TRUE side profile exactly 90 degrees facing right (middle), back (right), exactly like the reference layout. Remove ALL hair, ALL eyebrows and ALL eyes (including the eye whites and irises): smooth plain skin where they were, a bald smooth scalp and forehead. KEEP exactly as in the reference: the head shape and size, ears, nose, mouth, jaw and chin, the neck, the cream collar and the top of the teal tunic and shoulders. Do not add any hair, hat, hood, accessory, scrunchie or ponytail. Same skin colour as the reference. Hand-painted clean cel shading, soft two-tone shadow, even dark-brown outline. Original design. No text, no logo, no background detail, no ground shadow. Everything that is not the bald head, neck, collar and tunic top is plain flat magenta #FF00FF."
+  },
+  {
+   "key": "female",
+   "job_id": "8e0e0a2c-dd60-4101-a037-fa6b048f5277",
+   "credits_debited": 1,
+   "status": "queued",
+   "prompt": "Using the attached reference head exactly (same head size, same face position, same angle, same line weight, shading and palette), paint ONLY: the same character's completely BALD base head. THREE views side by side, same size, on one baseline: front (left), TRUE side profile exactly 90 degrees facing right (middle), back (right), exactly like the reference layout. Remove ALL hair, ALL eyebrows and ALL eyes (including the eye whites and irises): smooth plain skin where they were, a bald smooth scalp and forehead. KEEP exactly as in the reference: the head shape and size, ears, nose, mouth, jaw and chin, the neck, the cream collar and the top of the teal tunic and shoulders. Do not add any hair, hat, hood, accessory, scrunchie or ponytail. Same skin colour as the reference. Hand-painted clean cel shading, soft two-tone shadow, even dark-brown outline. Original design. No text, no logo, no background detail, no ground shadow. Everything that is not the bald head, neck, collar and tunic top is plain flat magenta #FF00FF."
+  }
+ ]
+}
