@@ -6,6 +6,7 @@ import { glyph } from '../ui/glyphs';
 import { TallGrass, type Avoid } from '../world/grass';
 import { TEST_TOOLS } from '../test_tools';
 import { iconify } from '../ui/icons';
+import { Minimap } from '../ui/minimap';
 import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
@@ -39,6 +40,7 @@ export class WorldScene extends Phaser.Scene {
   private rows: string[] = [];
   private tamer!: Tamer;
   private grass?: TallGrass[];
+  private minimap?: Minimap;
   private sprite!: Phaser.GameObjects.Image;
   private water: { img: Phaser.GameObjects.Image; idx: number }[] = [];
   private waterFrame = -1;
@@ -250,6 +252,7 @@ export class WorldScene extends Phaser.Scene {
     if (UI_TEST) iconify(this, this.menuBtn, 'menu', 40 * k);
     this.habBanner = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0).setVisible(false);
     this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.habBanner, this.menuBtn]);
+    if (UI_TEST) { const ctl = services.ctl; this.minimap = new Minimap(this, services.data.region, () => ({ npcs: ctl.npcs, pois: ctl.pois, gateOpen: ctl.gateOpen() })); this.hudRoot.add(this.minimap.root); }
     if (hide) this.hudRoot.setVisible(false);
     this.fixHud();
   }
@@ -484,7 +487,8 @@ export class WorldScene extends Phaser.Scene {
     this.layoutParty();
     this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
     this.habBanner?.setPosition(width / 2, height * 0.17).setFontSize(Math.round(34 * k));
-    this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));   // direction A: clear of the test-build tag in the top-right corner
+    this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));
+    if (UI_TEST && this.minimap) { const r = Math.max(40, 44 * k), cx = width - 125 * k - 12 - r, cy = r + 18; this.minimap.layout(cx, cy, r); this.objectiveT?.setPosition(width - 14 * k, cy + r + 8); }   // ART HUD rev 2: round minimap left of the Menu button, the quest card below it   // direction A: clear of the test-build tag in the top-right corner
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
@@ -561,5 +565,6 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);
     this.grass?.forEach((g) => g.update(time, this.tamer));
+    this.minimap?.update(Math.round(this.tamer.rx), Math.round(this.tamer.ry), this.tamer.facing, time);
   }
 }
