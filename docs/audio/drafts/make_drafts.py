@@ -115,6 +115,31 @@ def hat(d=0.05):
     return noise(d, 7000, 15000) * env(int(d*SR), 0.001, 0.01, d/3)
 
 
+# ---------------- chip voices (handheld style) ----------------
+def pulse(m, d, duty=0.25, a=0.004, r=0.03, decay=0.0, vib=0.0):
+    """Band-limited pulse wave; vib adds a late vibrato to held notes."""
+    f, x = hz(m), t(d)
+    v = vib * np.sin(2*np.pi*5.5*x) * np.clip((x - 0.18) / 0.15, 0, 1) / (2*np.pi*5.5)
+    p = 2*np.pi*f*(x + v)
+    y = sum(np.sin(np.pi*k*duty) / k * np.cos(k*(p - np.pi*duty)) for k in range(1, max(2, int(min(11000, SR/2) / f) + 1)))
+    return y * 0.7 * env(len(x), a, r, decay)
+
+
+def tri(m, d):
+    f, x = hz(m), t(d)
+    y = sum((-1)**((k-1)//2) * np.sin(2*np.pi*f*k*x) / k**2 for k in (1, 3, 5, 7, 9))
+    return y * 0.8 * env(len(x), 0.003, 0.02)
+
+
+def jingle(notes, step, duty=0.25, hold=0.45):
+    """Rising run with a held last note and a harmony a third-or-so below."""
+    ev = []
+    for i, m in enumerate(notes):
+        d = hold if i == len(notes) - 1 else step
+        ev += [(i*step, pulse(m, d, duty, vib=0.006), 0.6), (i*step, pulse(m - 5, d, 0.5), 0.25)]
+    return seq(step*(len(notes)-1) + hold, ev)
+
+
 # ---------------- effects ----------------
 def burst(d, lo, hi, decay, a=0.002):
     return noise(d, lo, hi) * env(int(d*SR), a, min(0.04, d/3), decay)
@@ -128,41 +153,51 @@ def chime(notes, step, d=0.5, total=None):
     return seq(total or step*len(notes)+d, [(i*step, bell(m, d), 0.6) for i, m in enumerate(notes)])
 
 
+def square(f0, f1, d, decay=0.0):
+    """Sweeping square, softened so it does not bite."""
+    y = np.tanh(6*sweep(f0, f1, d)) * env(int(d*SR), 0.003, min(0.03, d/3), decay)
+    return np.convolve(y, np.ones(5)/5, "same")
+
+
 def step(kind, v):
+    """Soft and short: handheld games keep walking almost silent under the music."""
     j = 1 + 0.06*(v - 1.5)
     if kind == "grass":
-        return seq(0.18, [(0, burst(0.14, 1500*j, 7000, 0.035, 0.012), 0.8), (0.025, burst(0.1, 2500, 9000*j, 0.025), 0.5), (0, tone(140*j, 80, 0.07, 0.02), 0.35)])
+        return seq(0.09, [(0, burst(0.08, 2500*j, 9000, 0.022, 0.01), 0.9)])
     if kind == "stone":
-        return seq(0.14, [(0, burst(0.04, 1800*j, 6000, 0.008), 0.9), (0, tone(220*j, 110, 0.07, 0.018), 0.6), (0.03, burst(0.07, 800, 3000*j, 0.02), 0.25)])
-    return seq(0.22, [(0, tone(190*j, 150*j, 0.18, 0.04), 0.8), (0, tone(410*j, 380*j, 0.12, 0.025), 0.35), (0, burst(0.03, 500, 2500, 0.008), 0.5)])
+        return seq(0.07, [(0, square(230*j, 150*j, 0.05, 0.014), 0.7), (0, burst(0.03, 2000, 6000*j, 0.007), 0.3)])
+    return seq(0.11, [(0, square(160*j, 120*j, 0.08, 0.025), 0.8), (0, tone(390*j, 360*j, 0.07, 0.018), 0.4)])
 
 
 def effects():
+    blip = lambda m, d=0.05: pulse(m, d, 0.5, 0.002, 0.012)
     e = {
-        "ui_click": tone(900, 700, 0.05, 0.015),
-        "ui_confirm": chime([76, 83], 0.07, 0.25),
-        "ui_cancel": seq(0.22, [(0, tone(520, 440, 0.1, 0.04), 0.8), (0.08, tone(390, 300, 0.12, 0.05), 0.8)]),
-        "ui_open": seq(0.2, [(0, tone(300, 750, 0.14, 0.07), 0.6), (0, burst(0.16, 2000, 8000, 0.05, 0.03), 0.2)]),
-        "ui_close": seq(0.2, [(0, tone(750, 300, 0.14, 0.07), 0.6), (0, burst(0.14, 1500, 6000, 0.04), 0.2)]),
-        "toast_ok": chime([79, 86], 0.09, 0.4),
-        "toast_error": seq(0.34, [(0, tone(200, 190, 0.13, 0.09, "tri"), 1), (0.16, tone(170, 160, 0.16, 0.09, "tri"), 1)]),
-        "encounter": seq(1.1, [(0, burst(0.8, 300, 5000, 0, 0.7), 0.5), (0, tone(180, 900, 0.7, 0, "tri", 0.4), 0.4), (0.7, kick(), 1), (0.7, pad([57, 63, 69], 0.4), 0.9)]),
-        "hit_light": seq(0.16, [(0, burst(0.08, 700, 5000, 0.02), 0.8), (0, tone(260, 90, 0.1, 0.035), 0.8)]),
-        "hit_heavy": seq(0.35, [(0, burst(0.2, 150, 3000, 0.05), 0.9), (0, tone(150, 40, 0.3, 0.09), 1)]),
-        "hit_crit": seq(0.5, [(0, burst(0.25, 400, 9000, 0.05), 1), (0, tone(160, 38, 0.32, 0.1), 1), (0.03, bell(91, 0.4), 0.35)]),
-        "card_play": seq(0.22, [(0, burst(0.16, 1200, 9000, 0.05, 0.06), 0.7), (0.12, burst(0.05, 2000, 6000, 0.01), 0.8)]),
-        "guard": seq(0.5, [(0, burst(0.06, 800, 5000, 0.015), 0.5), (0, bell(57, 0.45), 0.6), (0, bell(64.2, 0.4), 0.4)]),
-        "buff": chime([67, 71, 74, 79], 0.06, 0.35),
-        "debuff": seq(0.55, [(0, tone(520, 180, 0.5, 0.25, "tri"), 0.6), (0, tone(548, 190, 0.5, 0.25), 0.4)]),
-        "heal": seq(1.1, [(i*0.1, bell(m, 0.6), 0.5) for i, m in enumerate([72, 76, 79, 84])] + [(0, pad([60, 64, 67], 1.1), 0.5)]),
-        "flee": seq(0.45, [(i*0.09, burst(0.08, 900, 6000, 0.025), 0.8 - i*0.15) for i in range(4)]),
-        "faint": seq(0.9, [(0, tone(500, 90, 0.7, 0.35, "tri"), 0.7), (0.62, kick(), 0.7), (0.62, burst(0.25, 100, 1200, 0.07), 0.4)]),
-        "capsule_throw": seq(0.4, [(0, burst(0.36, 600, 4000, 0, 0.2), 0.7), (0, tone(400, 800, 0.3, 0.2), 0.25)]),
-        "capsule_shake": seq(0.35, [(0, tone(330, 260, 0.08, 0.025), 1), (0.14, tone(300, 240, 0.08, 0.025), 0.7), (0, burst(0.04, 1500, 5000, 0.008), 0.4)]),
-        "capsule_success": chime([72, 76, 79, 84, 88], 0.1, 0.7),
-        "capsule_fail": seq(0.6, [(0, burst(0.15, 500, 7000, 0.04), 0.8), (0.08, tone(420, 160, 0.4, 0.2, "tri"), 0.7)]),
-        "levelup": seq(1.3, [(i*0.11, brass(m, 0.14), 0.4) for i, m in enumerate([67, 72, 76])] + [(0.33, brass(79, 0.8), 0.45), (0.33, bell(91, 0.9), 0.3), (0.33, pad([60, 64, 67], 0.9), 0.6)]),
-        "gate_open": seq(2.0, [(0, noise(1.6, 60, 500) * env(int(1.6*SR), 0.2, 0.4), 0.9), (0.1, burst(0.1, 300, 2000, 0.03), 0.6), (1.45, kick(), 1), (1.5, chime([64, 71, 76], 0.08, 0.4), 0.4)]),
+        "ui_click": blip(88),
+        "ui_confirm": seq(0.16, [(0, blip(83), 1), (0.06, blip(88, 0.09), 1)]),
+        "ui_cancel": seq(0.16, [(0, blip(76), 1), (0.06, blip(69, 0.09), 1)]),
+        "ui_open": seq(0.18, [(i*0.035, blip(m, 0.06), 1) for i, m in enumerate([72, 76, 79, 84])]),
+        "ui_close": seq(0.18, [(i*0.035, blip(m, 0.06), 1) for i, m in enumerate([84, 79, 76, 72])]),
+        "toast_ok": jingle([79, 84], 0.09, 0.5, 0.2),
+        "toast_error": seq(0.3, [(0, pulse(46, 0.11), 1), (0.15, pulse(46, 0.14), 1)]),
+        "encounter": seq(1.3, [(i*0.045, pulse(m, 0.06, 0.25), 0.5) for i, m in enumerate([64+ (i % 4)*3 + i//2 for i in range(20)])]
+                              + [(0.92, pulse(76, 0.35, 0.125, vib=0.01), 0.6), (0.92, pulse(70, 0.35, 0.5), 0.35), (0.92, burst(0.3, 200, 5000, 0.08), 0.7)]),
+        "hit_light": seq(0.16, [(0, burst(0.09, 500, 5000, 0.025), 1), (0, square(300, 100, 0.09, 0.03), 0.5)]),
+        "hit_heavy": seq(0.34, [(0, burst(0.22, 120, 2500, 0.06), 1), (0, square(180, 40, 0.28, 0.08), 0.6)]),
+        "hit_crit": seq(0.45, [(0, burst(0.1, 600, 9000, 0.025), 1), (0.09, burst(0.25, 150, 4000, 0.06), 1), (0.09, square(220, 40, 0.3, 0.09), 0.6), (0, pulse(96, 0.07, 0.125), 0.4)]),
+        "card_play": seq(0.18, [(0, burst(0.12, 1800, 9000, 0.04, 0.05), 0.6), (0.09, blip(81, 0.07), 0.6)]),
+        "guard": seq(0.3, [(0, pulse(64, 0.28, 0.125, decay=0.08), 0.8), (0, pulse(71.2, 0.28, 0.125, decay=0.07), 0.6), (0, burst(0.04, 1000, 6000, 0.01), 0.6)]),
+        "buff": seq(0.55, [(i*0.045, blip(m, 0.07), 0.8) for i, m in enumerate([60, 64, 67, 72, 64, 67, 72, 76, 79, 84])]),
+        "debuff": seq(0.55, [(i*0.045, blip(m, 0.07), 0.8) for i, m in enumerate([79, 76, 73, 70, 74, 71, 68, 65, 62, 59])]),
+        "heal": seq(1.5, [(i*0.14, bell(m, 0.5), 0.6) for i, m in enumerate([83, 83, 79, 86])] + [(0.6, pulse(91, 0.6, 0.5, vib=0.008), 0.25), (0.6, pulse(84, 0.6, 0.5), 0.2)]),
+        "flee": seq(0.4, [(i*0.08, square(500 + i*90, 900 + i*90, 0.05), 0.7 - i*0.12) for i in range(4)]),
+        "faint": seq(0.85, [(0, square(700, 70, 0.65), 0.6), (0.62, burst(0.22, 80, 1500, 0.07), 1)]),
+        "capsule_throw": seq(0.34, [(0, square(300, 1100, 0.22), 0.4), (0.18, burst(0.15, 1500, 8000, 0.04), 0.6)]),
+        "capsule_shake": seq(0.34, [(0, square(520, 380, 0.05, 0.02), 0.9), (0.11, square(430, 300, 0.07, 0.025), 0.9)]),
+        "capsule_success": seq(1.5, [(0, blip(84, 0.05), 1), (0.22, jingle([72, 72, 72, 77, 76, 79, 84], 0.11, 0.25, 0.55), 1)]),
+        "capsule_fail": seq(0.5, [(0, burst(0.14, 700, 9000, 0.035), 1), (0.05, square(900, 180, 0.3, 0.14), 0.5)]),
+        "levelup": jingle([67, 72, 76, 79, 76, 79, 84], 0.085, 0.25, 0.7),
+        "gate_open": seq(2.0, [(0, noise(1.5, 60, 600) * env(int(1.5*SR), 0.1, 0.3), 0.8)] + [(0.1+i*0.22, square(90, 70, 0.1, 0.04), 0.5) for i in range(6)]
+                              + [(1.45, jingle([72, 76, 79, 84], 0.08, 0.25, 0.3), 0.9)]),
     }
     for kind in ("grass", "stone", "wood"):
         for v in range(4):
@@ -229,68 +264,94 @@ def amb_plaza(d=24):
     return b + echo(chimes, 0.4, 0.35)
 
 
-# ---------------- music (seamless loops, stings) ----------------
-def score(bpm, chords, melody, parts):
-    """chords: one per bar, (bass_midi, [pad notes]). melody: (beat, midi, beats). parts: style switches."""
-    beat = 60/bpm
-    total = len(chords)*4*beat
-    b = np.zeros(int(round(total*SR)))
-    lead = np.zeros_like(b)
-    for i, (root, notes) in enumerate(chords):
-        s = i*4*beat
-        add(b, pad(notes, 4*beat + 0.5), s, parts.get("pad", 0.2))
-        for k, o in enumerate(parts.get("arp", [])):
-            if o is not None:
-                add(b, pluck(notes[o % len(notes)] + 12, 0.5), s + k*beat/2, parts.get("arp_gain", 0.1))
-        for k in parts.get("bass", [0, 2]):
-            add(b, bass(root + (7 if parts.get("walk") and k % 1 else 0), beat*0.9), s + k*beat, parts.get("bass_gain", 0.25))
-        for k in parts.get("kick", []): add(b, kick(), s + k*beat, 0.45)
-        for k in parts.get("snare", []): add(b, snare(), s + k*beat, 0.2)
-        for k in parts.get("hat", []): add(b, hat(), s + k*beat, parts.get("hat_gain", 0.06))
-    inst = {"flute": flute, "bell": lambda m, d: bell(m, max(d, 1.2)), "brass": brass}[parts.get("lead", "flute")]
-    for at, m, ln in melody:
-        add(lead, inst(m, ln*beat), at*beat, parts.get("lead_gain", 0.2))
-    return b + echo(lead, beat*0.75, parts.get("echo", 0.25), 3)
+# ---------------- music (original tunes, handheld style; seamless loops) ----------------
+NOTE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def midi(n):
+    acc = n[1:-1].count("#") - n[1:-1].count("b")
+    return 12*(int(n[-1]) + 1) + NOTE[n[0]] + acc
 
 
 def line(bars):
-    """bars: list of bars, each [(midi or None, beats)] -> [(beat, midi, beats)]."""
+    """bars separated by "|", tokens NOTE:beats ("-" rests). Each bar must be 4 beats."""
     out = []
-    for i, bar in enumerate(bars):
-        at = i*4
-        for m, ln in bar:
-            if m is not None: out.append((at, m, ln))
-            at += ln
+    for i, bar in enumerate(bars.split("|")):
+        at = 0.0
+        for tok in bar.split():
+            n, ln = tok.split(":")
+            if n != "-": out.append((i*4 + at, midi(n), float(ln)))
+            at += float(ln)
+        assert at == 4, f"bar {i+1} has {at} beats: {bar}"
     return out
 
 
-C, Am, F, G = (36, [60, 64, 67]), (33, [57, 60, 64]), (41, [57, 60, 65]), (43, [55, 59, 62])
-Dm, Em, Bb, E = (38, [57, 62, 65]), (40, [55, 59, 64]), (34, [58, 62, 65]), (40, [56, 59, 64])
+CH = {"C": (36, [60, 64, 67]), "Dm": (38, [62, 65, 69]), "Em": (40, [59, 64, 67]), "F": (41, [60, 65, 69]), "G": (43, [59, 62, 67]),
+      "Am": (45, [60, 64, 69]), "Bb": (46, [58, 62, 65]), "E": (40, [59, 64, 68])}
+
+
+def score(bpm, chords, melody, duty=0.25, bass_beats=(0, 1, 2, 3), bass_walk=(0, 7, 12, 7), arp=4, arp_gain=0.055,
+          drums="march", lead_gain=0.2, echo_gain=0.12):
+    beat = 60/bpm
+    chords = [CH[c] for c in chords.split()]
+    b = np.zeros(int(round(len(chords)*4*beat*SR)))
+    lead = np.zeros_like(b)
+    for i, (root, notes) in enumerate(chords):
+        s = i*4*beat
+        for n, k in enumerate(bass_beats):
+            add(b, tri(root + bass_walk[n % len(bass_walk)], beat*0.45), s + k*beat, 0.34)
+        for k in range(4*arp):                                   # fast broken chords, the handheld "shimmer"
+            add(b, pulse(notes[(0, 1, 2, 1)[k % 4]], beat/arp*0.85, 0.125), s + k*beat/arp, arp_gain)
+        if drums == "march":
+            for k in (0, 2): add(b, kick(), s + k*beat, 0.35)
+            for k in (1, 3, 3.5): add(b, snare(), s + k*beat, 0.11 if k != 3.5 else 0.06)
+            for k in range(8): add(b, hat(0.03), s + k*beat/2, 0.04)
+        elif drums == "battle":
+            for k in (0, 0.75, 1.5, 2, 2.75): add(b, kick(), s + k*beat, 0.38)
+            for k in (1, 3): add(b, snare(), s + k*beat, 0.2)
+            for k in range(16): add(b, hat(0.025), s + k*beat/4, 0.035)
+            if i % 4 == 3:
+                for k in (3.25, 3.5, 3.75): add(b, snare(), s + k*beat, 0.13)
+    for at, m, ln in melody:
+        add(lead, pulse(m, ln*beat*0.92, duty, vib=0.007), at*beat, lead_gain)
+    return b + echo(lead, beat*0.5, echo_gain, 2)
 
 
 def music():
-    eight = [k*0.5 for k in range(8)]
-    plaza = score(104, [C, G, Am, F, C, G, F, C],
-        line([[(76, 1), (79, 1), (84, 1.5), (79, .5)], [(74, 1), (79, 1), (83, 2)], [(81, 1), (84, .5), (81, .5), (76, 2)], [(77, 1), (81, 1), (79, 2)],
-              [(76, 1), (79, 1), (84, 1), (86, 1)], [(83, 1.5), (79, .5), (74, 2)], [(77, .5), (79, .5), (81, 1), (79, 1), (74, 1)], [(72, 3), (None, 1)]]),
-        dict(arp=[0, 1, 2, 1, 0, 1, 2, 1], bass=[0, 2], hat=[0.5, 1.5, 2.5, 3.5], kick=[0, 2]))
-    wilds = score(84, [F, C, Dm, Bb, F, C, Bb, F],
-        line([[(None, 1), (81, 2), (84, 1)], [(79, 3), (76, 1)], [(77, 1.5), (74, .5), (81, 2)], [(77, 4)],
-              [(None, 1), (84, 1), (86, 1), (84, 1)], [(79, 4)], [(74, 1), (77, 1), (82, 2)], [(81, 3), (None, 1)]]),
-        dict(arp=[0, None, 2, None, 1, None, 2, None], arp_gain=0.08, bass=[0], pad=0.26, lead_gain=0.16, echo=0.35))
-    cave = score(66, [Am, F, Am, E, Am, Dm, F, E],
-        line([[(None, 2), (88, 2)], [(84, 3), (None, 1)], [(None, 1), (81, 1), (83, 2)], [(80, 4)],
-              [(None, 2), (88, 1), (91, 1)], [(89, 3), (None, 1)], [(None, 1), (84, 1), (81, 2)], [(83, 2), (80, 2)]]),
-        dict(lead="bell", lead_gain=0.12, echo=0.5, pad=0.22, bass=[0], bass_gain=0.18))
-    battle = score(144, [Am, Am, F, G, Am, Am, Dm, E],
-        line([[(81, .5), (84, .5), (88, 1), (86, .5), (84, .5), (81, 1)], [(83, .5), (84, .5), (81, 2), (None, 1)], [(81, 1), (84, 1), (89, 1.5), (88, .5)], [(86, 1), (83, 1), (79, 2)],
-              [(88, 1), (93, 1), (91, .5), (88, .5), (84, 1)], [(86, .5), (84, .5), (83, .5), (84, .5), (81, 2)], [(86, 1), (89, 1), (93, 2)], [(92, 1.5), (88, .5), (83, 1), (80, 1)]]),
-        dict(lead="brass", lead_gain=0.11, echo=0.15, pad=0.14, arp=[0, 2, 1, 2, 0, 2, 1, 2], arp_gain=0.09, walk=True,
-             bass=eight, bass_gain=0.2, kick=[0, 1.5, 2], snare=[1, 3], hat=eight))
-    win = seq(3.6, [(0, brass(72, .18), .4), (.18, brass(72, .18), .4), (.36, brass(72, .18), .4), (.54, brass(76, .5), .45), (1.05, brass(74, .3), .4),
-                    (1.38, brass(79, 1.9), .45), (1.38, pad([60, 64, 67, 72], 2.2), .8), (1.38, bell(96, 1.6), .2), (0, kick(), .8), (1.38, kick(), .8)])
-    lose = seq(3.6, [(0, flute(76, .55), .4), (.6, flute(74, .55), .4), (1.2, flute(72, .55), .4), (1.8, flute(69, 1.7), .4),
-                     (0, pad([57, 60, 64], 1.8), .6), (1.8, pad([53, 57, 64], 1.8), .6)])
+    plaza = score(116, "C G Am F C G F G  F C Dm Am F C Dm G", line(
+        "E5:.5 G5:.5 C6:1 B5:.5 C6:.5 G5:1 | D5:.5 G5:.5 B5:1 A5:.5 B5:.5 G5:1 | C6:.75 B5:.25 A5:1 E5:.5 A5:.5 C6:1 | A5:.5 G5:.5 F5:1 A5:1 C6:1 |"
+        "E6:1 C6:.5 G5:.5 E5:.5 G5:.5 C6:1 | D6:1 B5:.5 G5:.5 D5:.5 G5:.5 B5:1 | A5:.5 C6:.5 F6:1 E6:.5 D6:.5 C6:1 | D6:1.5 B5:.5 G5:1 -:1 |"
+        "A5:1.5 C6:.5 F6:1 E6:1 | E6:.5 D6:.5 C6:2 G5:1 | F5:.5 A5:.5 D6:1 C6:.5 D6:.5 A5:1 | C6:1.5 A5:.5 E5:2 |"
+        "F5:.5 A5:.5 C6:.5 F6:.5 E6:1 C6:1 | G5:.5 C6:.5 E6:1 D6:.5 C6:.5 G5:1 | A5:1 D6:1 F6:1 E6:.5 D6:.5 | G5:.5 A5:.5 B5:.5 C6:.5 D6:1 G6:1"),
+        arp=2, arp_gain=0.06)
+    wilds = score(128, "F C Bb C F Am Bb C  Dm Am Bb F Dm Am Bb C", line(
+        "C5:.5 F5:.5 A5:1.5 G5:.5 F5:.5 A5:.5 | G5:2 E5:.5 G5:.5 C6:1 | D6:1.5 C6:.5 Bb5:.5 A5:.5 Bb5:1 | C6:3 -:1 |"
+        "C5:.5 F5:.5 A5:1 C6:.5 F6:1.5 | E6:1 C6:.5 A5:.5 E5:1 A5:1 | Bb5:.5 C6:.5 D6:1 F6:1 D6:1 | E6:1 C6:1 G5:1 -:1 |"
+        "D6:1.5 E6:.5 F6:1 D6:1 | C6:1.5 B5:.5 A5:2 | Bb5:1 D6:1 F6:1.5 E6:.5 | C6:3 A5:1 |"
+        "D6:.5 -:.5 D6:.5 E6:.5 F6:1 A6:1 | E6:1.5 C6:.5 A5:2 | D6:1 F6:1 Bb5:1 D6:1 | E6:.5 F6:.5 G6:2 -:1"),
+        duty=0.25, bass_beats=(0, 1.5, 2, 3), arp=4, arp_gain=0.04)
+    cave = score(84, "Am Am F E Am Dm F E", line(
+        "-:1 A5:.5 C6:.5 E6:2 | -:2 D6:1 B5:1 | C6:1.5 A5:.5 F5:2 | G#5:3 -:1 |"
+        "-:1 E6:.5 G6:.5 A6:2 | F6:1.5 E6:.5 D6:2 | C6:1 A5:1 F5:1 A5:1 | B5:2 G#5:2"),
+        duty=0.125, bass_beats=(0, 2.5), bass_walk=(0, 7), arp=2, arp_gain=0.045, drums=None, lead_gain=0.13, echo_gain=0.5)
+    battle = score(176, "Am Am F E Am Am F E  Dm Am E Am F G E E", line(
+        "A5:.5 G#5:.5 A5:.5 C6:.5 E6:1 D6:.5 C6:.5 | B5:.5 C6:.5 A5:1.5 -:.5 E5:.5 A5:.5 | F5:.5 A5:.5 C6:.5 F6:1 E6:.5 C6:1 | B5:1 G#5:1 E5:.5 G#5:.5 B5:1 |"
+        "E6:1.5 D6:.5 C6:.5 B5:.5 A5:1 | C6:.5 D6:.5 E6:1.5 A6:.5 G6:.5 E6:.5 | F6:1 E6:.5 D6:.5 C6:.5 A5:.5 F5:1 | G#5:.5 B5:.5 E6:2 -:1 |"
+        "D6:1 F6:1 A6:1.5 G6:.5 | E6:1.5 C6:.5 A5:2 | B5:.5 C6:.5 D6:.5 E6:.5 F6:1 E6:.5 D6:.5 | E6:1.5 C6:.5 A5:2 |"
+        "C6:.5 C6:.5 F6:1 A6:1 F6:1 | D6:.5 D6:.5 G6:1 B6:1 G6:1 | G#6:1 E6:1 B5:1 G#5:1 | E5:.25 F#5:.25 G#5:.25 A5:.25 B5:.25 C6:.25 D6:.25 D#6:.25 E6:1 -:1"),
+        duty=0.25, bass_beats=(0, .5, 1, 1.5, 2, 2.5, 3, 3.5), bass_walk=(0, 0, 12, 0, 0, 0, 7, 10), arp=4, arp_gain=0.035,
+        drums="battle", lead_gain=0.19)
+
+    def fanfare(total, lead, bass_notes):
+        ev = []
+        for at, m, ln in lead:
+            ev += [(at, pulse(m, ln, 0.25, vib=0.007), 0.4), (at, pulse(m - 5, ln, 0.5), 0.18)]
+        ev += [(at, tri(m, ln), 0.5) for at, m, ln in bass_notes]
+        return seq(total, ev)
+
+    win = fanfare(3.6, [(0, 79, .13), (.14, 79, .13), (.28, 79, .13), (.42, 84, .5), (.98, 81, .2), (1.2, 83, .2), (1.42, 84, .2), (1.66, 88, 1.7)],
+                  [(0, 48, .4), (.42, 53, .5), (.98, 55, .6), (1.66, 48, 1.7)])
+    lose = fanfare(3.6, [(0, 76, .5), (.55, 74, .5), (1.1, 71, .5), (1.7, 69, 1.8)], [(0, 45, 1.0), (1.1, 40, .55), (1.7, 45, 1.8)])
     return {"mus_plaza": plaza, "mus_wilds": wilds, "mus_cave": cave, "mus_battle": battle, "mus_victory": win, "mus_defeat": lose}
 
 
@@ -324,15 +385,15 @@ def main():
 
     def reel(name, m, a, surface, cues, d=20.0):
         buf = np.zeros(int(d*SR))
-        for src, g in ((m, 0.45), (a, 0.3)):
+        for src, g in ((m, 0.55), (a, 0.12)):
             if src is None: continue
             y = norm(np.tile(src, int(np.ceil(len(buf)/len(src))))[:len(buf)], g)
             buf += y
         if surface:
             for i in range(int(6.0 / 0.375)):
-                add(buf, norm(fx[f"step_{surface}_{i % 4 + 1}"], 0.2), 4 + i*0.375)
+                add(buf, norm(fx[f"step_{surface}_{i % 4 + 1}"], 0.12), 4 + i*0.375)
         for at, cue in cues:
-            add(buf, norm(fx[cue], 0.6), at)
+            add(buf, norm(fx[cue], 0.45), at)
         buf *= env(len(buf), 0.5, 1.5)
         save(name, buf, -3)
 

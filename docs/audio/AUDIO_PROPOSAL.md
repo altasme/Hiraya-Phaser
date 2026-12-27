@@ -8,14 +8,17 @@ Requested by the Director through QA: immersive music and effects, free and roya
 - **Nobody has listened to anything.** Candidates were picked from titles and descriptions. The drafts were checked for length and loudness only.
 - Preview = open the linked page in a browser. No link given means the search did not return a clear one.
 
+## Style (Director, 2026-12-27: "more pokemon-like")
+Drafts redone in a handheld style: square-wave tunes, triangle bass, fast broken chords, short fanfares, quiet ambience and footsteps under the music. All melodies are original; nothing is taken from Pokemon. The earlier soft-synth drafts are in commit 516c8db. Among existing files, "8-Bit Battle Loop" (Wolfgang_, [page](https://opengameart.org/content/8-bit-battle-loop), CC0 per search summary, `[VERIFY]`) matches this style better than the rock or orchestral candidates below.
+
 ## Immersion by area
 | Area | Music | Bed | Detail |
 |---|---|---|---|
-| Plaza | warm, mid-tempo | breeze, fountain, chimes | stone steps, UI, heal |
-| Forest | slow, airy, flute | leaves, repeating bird calls | grass steps |
+| Plaza | bright march, 116 bpm | breeze, fountain, chimes | stone steps, UI, heal |
+| Forest | walking route tune, 128 bpm | leaves, repeating bird calls | grass steps |
 | River and lake | forest loop, shared | running water | wood steps on footbridge |
-| Cave | sparse bells, long echo | low air, echoing drips | stone steps, gate |
-| Battle | driving, 144 bpm | none, so hits stay clear | cards, hits, capture, level-up |
+| Cave | thin, echoing lead, 84 bpm | low air, echoing drips | stone steps, gate |
+| Battle | fast minor-key, 176 bpm | none, so hits stay clear | cards, hits, capture, level-up |
 
 Cross-fade music and bed about 1.5 s at area borders; lower music about 6 dB under stings and level-up.
 
