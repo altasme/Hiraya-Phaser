@@ -11,7 +11,8 @@ export const COL = { panel: PALETTE.panel, panel2: PALETTE.panel2, gold: PALETTE
 /** UI scale factor: 1.0 at 720 px height (landscape phone), up to 1.7 on large screens, never below 0.75. */
 export function u(scene: Phaser.Scene): number {
   const { width, height } = scene.scale;
-  return Phaser.Math.Clamp(Math.min(height / 720, width / 1100), 0.75, 1.7);
+  const base = Math.min(height / 720, width / 1100), tablet = scene.sys.game.device.input.touch && height >= 600 && base >= 0.9;   // tablets (touch, 600+ px tall) get a bigger UI than a phone or a desktop window of the same pixels (QA: tablet UI was tiny)
+  return Phaser.Math.Clamp(tablet ? base * 1.3 : base, 0.75, 1.7);
 }
 
 export function panel(scene: Phaser.Scene, w: number, h: number, accent: number = COL.gold): Phaser.GameObjects.Container {

@@ -297,7 +297,9 @@ export class UIScene extends Phaser.Scene {
     const slots = Number(services.data.params['card_slots'] ?? 4);
     const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
     p.add(text(this, dx - colW / 2, y, `Cards (${eq.size}/${slots} equipped)`, 13 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0, 0)); y += 17 * k;
+    const yMax = h / 2 - 34 * k - Math.max(44, 44 * k) - 34 * k;   // never run into the note and buttons below (short screens)
     for (const c of sp?.cards ?? []) {
+      if (y + 16 * k > yMax) break;
       const locked = !b.unlockedCards.includes(c.id); const cd = services.data.cards[c.id]; const on = eq.has(c.id);
       const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP${locked ? ` · Lv ${c.unlock_level}` : ''}`;
       const t = text(this, dx - colW / 2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
@@ -539,7 +541,7 @@ export class UIScene extends Phaser.Scene {
   /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
   private s_hubRail(W: number, H: number, k: number): void {
     const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
-    const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min(60 * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
+    const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min((k > 1.05 ? 68 : 60) * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
     const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
     items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); iconify(this, b, ({ collection: 'beasts', formation: 'up', tamercenter: 'ap', wallet: 'bag', quest: 'map' } as Record<string, string>)[s] ?? 'menu', bh); this.root.add(b); });   // ART rail: icon + label
     this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));

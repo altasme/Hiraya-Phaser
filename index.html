@@ -20,6 +20,8 @@
   #rotate span { font-size: 64px; }
   /* Loading screen (Director: key art try 1 + the original logo; ART art/loading-screen-v1 layout). Shown by the page itself, so it appears before the game code has downloaded; PreloadScene feeds it the REAL load progress and removes it. */
   #boot { position: fixed; inset: 0; z-index: 9; background: #0b1c20 url(assets/brand/loading/loading_keyart_v1.webp) center bottom / cover no-repeat; font-family: system-ui, sans-serif; transition: opacity .35s ease; }
+  @media (min-aspect-ratio: 16/9) { #boot { background-position: center 45%; } }   /* wide phones: keep Sprigdeer's head in frame (QA) */
+  @media (max-aspect-ratio: 3/2) { #boot::before, #boot::after { content: ""; position: absolute; inset: 0; z-index: -1; background: url(assets/brand/loading/loading_keyart_v1.webp) center/cover no-repeat; } #boot::before { inset: -30px; filter: blur(18px) brightness(.55); } #boot::after { background-size: contain; } }   /* tablets: whole art contained over a blurred copy */
   #boot.gone { opacity: 0; pointer-events: none; }
   #boot .top { position: absolute; left: 0; right: 0; top: 0; height: 31vh; background: linear-gradient(180deg, rgba(8,20,30,.45), transparent); }
   #boot .fog { position: absolute; left: 0; right: 0; bottom: 0; height: 18vh; background: linear-gradient(0deg, rgba(10,28,32,.92), rgba(10,28,32,0)); }

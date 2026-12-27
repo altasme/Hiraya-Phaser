@@ -294,8 +294,9 @@ export class WorldScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const pad = this.hud.getByName('dpad') as Phaser.GameObjects.Container;
     const touch = this.sys.game.device.input.touch || width < 900;
-    pad.setVisible(touch).setPosition(110, height - 120).setScale(Math.min(1.2, Math.max(0.8, height / 720)));
-    const run = this.hud.getByName('run') as Phaser.GameObjects.Container | null; run?.setVisible(touch).setPosition(width - 14 - 38, height * 0.52).setScale(Math.min(1.2, Math.max(0.9, height / 720)));
+    const kk = uiScale(this), ps = Math.max(Math.min(1.2, Math.max(0.8, height / 720)), Math.min(1.6, kk)), edge = 24 * Math.max(1, kk), ext = 98 * ps;   // tablets: bigger pad and Run, kept a thumb's width inside the screen edge
+    pad.setVisible(touch).setPosition(Math.max(110, edge + ext), Math.min(height - 120, height - edge - ext)).setScale(ps);
+    const rs = Math.max(Math.min(1.2, Math.max(0.9, height / 720)), Math.min(1.6, kk)); const run = this.hud.getByName('run') as Phaser.GameObjects.Container | null; run?.setVisible(touch).setPosition(width - Math.max(14, edge) - 38 * rs, height * 0.52).setScale(rs);
     this.fixHud();
   }
 

@@ -4,8 +4,9 @@ const pw = createRequire(import.meta.url)("playwright"); const sleep = (ms) => n
 const stack = await startStack({ guestRegistration: true, demoTaming: true, env: "demo" }); const server = await startServer({ port: 18097, dist: "dist-playtest", apiOrigin: stack.api, wsOrigin: stack.ws.replace(/^ws/, "http").replace(/\/ws$/, "") });
 const b = await pw.chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const screens = (process.env.SCREENS || "hub,collection,formation,tamercenter,wallet,quest,harvest").split(","); let total = 0;
-for (const [vw, vh] of [[844, 390], [1280, 720]]) {
-  const page = await (await b.newContext({ viewport: { width: vw, height: vh } })).newPage(); const errs = []; page.on("pageerror", (e) => errs.push(String(e).slice(0, 160)));
+const SIZES = (process.env.SIZES || "844x390,1280x720").split(",").map((s) => s.split("x").map(Number)); const TOUCH = process.env.TOUCH === "1";   // SIZES=1180x820 TOUCH=1 emulates a tablet
+for (const [vw, vh] of SIZES) {
+  const page = await (await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: TOUCH })).newPage(); const errs = []; page.on("pageerror", (e) => errs.push(String(e).slice(0, 160)));
   await page.goto("http://127.0.0.1:18097/?guest=1&fast=1&audio=off&hd=0");
   for (let i = 0; i < 120 && !(await page.evaluate(() => !!window.__game?.scene.getScene("World")?.sprite).catch(() => false)); i++) await sleep(500); await sleep(2500);
   for (const s of screens) {
