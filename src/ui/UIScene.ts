@@ -141,8 +141,10 @@ export class UIScene extends Phaser.Scene {
     p.add(heading(this, 0, -h / 2 + 34 * k, title, 30 * k));
     this.statusObj = text(this, 0, h / 2 - 14 * k, this.statusMsg, 14 * k, COL.dim, { align: 'center', wordWrap: { width: w - 40 * k } }).setOrigin(0.5, 1); p.add(this.statusObj);
     this.root.add(p);
+    if (UI_TEST && this.animFor !== this.screenName) { this.animFor = this.screenName; p.setAlpha(0).setScale(0.96); this.tweens.add({ targets: p, alpha: 1, scaleX: 1, scaleY: 1, duration: 150, ease: 'Sine.easeOut' }); }   // short transition when a NEW screen opens (not on a refresh of the same one)
     return p;
   }
+  private animFor = '';
   private fieldRow(y: number, w: number, k: number, ph: string, pw = false, value = '', dx = 0): { value: () => string; setError: (on: boolean) => void } {
     const { width: W, height: H } = this.scale; return field(this, W / 2 + dx, H / 2 + y, w, 46 * k, ph, pw, value);
   }
@@ -274,12 +276,12 @@ export class UIScene extends Phaser.Scene {
     });
     p.add(text(this, x0, h / 2 - 36 * k, `${this.beasts.length} Beasts`, 13 * k, COL.dim).setOrigin(0.5));
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
-    const dx = w / 2 - w * 0.22, acc = accentOf(b.element), top = -h / 2 + 100 * k;
-    const big = this.add.image(dx, top, b.speciesId + '_p'); big.setScale(Math.min(w * 0.2 / big.width, h * 0.22 / big.height));
-    p.add([this.add.rectangle(dx, top, w * 0.22, h * 0.24, COL.panel2).setStrokeStyle(2, acc), big]);
-    let y = top + h * 0.13 + 8 * k;
+    const dx = w / 2 - w * 0.22, acc = accentOf(b.element), top = -h / 2 + 90 * k;
+    const big = this.add.image(dx, top, b.speciesId + '_p'); big.setScale(Math.min(w * 0.2 / big.width, h * 0.17 / big.height));
+    p.add([this.add.rectangle(dx, top, w * 0.22, h * 0.19, COL.panel2).setStrokeStyle(2, acc), big]);
+    let y = top + h * 0.1 + 8 * k;
     p.add(text(this, dx, y, `${nameOf(b.speciesId)}  L${b.level}`, 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 30 * k;
-    p.add(text(this, dx, y, `${elemText(b.element)} · ${rarityText(b.rarity)}\n${stateText(b)}\nHP ${b.hp}/${b.maxHp}${b.expToNext != null ? ` · EXP ${b.exp}/${b.expToNext}` : ''}\nAP max ${b.apMax} · Attack ${b.atk} · Defense ${b.def} · Speed ${b.spd}`, 13 * k, COL.cream, { align: 'center', wordWrap: { width: w * 0.4 }, lineSpacing: 3 }).setName('beast-detail').setOrigin(0.5, 0)); y += 86 * k;
+    const det = text(this, dx, y, `${elemText(b.element)} · ${rarityText(b.rarity)}\n${stateText(b)}\nHP ${b.hp}/${b.maxHp}${b.expToNext != null ? ` · EXP ${b.exp}/${b.expToNext}` : ''}\nAP max ${b.apMax} · Attack ${b.atk} · Defense ${b.def} · Speed ${b.spd}`, 13 * k, COL.cream, { align: 'center', wordWrap: { width: w * 0.4 }, lineSpacing: 3 }).setName('beast-detail').setOrigin(0.5, 0); p.add(det); y += det.height + 8 * k;   // spacing follows the real text height (the 12 px floor made the fixed 86 px step too small)
     const sp = services.data.species[b.speciesId]; const slots = Number(services.data.params['card_slots'] ?? 4);
     const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
     p.add(text(this, dx, y, `Cards (${eq.size}/${slots} equipped)`, 14 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 20 * k;
@@ -292,7 +294,7 @@ export class UIScene extends Phaser.Scene {
         if (next.size > slots) { this.say(`A Beast carries up to ${slots} cards.`, 'error'); return; }
         const r = await services.api.equipCards(b.id, [...next]); if (r.ok) { this.say('Saved.', 'ok'); await this.show('collection'); } else this.say(fail(r), 'error');
       });
-      p.add(t); y += 18 * k;
+      p.add(t); y += Math.max(18 * k, t.height + 3);
     }
     const by = h / 2 - 80 * k;
     if (b.state === 'captured') {

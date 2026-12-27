@@ -491,7 +491,7 @@ export class WorldScene extends Phaser.Scene {
     this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
     this.habBanner?.setPosition(width / 2, height * 0.17).setFontSize(Math.round(34 * k));
     this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));
-    if (UI_TEST && this.minimap) { const r = Math.max(40, 44 * k), cx = width - 125 * k - 12 - r, cy = r + 18; this.minimap.layout(cx, cy, r); this.objectiveT?.setPosition(width - 14 * k, cy + r + 8); }   // ART HUD rev 2: round minimap left of the Menu button, the quest card below it   // direction A: clear of the test-build tag in the top-right corner
+    if (UI_TEST && this.minimap) { const r = Math.max(52, 56 * k), cx = width - 125 * k - 12 - r, cy = r + 16; this.minimap.layout(cx, cy, r); this.objectiveT?.setPosition(width - 14 * k, cy + r + 8); }   // ART HUD rev 2: round minimap left of the Menu button, the quest card below it   // direction A: clear of the test-build tag in the top-right corner
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;

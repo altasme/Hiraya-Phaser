@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import type { RegionDef } from '../world/region';
 import { FONTS } from './tokens';
 
-const PX = 3, VIEW_TILES = 30, TEX = 168;   // base map: 3 px per tile; the window shows 30 tiles across; the view texture is 168 px (drawn at 2x of the ~84 px disc)
+const PX = 3, VIEW_TILES = 26, TEX = 208;   // base map: 3 px per tile; the window shows 30 tiles across; the view texture is 168 px (drawn at 2x of the ~84 px disc)
 const COLORS: Record<string, string> = { town: '#b9a77c', hab_dense_forest: '#5f9a52', hab_river_lake: '#4d9db8', hab_cave: '#7a6c9a', blocked: '#1b2f34', gate: '#e8a317', npc: '#ffe08a', poi: '#ffffff' };
 export interface MapDot { x: number; y: number; available: boolean }
 

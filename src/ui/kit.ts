@@ -24,7 +24,7 @@ export function panel(scene: Phaser.Scene, w: number, h: number, accent: number 
 }
 
 export function text(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color: string = COL.cream, opts: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
-  return scene.add.text(x, y, s, { fontFamily: SANS, fontSize: Math.round(size) + 'px', color, ...opts });
+  return scene.add.text(x, y, s, { fontFamily: SANS, fontSize: Math.max(12, Math.round(size)) + 'px', color, ...opts });
 }
 export function heading(scene: Phaser.Scene, x: number, y: number, s: string, size: number): Phaser.GameObjects.Text {
   return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: Math.round(size) + 'px', color: '#f0dca0', fontStyle: 'bold', stroke: '#0b0806', strokeThickness: Math.max(2, Math.round(size / 9)) }).setOrigin(0.5);
@@ -48,9 +48,10 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
     const hit = scene.add.rectangle(0, 0, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     c.add(hit);
     hit.on('pointerover', () => draw('hover'));
-    hit.on('pointerout', () => { draw('rest'); c.setScale(1); });
-    hit.on('pointerdown', () => { draw('pressed'); c.setScale(0.97); });
-    hit.on('pointerup', () => { c.setScale(1); draw('hover'); sfx('ui_click'); onClick(); });
+    hit.on('pointerout', () => { draw('rest'); scene.tweens.killTweensOf(c); c.setScale(1); });
+    const to = (s: number, ms: number): void => { scene.tweens.killTweensOf(c); scene.tweens.add({ targets: c, scaleX: s, scaleY: s, duration: ms, ease: 'Sine.easeOut' }); };   // press feedback: a quick squash and a spring back
+    hit.on('pointerdown', () => { draw('pressed'); to(0.95, 70); });
+    hit.on('pointerup', () => { to(1, 110); draw('hover'); sfx('ui_click'); onClick(); });
   }
   return c;
 }
