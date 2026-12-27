@@ -289,7 +289,7 @@ export class UIScene extends Phaser.Scene {
     const nm = text(this, dx - colW / 2, y, nameOf(b.speciesId), 20 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0); p.add(nm);
     p.add(text(this, dx - colW / 2 + nm.width + 8 * k, y + 3 * k, `L${b.level}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 6, y: 2 } }).setOrigin(0, 0)); y += nm.height + 6 * k;
     const chip1 = elementChip(this, 0, y + 11 * k, b.element, elemText(b.element), acc, k); chip1.x = dx - colW / 2 + chip1.getBounds().width / 2; p.add(chip1);
-    p.add(text(this, chip1.x + chip1.getBounds().width / 2 + 8 * k, y + 11 * k, `${rarityText(b.rarity)} · ${stateText(b)}`, 13 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim).setOrigin(0, 0.5).setName('beast-detail')); y += 38 * k;
+    p.add(text(this, chip1.x + chip1.getBounds().width / 2 + 16 * k, y + 11 * k, `${rarityText(b.rarity)} · ${stateText(b)}`, 13 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim).setOrigin(0, 0.5).setName('beast-detail')); y += 38 * k;
     const bw2 = colW, st = Math.max(17, 18 * k), mxs = (f: (s: NonNullable<typeof sp>) => number): number => Math.max(1, ...Object.values(services.data.species).map(f));
     const rows: Array<[string, string, number, number]> = [['HP', `${b.hp}/${b.maxHp}`, b.maxHp ? b.hp / b.maxHp : 0, 0x6fc25a], ['ATK', String(b.atk), b.atk / mxs((s) => s.base.atk * 2), 0xe0654f], ['DEF', String(b.def), b.def / mxs((s) => s.base.def * 2), 0x45b6d8], ['SPD', String(b.spd), b.spd / mxs((s) => s.base.spd * 2), 0x4fbf8a]];
     if (b.expToNext != null) rows.push(['EXP', `${b.exp}/${b.expToNext}`, b.expToNext ? b.exp / b.expToNext : 0, 0xa782e0]);
@@ -377,12 +377,12 @@ export class UIScene extends Phaser.Scene {
     const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - 100 * k - top0) / pitch));
     const potion = c.items.find(i2 => i2.itemId === 'item_healing_potion');
     c.beasts.slice(0, rows).forEach((b, i) => {
-      const y = top0 + rowH / 2 + i * pitch, need = b.hp < b.maxHp, busy = b.state === 'recovering', left = -w / 2 + 30 * k, right = w / 2 - 30 * k, bw1 = 112 * k, bw2 = 150 * k;
+      const y = top0 + rowH / 2 + i * pitch, need = b.hp < b.maxHp, busy = b.state === 'recovering', left = -w / 2 + 30 * k, right = w / 2 - 48 * k, bw1 = 96 * k, bw2 = 138 * k;   // 12 px padding inside the row
       p.add(this.add.rectangle(0, y, w - 60 * k, rowH, 0x12363c).setStrokeStyle(1, 0x2b5a5e));
       p.add(this.add.image(left + 8 * k + rowH * 0.4, y, b.speciesId + '_p').setScale((rowH - 12 * k) / 512));
       const tx = left + rowH + 10 * k, nm = text(this, tx, y - rowH / 2 + 7 * k, nameOf(b.speciesId), 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0); p.add(nm);
       p.add(text(this, tx + nm.width + 8 * k, y - rowH / 2 + 10 * k, `L${b.level}`, 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 5, y: 1 } }).setOrigin(0, 0));
-      const st = busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', stCol = busy ? COL.ok : need ? '#f0c070' : COL.dim, btnX = right - bw2 - 8 * k - bw1 / 2 - 0;
+      const st = busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', stCol = busy ? COL.ok : need ? '#f0c070' : COL.dim, btnX = right - bw2 - 14 * k - bw1 / 2;
       const barW = btnX - bw1 / 2 - 14 * k - tx - 70 * k;
       p.add(bar(this, tx, y + rowH / 2 - 14 * k, Math.max(60, barW), 9 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
       p.add(text(this, tx + Math.max(60, barW) + 8 * k, y + rowH / 2 - 14 * k, `${b.hp} / ${b.maxHp}`, 13 * k, '#f6f0dc', { fontStyle: 'bold' }).setOrigin(0, 0.5));
