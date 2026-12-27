@@ -24,22 +24,21 @@ def battle():
         ic=svg(ICON[e][1],18) if e else '<span style="font:700 18px Fr;color:#fff">✦</span>'
         cards+=f'<div class="a paper" style="{at(x,334-up,104,48)}{dim}display:flex;overflow:hidden;{"box-shadow:0 0 0 3px var(--amber);" if up else ""}"><div style="width:30px;background:{c};display:flex;align-items:center;justify-content:center">{ic}</div><div style="padding:8px 0 0 6px;white-space:nowrap"><h3 style="font-size:12px;line-height:1">{n}</h3><div style="font:800 10px Nu;margin-top:4px">{eff}</div></div></div><div class="a btn amber" style="{at(x-7,327-up,22,22)}min-height:0;border-radius:50%;box-shadow:none;font-size:12px">{cost}</div>'
     ap=''.join(f'<span style="display:inline-block;width:9px;height:9px;margin-left:4px;transform:rotate(45deg);border:1.5px solid var(--line);background:{"var(--amber)" if i<5 else "#31535a"}"></span>' for i in range(6))
-    # ALIGNMENT RULE: one equal column per Beast, feet on one ground line, nameplate centred above it, nothing overlaps.
-    BASE, MAXW, MAXH = 308, 122, 150
-    team = [(7,"Glimmerbat",5,"Wind",40,40,False),(3,"Hoodfang",5,"Venom",21,36,True),(1,"Sprigdeer",5,"Flora",40,44,False),
-            (2,"Mudhorn",6,"Stone",56,56,False),(6,"Scalewall",6,"Metal",52,52,False),(4,"Sailback",6,"Tide",40,40,False)]
-    stage = ''; boxes = []
-    for i,(n,name,lv,e,h,mx,act) in enumerate(team):
-        cx = [74,202,330,514,642,770][i]
-        im = Image.open(A / f'beasts_approved/beast_ph_{n:02d}/beast_ph_{n:02d}__battler.png').convert('RGBA'); im = im.crop(im.getbbox())
-        k = min(MAXW / im.width, MAXH / im.height); w, hh = im.width * k, im.height * k
-        boxes.append((cx - w / 2, cx + w / 2))
-        stage += f'<div class="a" style="{at(cx-w*0.42,BASE-8,int(w*0.84),15)}border-radius:50%;background:rgba(10,40,20,.32)"></div>'
-        stage += f'<img class="a" src="{beast(n,"battler",i>2)}" style="{at(round(cx-w/2),round(BASE-hh),round(w),round(hh))}">'
-        stage += plate(cx-54, BASE-MAXH-42, name, lv, e, h, mx, act)
-    assert all(boxes[i][1] <= boxes[i+1][0] for i in range(5)), boxes
-    return page(f'''<img class="bg" src="{FOREST}">
-{stage}
+    # THE AGREED WIDE V: positions come from the game's own layoutBattle (vee.json), not hand-placed.
+    import json
+    V = json.loads((HERE/'vee.json').read_text())
+    team = {'player:front':(1,"Sprigdeer",'Flora',40,44,False),'player:mid':(3,"Hoodfang",'Venom',21,36,True),'player:back':(7,"Glimmerbat",'Wind',40,40,False),
+            'enemy:front':(2,"Mudhorn",'Stone',56,56,False),'enemy:mid':(6,"Scalewall",'Metal',52,52,False),'enemy:back':(4,"Sailback",'Tide',40,40,False)}
+    stage = ''; plates = ''
+    for key,(n,name,e,h,mx,act) in sorted(team.items(), key=lambda kv: V['slots'][kv[0]]['footY']):
+        sl = V['slots'][key]; sp = sl['sprite']; pl = sl['plate']
+        stage += f'<div class="a" style="{at(round(sp["x"]+sp["w"]*0.12),round(sl["footY"]-7),round(sp["w"]*0.76),13)}border-radius:50%;background:rgba(10,40,20,.34)"></div>'
+        stage += f'<img class="a" src="{beast(n,"battler",key.startswith("enemy"))}" style="{at(round(sp["x"]),round(sp["y"]),round(sp["w"]),round(sp["h"]))}">'
+        c,d = ICON[e]; p = 100*h/mx; glow = 'box-shadow:0 0 0 2px var(--amber);' if act else ''
+        plates += f'<div class="a glass" style="{at(round(pl["x"]),round(pl["y"]),round(pl["w"]),round(pl["h"]))}{glow}padding:2px 4px"><div style="display:flex;align-items:center;gap:3px"><span style="width:10px;height:10px;border-radius:50%;background:{c};display:flex;align-items:center;justify-content:center">{svg(d,6)}</span><h3 style="font-size:9px;flex:1;line-height:1.2">{name}</h3></div><div class="bar" style="height:6px;margin-top:2px"><i class="{"mid" if p<60 else ""}" style="width:{p}%"></i></div></div>'
+    bd = V['bd']; bw, bh = 1536*bd['scale'], 1024*bd['scale']
+    return page(f'''<img class="bg" src="{FOREST}"><img class="a" src="{FOREST}" style="{at(round(bd["x"]-bw/2),round(bd["y"]-bh/2),round(bw),round(bh))}">
+{stage}{plates}
 <div class="a glass" style="{at(352,6,140,26)}display:flex;align-items:center;justify-content:center"><h3 style="font-size:12px">Turn 3 · Hoodfang</h3></div>
 <div class="a glass" style="{at(8,8,96,26)}display:flex;align-items:center;justify-content:center"><b style="font:700 11px Fr">AP</b>{ap}</div>
 <div class="a btn ink" style="{at(8,338,58,44)}font-size:13px;opacity:.92">Flee</div>{cards}
