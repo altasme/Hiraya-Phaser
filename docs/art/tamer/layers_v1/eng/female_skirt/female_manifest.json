@@ -153,14 +153,14 @@
  "bottom": "skirt",
  "default_check": {
   "max_abs_diff_alpha_ge_128": 17.0,
-  "mean_abs_diff_alpha_ge_128": 0.3353290557861328,
-  "pixels_diff_gt4_alpha_ge_128": 11976,
+  "mean_abs_diff_alpha_ge_128": 0.33589044213294983,
+  "pixels_diff_gt4_alpha_ge_128": 12020,
   "clipped_share": {
    "skin": 0.0,
    "top": 0.0,
    "pants": 0.0,
    "shoes": 0.0,
-   "hair": 3.8532675709001234e-05,
+   "hair": 3.862047657668096e-05,
    "eyes": 0.0
   }
  }

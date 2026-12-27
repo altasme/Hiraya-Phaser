@@ -68,11 +68,11 @@ if FEM:
     FH_Y = int(os.environ.get("FEM_PAD", "6"))
     TXV["down"]["head"] = crop_head((75, 38, 452, 452), 1.03, FH_Y)
     TXV["up"]["head"] = crop_head((1079, 37, 1464, 452), 1.00, FH_Y)
-    SIDE_F = crop_head((511, 49, 970, 450), 0.95, 0); SIDE_NOSE = (930 - 511) * 0.95; TXV["left"]["head"] = SIDE_F
+    SIDE_F = crop_head((511, 49, 970, 450), 0.95, 0).transpose(Image.FLIP_LEFT_RIGHT); SIDE_NOSE = (970 - 930) * 0.95; TXV["left"]["head"] = SIDE_F   # concept side view faces RIGHT; the sheet "left" row faces LEFT, so mirror (ponytail trails behind, to the right)
     sc_ = 0.086
     def head_side(im, cx, bottom):
         SF = TXV["left"]["head"]; t = SF.resize((round(SF.width * sc_ * K), round(SF.height * sc_ * K)), Image.LANCZOS)
-        nose_x = cx * K + (259 - 198) * sc_ * K    # same face-front position as the male head
+        nose_x = cx * K + (50 - 198) * sc_ * K    # nose tip at the same place as the male head (male nose tip x=50 of 396, faces left)
         im.alpha_composite(t, (int(round(nose_x - SIDE_NOSE * sc_ * K)), max(0, int(round(bottom * K - t.height + FH_Y * K * 0 - 0)))))
     g["head_side"] = head_side
 NW, NI = 8, 6; NC = NI + NW + 2
