@@ -58,23 +58,20 @@ def mist_layer(t, knee=34):
     nrow=(np.arange(H)[:,None]+int(12*np.sin(2*np.pi*t)))%TH
     dens=N[nrow, xs[None,:]]
     a=(0.34+0.66*np.clip((dens-0.30)*2.0,0,1)**1.1)*mk*0.95
-    # knee veil: mist banked around the Tamer's legs (lower 34 px of his sprite) so the effect reads at knee height
-    kx=(tx-X0)*64+32; ky=(ty-Y0)*64+32; Y,X=np.ogrid[:H,:W]
-    veil=np.exp(-(((X-kx)/58.0)**2+((Y-(ky-20))/30.0)**2))*(0.6+0.2*np.sin(2*np.pi*t+X/40.0))
-    a=np.maximum(a,(veil*np.clip(dens*1.6,0.5,1)).astype(np.float32))
     return a.astype(np.float32)
+def veil_layer(t):
+    W,H=G.size; kx=(tx-X0)*64+32; ky=(ty-Y0)*64+32; Y,X=np.ogrid[:H,:W]
+    v=np.exp(-(((X-kx)/46.0)**2+((Y-(ky-8))/17.0)**2))*(0.62+0.2*np.sin(2*np.pi*t+X/40.0))
+    v=np.where(Y<ky-30,0,v)*np.clip((Y-(ky-30))/10.0,0,1)   # only the lower legs, hard stop above the knee
+    return v.astype(np.float32)
+def tint(a,gain):
+    col=np.zeros(a.shape+(4,),np.uint8); col[...,0]=150; col[...,1]=np.clip(172+a*14,0,255); col[...,2]=np.clip(196+a*10,0,255); col[...,3]=(a*gain).astype(np.uint8)
+    return Image.fromarray(col,'RGBA')
 def frame(t):
-    base=G.copy(); base.alpha_composite(PL)
-    # Tamer stands in the mist: draw Tamer, then mist, with mist knocked out where props are
-    base.alpha_composite(T,((tx-X0)*64+32-48,(ty-Y0)*64+32-128))
-    a=mist_layer(t)
-    pa_=np.asarray(PL)[...,3].astype(np.float32)/255.
-    pa_=ndi.maximum_filter(pa_,size=5); pa_=ndi.gaussian_filter(pa_,2)
-    a=a*(1-np.clip(pa_*1.6,0,1))
-    col=np.zeros(a.shape+(4,),np.uint8); col[...,0]=150; col[...,1]=172; col[...,2]=196; col[...,3]=(a*200).astype(np.uint8)
-    # faint cool glow: slightly brighter, teal core where density is highest
-    col[...,1]=np.clip(col[...,1]+a*14,0,255); col[...,2]=np.clip(col[...,2]+a*10,0,255)
-    base.alpha_composite(Image.fromarray(col,'RGBA')); return base
+    base=G.copy(); base.alpha_composite(tint(mist_layer(t),200))      # mist UNDER everything
+    base.alpha_composite(PL)                                          # rocks, crystals, mushrooms, props at full colour
+    base.alpha_composite(T,((tx-X0)*64+32-48,(ty-Y0)*64+32-128))      # Tamer at full colour
+    base.alpha_composite(tint(veil_layer(t),200)); return base         # only the knee veil overlaps the lower legs
 px=(tx-X0)*64+32; py=(ty-Y0)*64+32; x0=int(min(max(px-675,0),G.width-1350)); y0=int(min(max(py-312,0),G.height-624))
 def phone(im): return im.crop((x0,y0,x0+1350,y0+624)).resize((1688,780),Image.LANCZOS).convert('RGB')
 fr=[phone(frame(k/4)) for k in range(4)]

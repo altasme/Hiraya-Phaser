@@ -10,3 +10,6 @@ Weak points: wisps are procedural noise (soft, not hand-painted); at phone scale
 
 ## Rev 2 (Director: "Make it thicker")
 Continuous base cover (alpha about 0.34 everywhere on walkable floor) plus drifting thicker banks up to about 0.95; mask now excludes baked/non-floor tiles and is softened 30 px, so no rectangles or straight band; knock-out under props unchanged; knee veil unchanged. Texture strip is regenerated (`cave_mist_strip.png`).
+
+## Rev 3 (layer order)
+Mist is drawn UNDER the Tamer, mushrooms and all props (order: ground, mist, props, Tamer, knee veil). Only the knee veil overlaps the lower legs and it stops above the knee, so face and torso are full colour. The props knock-out is no longer needed with this order.
