@@ -1,3 +1,4 @@
+import { loadUiFonts } from '../ui/fonts';
 import { initAudio } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { fromServer, type ServerAppearance } from '../world/appearance';
@@ -65,6 +66,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    await loadUiFonts();   // ?ui=test only
     initAudio();   // ?audio=test only: music player (starts on the first tap)
     const q = new URLSearchParams(location.search);
     if (TEST_TOOLS && q.get('scene') === 'battle') {      // sample data: test tools only (dev server / e2e build), never reachable in production

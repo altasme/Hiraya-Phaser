@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
 import { layoutBattle, slotAt, slotKey, type Bounds, type LayoutResult, type RowName, type SideName, type Slot } from './battle_layout';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type StatusId } from './battle_style';
 import { beastBounds, beastKey } from './beasts';
@@ -7,7 +8,7 @@ import type { BattleEvent } from '../net/protocol';
 import { nameOf } from '../data/names';
 import { services } from '../services';
 
-const FONT = 'Georgia, "Times New Roman", serif';
+const FONT = FONTS.display;   // Georgia by default; Fredoka with ?ui=test
 const ROWS: RowName[] = ['front', 'mid', 'back'];
 const PLATE = { w: 190, h: 62 };
 

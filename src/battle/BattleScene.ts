@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FONTS } from '../ui/tokens';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { UI_TEST } from '../ui/flag';
 import { button as kitButton, u as uiScale } from '../ui/kit';
@@ -9,7 +10,7 @@ import { layoutBattle, fitBackdrop, slotKey, type Bounds, type RowName as LRow, 
 
 const SPECIES = ['beast_ph_01', 'beast_ph_02', 'beast_ph_03', 'beast_ph_04', 'beast_ph_05', 'beast_ph_06', 'beast_ph_07', 'beast_ph_08'];
 const VFX = ['burst', 'slash', 'spark', 'glow', 'ring', 'streak', 'leaf', 'shield', 'speck', 'dust', 'ringground'];
-const FONT = 'Georgia, "Times New Roman", serif';
+const FONT = FONTS.display;   // Georgia by default; Fredoka with ?ui=test
 
 interface UnitObj { view: UnitView; root: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; plate: Phaser.GameObjects.Container; hpFill: Phaser.GameObjects.Rectangle; hpText: Phaser.GameObjects.Text; nameT: Phaser.GameObjects.Text; badges: Phaser.GameObjects.Container; baseScale: number; feet: Phaser.Math.Vector2; idle: Phaser.Tweens.Tween }
 
@@ -177,8 +178,9 @@ export class BattleScene extends Phaser.Scene {
     // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
     const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
+    if (UI_TEST) for (const sd of ['player', 'enemy'] as const) for (const r of ROWS) { const u = this.view.units.find(x => x.side === sd && x.row === r); if (u) bounds[sd][r] = { w: Math.max(1, beastBounds(u.species).w), h: Math.max(1, beastBounds(u.species).h) }; }   // ?ui=test: each row is sized by the Beast that really stands in it (empty rows keep the team maximum so a replacement fits; layout() runs again on a swap)
     const rowsOf = (sd: SideName): LRow[] => this.view!.units.filter(u => u.side === sd).map(u => u.row as LRow);
-    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : UI_TEST ? Math.round(46 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, ...(UI_TEST ? { plate: { w: 190, h: 62, scale: 0.5 } } : {}), topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : UI_TEST ? Math.round(46 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
       const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
       const x = slot.footX, y = slot.footY;

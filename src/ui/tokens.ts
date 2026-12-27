@@ -1,3 +1,4 @@
+import { UI_TEST } from './flag';
 // Hiraya Wildlands UI design tokens (ART). ONE source for colour, type, shape, spacing and interaction states; src/ui/kit.ts and the screens read from here.
 // Look: warm dark timber panels, gold rules, deep forest greens, serif headings, clean sans body (matches the HIRAYA wordmark: teal and gold on deep green).
 export const PALETTE = {
@@ -9,7 +10,7 @@ export const PALETTE = {
   primary: 0x3d6b3a, primaryHi: 0x4f8a4a, primaryEdge: 0x9fd08a, danger: 0x7a2f22, dangerEdge: 0xe0836a,
 } as const;
 export const TEXT = { cream: '#f4ead0', heading: '#f0dca0', dim: '#b9ad90', disabled: '#7d7463', danger: '#e07a5f', ok: '#8fd18a', warn: '#e8c26a', teal: '#6fd6c8' } as const;
-export const FONTS = { display: 'Georgia, "Times New Roman", serif', body: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' } as const;
+export const FONTS = UI_TEST ? { display: 'Fredoka, "Trebuchet MS", sans-serif', body: 'Nunito, system-ui, sans-serif' } : { display: 'Georgia, "Times New Roman", serif', body: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' };   // ?ui=test: Fredoka + Nunito (Lantern & Leaf)
 /** Type scale in px at UI scale 1 (720 px high landscape). Multiply by `u(scene)`. */
 export const TYPE = { title: 40, h1: 28, h2: 22, h3: 18, body: 15, small: 13, caption: 11 } as const;
 export const RADIUS = { sm: 8, md: 12, lg: 16 } as const;
