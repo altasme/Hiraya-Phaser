@@ -1,0 +1,10 @@
+TRUE afc2a53 (repo eng/female_skirt, tinted):
+  afc2a53 tinted x1 | 16 frames | head-mass minus collar centre: min 2.82 max 2.85 | ears-centre minus collar centre: min 0.00 max 0.00
+  afc2a53 tinted x2 | 16 frames | head-mass minus collar centre: min 2.53 max 2.57 | ears-centre minus collar centre: min -0.50 max -0.50
+NEW v4 (symmetric original painted pony):
+  v4 baked x1 | 16 frames | head-mass minus collar centre: min 0.05 max 0.06 | ears-centre minus collar centre: min 0.00 max 0.00
+  v4 tinted x1 | 16 frames | head-mass minus collar centre: min 0.05 max 0.06 | ears-centre minus collar centre: min 0.00 max 0.00
+  vs afc2a53 alpha diff px front/left/right x1: [0, 0, 0]
+  v4 baked x2 | 16 frames | head-mass minus collar centre: min -0.22 max -0.22 | ears-centre minus collar centre: min -0.25 max -0.25
+  v4 tinted x2 | 16 frames | head-mass minus collar centre: min -0.22 max -0.22 | ears-centre minus collar centre: min -0.25 max -0.25
+  vs afc2a53 alpha diff px front/left/right x2: [0, 0, 0]

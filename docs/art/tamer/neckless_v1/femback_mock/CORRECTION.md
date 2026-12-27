@@ -1,0 +1,2 @@
+# CORRECTION (ART, found while building v4)
+In `before_after/` of the first mock and in `v2_visible_pony/`, the "BEFORE / afc2a53" rows came from `w_f1`, the FIRST neckless female build, which still had the centring bug. The true afc2a53 (what `layers_v1/eng/female_skirt` holds) is different: ears centre = collar centre (0.00 px at x1, -0.50 px at x2) and the head MASS is +2.8 px right (the ponytail swept right). The numbers quoted as "before: ears -1.50, mass +1.25" were for the stale build. The AFTER numbers and files are correct.
