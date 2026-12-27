@@ -138,6 +138,7 @@ def head_masks(tex):
         eyes = er & (a[..., 3] > 40) & ~sk
         iris = eyes & (r < 140) & (r - b > 55) & (r > gg)
     return a, {"skin": sk, "hair": hair, "eyes": iris}
+if FEM and os.environ.get("FEMBACK"): TXV["up"]["head"] = Image.open(os.environ["FEMBACK"]).convert("RGBA")      # MOCKUP: symmetric female back head (see docs/art/tamer/neckless_v1/femback_mock)
 _NK = os.environ.get("NECK", "1") != "0"
 if _NK:
     for _v in ("down", "up"):
