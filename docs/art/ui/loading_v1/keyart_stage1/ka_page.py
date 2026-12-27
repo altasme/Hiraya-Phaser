@@ -20,5 +20,5 @@ def page(W,H,P,out):
 <div class=a style="left:{W/2-P['bar_w']/2}px;top:{P['bar_y']+P['bar_h']+P['fs']*.5}px;width:{P['bar_w']}px;text-align:center;font:800 {P['fs']}px Nunito;color:#fff8e8;text-shadow:0 {s}px 0 #0b1c20"><span style="color:#ffb82e">TIP</span> &nbsp;{P['tip']}</div>
 </body>"""
     open(out,'w').write(html)
-page(1920,1080,dict(s=2,fog=200,top=0,pos='center',logo=0,logo_y=0,lx=0,bar_w=940,bar_y=1000,bar_h=22,fs=22,tip='Wild Beasts hide in the tall grass. Walk in and see who is watching.'),'ka_desktop.html')
-page(844,390,dict(s=1,fog=70,top=0,pos='center 6%',logo=0,logo_y=0,lx=0,bar_w=360,bar_y=358,bar_h=9,fs=11,tip='Wild Beasts hide in the tall grass.'),'ka_phone.html')
+page(1920,1080,dict(s=2,fog=200,top=260,pos='center',logo=540,logo_y=4,lx=70,bar_w=940,bar_y=1000,bar_h=22,fs=22,tip='Wild Beasts hide in the tall grass. Walk in and see who is watching.'),'ka_desktop.html')
+page(844,390,dict(s=1,fog=70,top=120,pos='center 30%',logo=200,logo_y=0,lx=30,bar_w=360,bar_y=358,bar_h=9,fs=11,tip='Wild Beasts hide in the tall grass.'),'ka_phone.html')
