@@ -20,7 +20,7 @@ for y in range(0,G.height,grass.height):
     for x in range(0,G.width,grass.width): fill.paste(grass,(x,y))
 out=fill.copy(); out.alpha_composite(G); G=out
 def cellimg(v,m,layer,frame):
-    s=Image.open(f'{TG}out3/world_decal__tallgrass3_v{v}_m{m:02d}_{layer}.png'); return s.crop((frame*64,0,frame*64+64,148))
+    s=Image.open(f'{TG}out3/world_decal__tallgrass3_v{v}_m{m:02d}_{layer}.png'); return s.crop((frame*64,0,frame*64+64,204))
 sh=Image.open(RW+'public/assets/world/placeholder/world_ph__tamer_sheet_redraw.png').convert('RGBA'); T=sh.crop((0,0,96,144))
 PATCH={32:range(15,20),33:range(14,20),34:range(14,19),35:range(15,18)}
 tiles={(x,y) for y,xs in PATCH.items() for x in xs}
@@ -28,7 +28,7 @@ def mask(x,y): return (0 if (x,y-1) in tiles else 1)|(0 if (x+1,y) in tiles else
 def scene(tx,ty,frame,name):
     im=G.copy()
     def put(layer,x,y):
-        c=cellimg(y%2,mask(x,y),layer,frame); im.alpha_composite(c,((x-X0)*64,(y-Y0)*64-84))
+        c=cellimg(y%2,mask(x,y),layer,frame); im.alpha_composite(c,((x-X0)*64,(y-Y0)*64-140))
     ys=sorted(PATCH)
     for y in ys:
         for x in sorted(PATCH[y]): put('back',x,y)

@@ -18,3 +18,6 @@ Answers QA's review of 12d162a (grass) and the Director's "moss not natural". No
 - Grass: blades are smooth vectors, not painted; top/bottom patch edges rely on the tapering; sway loop is 3 frames only; no step rustle.
 - Moss: still reads a little like a mottled pattern up close; no moss on the many small rocks painted into the cave floor texture (I only know props and walls); the lower cave rows are not rendered; placement needs DES (a rule: wall-adjacent walkable tiles + stalagmite/crystal anchors).
 - The ring-stone art shows a box in the old static renderer, so those two props are left out of the moss mockups.
+
+## Rev 2 (Director: "only covers until the knee")
+Cells are now 64 x 204 px (tile top at y=140). FRONT tufts 82-106 px tall: the Tamer is covered up to the neck, shoulders and head show (`phone3_inside.jpg`). BACK tufts 104-138 px. Height fixed only: the look is still smooth vector blades, not the painted style; the painted quote is `../WORLD_PAINTED_QUOTE_GRASS_REEDS_MOSS.md`.

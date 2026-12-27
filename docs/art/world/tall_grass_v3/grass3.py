@@ -5,7 +5,7 @@ import math, random, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
-W, H, TOP, SS = 64, 148, 84, 4
+W, H, TOP, SS = 64, 204, 140, 4
 BASE = (26, 74, 46); MID = (62, 150, 62); TIP = (214, 240, 118)
 def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 def col(t, hue, shade):
@@ -23,8 +23,8 @@ def blade(d, x0, y0, h, tipdx, bw, sway, hue, shade):
         d.polygon([(x1 * SS, y1 * SS), (x2 * SS, y2 * SS), ((x2 + w2) * SS, y2 * SS), ((x1 + w1) * SS, y1 * SS)], fill=Rc + (255,))
 def tufts(seed, layer):
     r = random.Random(seed); T = []
-    if layer == 'back': rows = [(4, 56, 80, 4), (21, 58, 84, 4), (38, 56, 80, 4)]; sp = 16
-    else: rows = [(36, 52, 66, 5), (47, 50, 64, 5), (58, 46, 60, 5)]; sp = 10
+    if layer == 'back': rows = [(4, 104, 134, 4), (21, 108, 138, 4), (38, 104, 134, 4)]; sp = 16
+    else: rows = [(36, 86, 106, 5), (47, 84, 104, 5), (58, 82, 102, 5)]; sp = 11
     for ri, (yo, h0, h1, _) in enumerate(rows):
         cnt = int(round(W / sp)); off = (sp / 2) * (ri % 2)
         for k in range(cnt):
@@ -47,9 +47,9 @@ def render(seed, layer, frame, mask):
         bl = []
         for j in range(n):
             fr = (j - (n - 1) / 2) / ((n - 1) / 2)
-            bl.append(dict(fr=fr, h=hh * (1 - 0.38 * abs(fr) ** 1.2) * rr.uniform(0.9, 1.08), tip=fr * t['spread'] * (hh / 70) + rr.uniform(-1.5, 1.5), bw=rr.uniform(5.2, 7.0)))
+            bl.append(dict(fr=fr, h=hh * (1 - 0.38 * abs(fr) ** 1.2) * rr.uniform(0.9, 1.08), tip=fr * t['spread'] * (hh / 90) + rr.uniform(-1.5, 1.5), bw=rr.uniform(6.5, 8.5)))
         for b in sorted(bl, key=lambda b: -abs(b['fr'])):
-            s = 3.6 * math.sin(2 * math.pi * t['x'] / W + 0.7 * t['yo'] / 20 + 2 * math.pi * frame / 3) * (b['h'] / 70)
+            s = 3.6 * math.sin(2 * math.pi * t['x'] / W + 0.7 * t['yo'] / 20 + 2 * math.pi * frame / 3) * (b['h'] / 100)
             for dx in (-W, 0, W):
                 if (dx == -W and mask & 8) or (dx == W and mask & 2): continue
                 blade(d, t['x'] + dx + b['fr'] * 3.0, base_y, b['h'], b['tip'], b['bw'], s, t['hue'], t['shade'])
