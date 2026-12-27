@@ -25,29 +25,29 @@ def run_leg(p):
     else:
         u = (p - RUN_S) / (1.0 - RUN_S); z = -1.0 + 2.0 * (0.5 - 0.5 * math.cos(math.pi * u)); up = math.sin(math.pi * u ** 0.75); a = 28.0 - 38.0 * u
     return z, up, a
-def run_hip(phi):      # lowest at mid stance, highest in flight: 4.4 px total
+def run_hip(phi):      # lowest at mid stance, highest in flight: 2.8 px total
     q = (phi % 0.5) / 0.5; s_ = RUN_S
-    if q < s_: return 2.2 * math.sin(math.pi * q / s_)
-    return -2.2 * math.sin(math.pi * (q - s_) / (1 - s_))
+    if q < s_: return 1.4 * math.sin(math.pi * q / s_)
+    return -1.4 * math.sin(math.pi * (q - s_) / (1 - s_))
 def polished(view, P):
     phi = P["phi"]; side = view == "left"; hy0 = PY - ns["HI"] + (1.6 if side else 1.0); hy = hy0 + run_hip(phi)
-    P = dict(P, hip_y=hy, bob=0.0, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, ang={}, lean=0.0, armgain=1.9 if not side else 1.0, shear=RUN_LEAN if side else 0.0)
+    P = dict(P, hip_y=hy, bob=0.0, sway=0.0, sh_tilt=0.0, hip_tilt=0.0, ang={}, lean=0.0, run=True, armgain=1.0, shear=RUN_LEAN if side else 0.0)
     legs, arms = {}, {}; cx = PX
-    V0 = PY - 5.7 - hy0; Lseg = math.hypot(RUN_AMP, V0) / 2.0
+    V0 = PY - 5.7 - hy0; Lseg = (V0 + 1.5) / 2.0
     for n, off in (("near", 0.0), ("far", 0.5)):
         z, up, a = run_leg(phi + off)
         if side:
-            foot = (PX - RUN_AMP * z, PY - 5.7 - 15.0 * up); hip = (cx + (0.6 if n == "near" else -0.6), hy)
+            foot = (PX - RUN_AMP * z, PY - 5.7 - 10.0 * up); hip = (cx + (0.6 if n == "near" else -0.6), hy)
             knee, _ = ik2(hip, foot, Lseg, -1); P["ang"][n] = a
         else:
             s_ = 1 if n == "near" else -1; v = 1 if view == "down" else -1
-            foot = (cx + s_ * (6.6 - 0.6 * up), PY - 7.4 + v * (4.6 if v > 0 else 3.2) * z - (11.0 if v > 0 else 8.0) * up); hip = (cx + s_ * 6.2, hy); P.setdefault("zz", {})[n] = (v * z, up)
-            knee = (cx + s_ * (6.2 + 0.4 * up), (hip[1] + foot[1]) / 2 - 2.6 * up)
+            foot = (cx + s_ * (6.6 - 0.6 * up), PY - 7.4 + v * (5.4 if v > 0 else 3.6) * z - (14.0 if v > 0 else 10.0) * up); hip = (cx + s_ * 6.2, hy); P.setdefault("zz", {})[n] = (v * z, up)
+            knee = (cx + s_ * (6.2 + 0.4 * up), (hip[1] + foot[1]) / 2 - 4.0 * up)
         legs[n] = (hip, knee, foot)
     if side:
         sy = hy - 34
         for n, off in (("near", 0.0), ("far", 0.5)):
-            c = math.cos(2 * math.pi * (phi + off - 0.06)); th = math.radians(-40.0 * c + 14); bend = math.radians(92 + 8 * c)
+            c = math.cos(2 * math.pi * (phi + off - 0.06)); th = math.radians(-47.0 * c - 5.0); bend = math.radians(87.5 - 12.5 * c)
             sh = (cx + (1.0 if n == "near" else -1.0), sy + 12.0); el = (sh[0] - 10.0 * math.sin(th), sh[1] + 10.0 * math.cos(th))
             arms[n] = (sh, el, (el[0] - 10.5 * math.sin(th + bend), el[1] + 10.5 * math.cos(th + bend)))
     return P, legs, arms
@@ -62,6 +62,19 @@ def render(view, P, legs, arms):
 """
 assert src.count('orig_build, Cv = ns["build"], ns["Cv"]')==1
 src = src.replace('orig_build, Cv = ns["build"], ns["Cv"]', RUN_CODE + 'orig_build, Cv = ns["build"], ns["Cv"]')
+
+_a1 = '    else:\n        for n in ("far", "near"):\n            a_ = arm_front(n);'
+assert src.count(_a1) == 1
+src = src.replace(_a1, '    else:\n        for n in ("far", "near"):\n            a_ = run_arm(n) if P.get("run") else arm_front(n);')
+_a2 = '    if not side: head_on(im, view, cx, sy)'
+assert src.count(_a2) == 1
+src = src.replace(_a2, '    if P.get("run") and view == "down":\n        for n in ("far", "near"): draw_arm(*run_arm(n), 1.0)\n' + _a2)
+_a3 = '    def draw_arm(sh, el, ha, f, gs=1.0):'
+assert src.count(_a3) == 1
+src = src.replace(_a3, """    def run_arm(n):
+        s_ = 1 if n == "near" else -1; c_ = math.cos(2 * math.pi * (P["phi"] + (0.0 if n == "near" else 0.5) - 0.06)); t_ = (1 - c_) / 2.0    # 1 = arm forward
+        sh_ = (cx + s_ * 10.0, sy + 7.5); el_ = (cx + s_ * (16.6 + 1.2 * t_), sy + 19.0 - 2.5 * t_); ha_ = (cx + s_ * (17.5 - 10.0 * t_), sy + 30.0 - 21.0 * t_); return sh_, el_, ha_
+""" + _a3)
 cut = src.index("NW, NI = 8, 6; NC = NI + NW + 2")
 g = {"__file__": HERE + "/redraw_base/redraw_walk_natural.py", "__name__": "rd", "__builtins__": __builtins__}
 
