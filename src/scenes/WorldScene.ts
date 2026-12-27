@@ -457,7 +457,7 @@ export class WorldScene extends Phaser.Scene {
     const k = uiScale(this), list = this.beastCache.slice(0, 3), sig = JSON.stringify([list.map((b) => [b.id, b.hp, b.maxHp]), k, this.scale.width]);
     if (sig === this.partySig && this.partyBox?.active) return; this.partySig = sig;
     this.partyBox?.destroy(); const box = this.add.container(0, 0); this.hudRoot.add(box); this.partyBox = box;
-    const r = Math.max(18, 22 * k), y = 10 * k + r + (this.status?.visible ? 26 * k : 0);
+    const r = Math.max(18, 22 * k), y = 10 * k + r;
     list.forEach((b, i) => {
       const x = 14 * k + r + i * (r * 2 + 8), col = ACCENT[b.element] ?? ACCENT.none, key = `${b.speciesId}_p`;
       const g = this.add.graphics(); g.fillStyle(0x12363c, 0.92).fillCircle(x, y, r).lineStyle(3, b.ready ? col : 0x6f8582, 1).strokeCircle(x, y, r); box.add(g);
@@ -472,7 +472,7 @@ export class WorldScene extends Phaser.Scene {
 
   private layoutHud(): void {
     const { width, height } = this.scale, k = uiScale(this), ctl = services.ctl;
-    this.status?.setPosition(14 * k, 10 * k).setFontSize(Math.round(16 * k));
+    this.status?.setPosition(14 * k, UI_TEST ? 10 * k + 2 * Math.max(18, 22 * k) + 12 : 10 * k).setFontSize(Math.round(16 * k));   // direction A: the status line ("can't go that way") sits BELOW the party chips, never under them
     if (UI_TEST) this.objectiveT?.setOrigin(1, 0).setPosition(width - 14 * k, 34 * k + 10 + 24 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.42).setAlign('right');   // direction A: quest card under the Menu button, right side
     else this.objectiveT?.setPosition(14 * k, 36 * k).setFontSize(Math.round(15 * k)).setWordWrapWidth(width * 0.55);
     this.layoutParty();
