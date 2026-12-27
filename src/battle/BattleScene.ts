@@ -176,7 +176,8 @@ export class BattleScene extends Phaser.Scene {
     // Wide V (ART battle_layout): a pure function of the screen and the Beasts' visible sizes, so no Beasts overlap or leave the stage at any resolution (tests/unit/battle_layout.test.ts).
     const ROWS: LRow[] = ['front', 'mid', 'back']; const bounds = { player: {}, enemy: {} } as Record<SideName, Record<LRow, Bounds>>;
     for (const sd of ['player', 'enemy'] as const) { const team = this.view.units.filter(u => u.side === sd); const pool = team.length ? team : this.view.units; for (const r of ROWS) bounds[sd][r] = { w: Math.max(1, ...pool.map(u => beastBounds(u.species).w)), h: Math.max(1, ...pool.map(u => beastBounds(u.species).h)) }; }
-    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY }); const ps = L.plateScale ?? 1;
+    const rowsOf = (sd: SideName): LRow[] => this.view!.units.filter(u => u.side === sd).map(u => u.row as LRow);
+    const L = layoutBattle({ width: W, stageHeight: this.stage.height, bounds, groundTop: bd?.horizonY, occupied: { player: rowsOf('player'), enemy: rowsOf('enemy') }, topReserve: H < 520 ? Math.round(36 * uiScale(this) + 42 * uiScale(this)) : 0 }); const ps = L.plateScale ?? 1;
     for (const o of this.units.values()) {
       const v = o.view, slot = L.slots[slotKey(v.side, v.row)]; if (!slot) continue;
       const x = slot.footX, y = slot.footY;
@@ -216,7 +217,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.textures.exists(o.view.species + '_b')) { const im = this.add.image(x, y, o.view.species + '_b'); const s = (rr * 1.7) / Math.max(im.width, im.height); im.setScale(s); c.add(im); }
       x += 2 * r + gap + (isCur ? r * 0.4 : 0);
     }
-    label.setPosition(W / 2, y + r * 1.3 + 4 * k); c.add(label);
+    label.setPosition(W / 2, this.scale.height < 520 ? this.stage.height - 24 : y + r * 1.3 + 4 * k); c.add(label);   // short (phone) screens: under the Beasts, clear of the nameplates
   }
 
   // ---- card dock -----------------------------------------------------------------------------------------------------------------------------------
