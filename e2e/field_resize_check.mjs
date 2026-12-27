@@ -19,8 +19,8 @@ async function resizeCycle(page, ph, label) {
   await page.setViewportSize({ width: 600, height: 300 }); await sleep(500); await page.setViewportSize({ width: 820, height: 360 }); await sleep(500);
   const b = await state(page, ph); step(`${label}: and survive a width change too`, !!b && b.v === before.v, JSON.stringify(b));
 }
-for (const q of ["", "?creator=test"]) {
-  const tag = q ? "creator" : "default"; const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 820, height: 360 } }); const page = await ctx.newPage(); const errs = [];
+for (const q of ["?creator=old", ""]) {
+  const tag = q ? "old screen" : "new screen"; const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 820, height: 360 } }); const page = await ctx.newPage(); const errs = [];
   page.on("pageerror", (e) => errs.push(String(e).slice(0, 160)));
   await page.goto(`http://127.0.0.1:${PORT}/${q ? q + "&" : "?"}guest=0`);
   step(`[${tag}] sign-in screen`, await until(async () => (await screen(page)) === "login", 90000));
@@ -28,7 +28,7 @@ for (const q of ["", "?creator=test"]) {
   await resizeCycle(page, "Email", `[${tag}] sign-in email`); { const p = await state(page, "Password"); step(`[${tag}] sign-in password kept`, p?.v === "Passw0rd-test-1", JSON.stringify(p)); }
   await page.evaluate(() => window.__hirayaUI.scene.show("register")); await until(async () => (await screen(page)) === "register");
   const carried = await state(page, "Email"); step(`[${tag}] register screen starts with empty fields (nothing leaks from sign-in)`, carried?.v === "", JSON.stringify(carried));
-  const email = `fr-${tag}-${Date.now()}@example.test`; await page.fill('input[placeholder="Email"]', email); await page.fill('input[placeholder="Password"]', "Passw0rd-test-1"); await page.fill('input[placeholder="Repeat password"]', "Passw0rd-test-1");
+  const email = `fr-${tag.replace(" ", "")}-${Date.now()}@example.test`; await page.fill('input[placeholder="Email"]', email); await page.fill('input[placeholder="Password"]', "Passw0rd-test-1"); await page.fill('input[placeholder="Repeat password"]', "Passw0rd-test-1");
   await resizeCycle(page, "Repeat password", `[${tag}] register repeat-password`);
   { const e = await state(page, "Email"); step(`[${tag}] register email kept`, e?.v === email, JSON.stringify(e)); }
   await page.evaluate(() => { const o = window.__game.scene.getScene("UI"); const w = o.children.list.find((c) => c.name === "register"); return !!w; });

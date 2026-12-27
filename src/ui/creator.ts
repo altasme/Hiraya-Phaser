@@ -53,7 +53,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
     dyn.removeAll(true);
     const tw = (cw - 3 * G) / 4;
     (Object.keys(TABS) as Tab[]).forEach((t, i) => { const b = button(scene, cx0 + tw / 2 + i * (tw + G), rowsTop + B / 2, t, tw, B, () => { tab = t; draw(); }, t === tab ? 'primary' : 'ghost').setName('tab-' + t.toLowerCase()); dyn.add(b); });
-    TABS[tab].forEach((row, i) => {
+    TABS[tab].filter((row) => !row.pending).forEach((row, i) => {   // choices whose shapes are not drawn yet (hair style, eye style, facial hair) are hidden, not starred (QA)
       const y = rowsTop + B + G + B / 2 + G + i * (B + G), off = row.maleOnly && look.gender === 'female', lw = cw * 0.3, vx = cx0 + lw + B + G;
       dyn.add(text(scene, cx0, y, row.label + (row.pending ? ' *' : ''), 15 * s, off ? COL.dim : COL.cream).setOrigin(0, 0.5));
       const get = (): number => (row.key === 'gender' ? (look.gender === 'female' ? 1 : 0) : look[row.key]);

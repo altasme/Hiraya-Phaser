@@ -26,27 +26,28 @@ const tapName = async (name) => { const p = await whereOn(page, name); if (!p) t
 const cre = () => page.evaluate(() => ({ look: window.__hirayaCreator.look(), tex: window.__hirayaCreator.texture(), frame: window.__hirayaCreator.frame() }));
 const texts = () => page.evaluate(() => window.__hirayaUI.texts());
 try {
-  // default build keeps the old screen
-  await page.goto(`http://127.0.0.1:${PORT}/`);
-  step("default build (no flag): the old creation screen with 'Start adventure' and no look editor", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "creation", 90000) && (await texts()).includes("Start adventure") && !(await texts()).includes("Randomise"));
+  // rollback flag keeps the old screen
+  await page.goto(`http://127.0.0.1:${PORT}/?creator=old`);
+  step("?creator=old (rollback): the old creation screen with 'Start adventure' and no look editor", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "creation", 90000) && (await texts()).includes("Start adventure") && !(await texts()).includes("Randomise"));
   await ctx.clearCookies(); await page.evaluate(() => localStorage.clear());
-  await page.goto(`http://127.0.0.1:${PORT}/?creator=test`);
-  step("?creator=test opens the new creation screen", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "creation" && !!(await page.evaluate(() => window.__hirayaCreator)), 90000)); await sleep(800);
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  step("default URL (no flag) opens the new creation screen", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "creation" && !!(await page.evaluate(() => window.__hirayaCreator)), 90000)); await sleep(800);
+  { const all = []; for (const tb of ["body", "face", "hair", "outfit"]) { await tapName("tab-" + tb); all.push(...(await texts())); } step("undrawn choices are hidden: no Hair style / Eyes / Facial hair rows and no * markers", all.length > 8 && !all.some((x) => /^(Hair style|Eyes|Facial hair)/.test(x) || /\*$/.test(x)), JSON.stringify([...new Set(all)].slice(0, 30))); await tapName("tab-body"); }
   await page.screenshot({ path: `${OUT}/01_body.png` });
   // every control is at least 48 px
   const small = []; const names = ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"];
   const checkTab = async (t, rows) => { await tapName("tab-" + t); for (const r of rows) for (const d of ["prev-", "next-"]) names.push(d + r); for (const n of names.filter((n2) => /^(prev|next)-/.test(n2))) { const p = await whereOn(page, n); if (p && (p.w < 48 || p.h < 48)) small.push(n + ` ${p.w}x${p.h}`); } };
-  await checkTab("body", ["gender", "skin"]); await checkTab("face", ["eyeStyle", "eyeColor", "facialHair"]); await checkTab("hair", ["hairStyle", "hairColor"]); await checkTab("outfit", ["top", "pants", "shoes"]);
+  await checkTab("body", ["gender", "skin"]); await checkTab("face", ["eyeColor"]); await checkTab("hair", ["hairColor"]); await checkTab("outfit", ["top", "pants", "shoes"]);
   for (const n of ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"]) { await tapName("tab-body"); const p = await whereOn(page, n); if (!p) small.push(n + " missing"); else if (p.w < 48 || p.h < 48) small.push(n + ` ${p.w}x${p.h}`); }
   const inp = await page.locator('input[placeholder="Tamer name"]').boundingBox(); if (!inp || inp.height < 47.5) small.push("name field " + JSON.stringify(inp));
   step("every button and the name field are at least 48 px at 820x360", small.length === 0, JSON.stringify(small));
   // edits show in the preview (the texture key follows the look) and the screen is not cut off
   const d0 = await cre(); step("starts at the default look", JSON.stringify(d0.look) === JSON.stringify(DEFAULT_LOOK), JSON.stringify(d0.look));
   await tapName("tab-outfit"); await tapName("next-top"); await tapName("next-pants"); await tapName("next-pants"); await tapName("prev-shoes");
-  await tapName("tab-hair"); await tapName("next-hairColor"); await tapName("next-hairColor"); await tapName("next-hairStyle");
+  await tapName("tab-hair"); await tapName("next-hairColor"); await tapName("next-hairColor");
   await tapName("tab-body"); await tapName("next-skin"); await tapName("next-skin"); await tapName("next-skin");
-  await tapName("tab-face"); await tapName("next-eyeColor"); await tapName("next-eyeStyle"); await tapName("next-facialHair"); await tapName("next-facialHair");
-  const d1 = await cre(); const want1 = { ...DEFAULT_LOOK, top: 2, pants: 3, shoes: 3, hairColor: 3, hairStyle: 2, skin: 4, eyeColor: 2, eyeStyle: 2, facialHair: 2 };
+  await tapName("tab-face"); await tapName("next-eyeColor");
+  const d1 = await cre(); const want1 = { ...DEFAULT_LOOK, top: 2, pants: 3, shoes: 3, hairColor: 3, skin: 4, eyeColor: 2 };
   step("touch taps edit every choice (wraps around at the ends)", JSON.stringify(d1.look) === JSON.stringify(want1), JSON.stringify(d1.look));
   step("the preview (2x art) texture follows the look", d1.tex === "tamer2_" + lookKey(want1), d1.tex);
   await page.screenshot({ path: `${OUT}/02_edited.png` });
@@ -56,13 +57,13 @@ try {
   { await tapName("turn-right"); await tapName("walk-toggle"); const f1 = (await cre()).frame; await sleep(700); const f2 = (await cre()).frame; step("Walk toggles the walking animation (idle frames while stopped)", f1 % 16 < 6 && f2 % 16 < 6, `${f1} ${f2}`); await tapName("walk-toggle"); }
   // gender: women have no facial hair
   await tapName("tab-body"); await tapName("next-gender"); await tapName("tab-face"); const df = await cre();
-  step("choosing Female clears and hides facial hair", df.look.gender === "female" && df.look.facialHair === 0 && (await texts()).includes("Not offered"), JSON.stringify(df.look) + " " + (await texts()).includes("Not offered"));
+  step("choosing Female clears and hides facial hair", df.look.gender === "female" && df.look.facialHair === 0, JSON.stringify(df.look));
   await tapName("tab-body"); await tapName("next-gender");
   // randomise gives a valid look
   { const before = JSON.stringify((await cre()).look); let changed = false; for (let i = 0; i < 4 && !changed; i++) { await tapName("randomise"); changed = JSON.stringify((await cre()).look) !== before; } const r = await cre(); step("Randomise changes the look and it stays valid", changed && JSON.stringify(fromServer(toServer(r.look))) === JSON.stringify(r.look), JSON.stringify(r.look)); }
   // pick a known final look
-  const final = { gender: "female", skin: 2, hairStyle: 3, hairColor: 5, eyeStyle: 2, eyeColor: 3, facialHair: 0, top: 3, pants: 2, shoes: 2 };
-  const setLook = async () => { for (let guard = 0; guard < 40; guard++) { const l = (await cre()).look; const diff = Object.keys(final).find((k) => l[k] !== final[k]); if (!diff) return; const tabOf = { gender: "body", skin: "body", eyeStyle: "face", eyeColor: "face", facialHair: "face", hairStyle: "hair", hairColor: "hair", top: "outfit", pants: "outfit", shoes: "outfit" }[diff]; await tapName("tab-" + tabOf); await tapName("next-" + diff); } };
+  const final = { gender: "female", skin: 2, hairStyle: DEFAULT_LOOK.hairStyle, hairColor: 5, eyeStyle: DEFAULT_LOOK.eyeStyle, eyeColor: 3, facialHair: 0, top: 3, pants: 2, shoes: 2 };
+  const setLook = async () => { for (let guard = 0; guard < 40; guard++) { const l = (await cre()).look; for (const h of ["hairStyle", "eyeStyle", "facialHair"]) final[h] = l[h];   /* hidden rows: whatever Randomise left */ const diff = Object.keys(final).find((k) => l[k] !== final[k]); if (!diff) return; const tabOf = { gender: "body", skin: "body", eyeStyle: "face", eyeColor: "face", facialHair: "face", hairStyle: "hair", hairColor: "hair", top: "outfit", pants: "outfit", shoes: "outfit" }[diff]; await tapName("tab-" + tabOf); await tapName("next-" + diff); } };
   await setLook(); const d2 = await cre(); step("a chosen final look is set by taps", JSON.stringify(d2.look) === JSON.stringify(final), JSON.stringify(d2.look));
   // empty name is refused with a message; then Create
   await tapName("create-tamer"); await sleep(400); step("Create with no name is refused with a clear message", (await page.evaluate(() => window.__hirayaUI.status())).includes("Enter a name"), await page.evaluate(() => window.__hirayaUI.status()));

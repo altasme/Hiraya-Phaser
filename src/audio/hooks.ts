@@ -4,7 +4,7 @@
 import { TEST_TOOLS } from '../test_tools';
 import { GameAudio, type Area, type Sfx } from './audio';
 
-export const AUDIO_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('audio') === 'test';
+export const AUDIO_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('audio') !== 'off';   // DEFAULT ON in the test build (Director: apply to all testers); ?audio=off = silent. Production builds (no TEST_TOOLS) stay silent.
 let audio: GameAudio | null = null;
 let area: Area = 'plaza', inBattle = false;
 const base = (): string => (import.meta.env.BASE_URL ?? '/') + 'assets/audio/';

@@ -17,7 +17,7 @@ page.on("pageerror", (e) => errs.push(String(e).slice(0, 160))); page.on("consol
 const A = () => page.evaluate(() => { const h = window.__hirayaAudio; if (!h) return null; const a = h.audio; return { ctx: a.ctx?.state ?? null, music: a.music?.key ?? null, amb: a.ambience?.key ?? null, ...h.state(), master: a.ctx ? a.master.gain.value : null }; });
 const tap = async () => { await page.mouse.click(500, 280); await sleep(300); };
 try {
-  await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1&audio=test`);
+  await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`);
   step("guest enters the world", await until(() => page.evaluate(() => !!window.__game?.scene.getScene("World")?.sprite), 90000)); await sleep(1500);
   const a0 = await A(); step("before any tap nothing plays (browser rule): no audio context yet", a0 && a0.ctx === null && a0.music === null, JSON.stringify(a0));
   await tap(); step("the first tap starts the plaza music and bed", await until(async () => { const a = await A(); return a.ctx === "running" && a.music === "PH_mus_plaza" && a.amb === "PH_amb_plaza"; }, 20000), JSON.stringify(await A()));
@@ -54,12 +54,12 @@ try {
   step("only PH_ audio files were requested", reqs.every((f) => /^PH_(mus|amb|sfx|step)_/.test(f)), JSON.stringify([...set]));
   step("no page or console errors", errs.length === 0, JSON.stringify(errs.slice(0, 3)));
   // scripted demo battle (?demo=1): the battle effects play from the event queue
-  const p3 = await ctx.newPage(); await p3.goto(`http://127.0.0.1:${PORT}/?scene=battle&demo=1&delay=9000&audio=test`); await sleep(3000); await p3.mouse.click(500, 280);
+  const p3 = await ctx.newPage(); await p3.goto(`http://127.0.0.1:${PORT}/?scene=battle&demo=1&delay=9000`); await sleep(3000); await p3.mouse.click(500, 280);
   await p3.evaluate(() => { const a = window.__hirayaAudio?.audio; window.__c = []; if (a) { const s = a.sfx.bind(a); a.sfx = (n) => { window.__c.push(n); return s(n); }; } }); await sleep(30000);
   const bc = await p3.evaluate(() => window.__c ?? null); step("demo battle plays card, hit, status and faint effects", !!bc && ["card_play", "hit_light", "hit_heavy"].every((n) => bc.includes(n)), JSON.stringify(bc && [...new Set(bc)]));
   // default build
-  const p2 = await ctx.newPage(); const r2 = []; p2.on("request", (r) => { if (/\/assets\/audio\//.test(r.url())) r2.push(r.url()); }); await p2.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`); await sleep(6000); await p2.mouse.click(500, 280); await sleep(1500);
-  step("the default URL (no flag) loads no audio and has no audio hook", r2.length === 0 && (await p2.evaluate(() => window.__hirayaAudio)) === undefined, JSON.stringify(r2));
+  const p2 = await ctx.newPage(); const r2 = []; p2.on("request", (r) => { if (/\/assets\/audio\//.test(r.url())) r2.push(r.url()); }); await p2.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1&audio=off`); await sleep(6000); await p2.mouse.click(500, 280); await sleep(1500);
+  step("?audio=off (rollback) loads no audio and has no audio hook", r2.length === 0 && (await p2.evaluate(() => window.__hirayaAudio)) === undefined, JSON.stringify(r2));
 } catch (e) { step("script ran to the end", false, String(e).slice(0, 300)); }
 await browser.close(); await server.close?.(); await stack.stop?.();
 console.log(results.every(Boolean) ? `ALL ${results.length} PASS` : `SOME FAILED (${results.filter((x) => !x).length} of ${results.length})`); process.exit(results.every(Boolean) ? 0 : 1);

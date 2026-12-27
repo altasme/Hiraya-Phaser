@@ -7,7 +7,7 @@ import { SLOTS, composeSheet, type LayerSet, type Manifest, type Slot } from './
 import { decodePng } from './png';
 
 /** ?creator=test: the new creation screen and the world drawing from the saved appearance. Default builds are unchanged. */
-export const CREATOR_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('creator') === 'test';
+export const CREATOR_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('creator') !== 'old';   // DEFAULT ON in the test build (Director: apply to all testers); ?creator=old = the old creation screen and sheet
 
 export type Scale = 1 | 2;
 const BASE = (import.meta.env.BASE_URL ?? '/') + 'assets/world/placeholder/tamer_layers/';
