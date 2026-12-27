@@ -31,7 +31,7 @@ A generator cannot be trusted to be right. This guide makes sure nothing wrong i
 | Hair top | 6 | hair spans about x 30-66 |
 | Brows | about 22-25 | |
 | Eyes | 26-32 | two eyes, level, mirrored about x 48 |
-| Ears | about 28-35 | both visible, same row |
+| Ears | front about 25-33, back about 29-34 | both visible, same row |
 | Mouth | about 35 | centred |
 | Chin | about 37-38 | |
 | Collar | front: white V, 38 to 47, neck skin inside the V. Back: two white tabs, 38-39, neck patch between | about x 40-56 |
@@ -108,7 +108,11 @@ Do not ask for more than one part, more than one style, or a full character in o
 5. Keep a ledger per call: prompt, reference, job id, credits, accepted or rejected and why.
 
 ## 8. Gates (all must pass)
-**Image gate, before keying:** right number of views; side view is a true profile; only the requested part; matches the reference's size and angle; no extra features.
+**Image gate, before keying:** right number of views; side view is a true profile; only the requested part; matches the reference's size and angle; no extra features; after keying, no pink/magenta fringe on the dark outlines (despill).
+
+Parts prompts in section 6 are **untested**: the tool has only been asked for whole characters. That is why the first two bald heads are a stop point.
+
+Scripts do not cover: nape skin ring, mouth clear of collar, lines crossing gloves, arm holes, posture, fringe, darkest skin. Side walk-column numbers are noisy (swinging arm). Judge all of these by eye.
 
 **Placement gate, after compositing on the body** (`tools/art/tamer_overlay_gate.py`, `tools/art/tamer_facing_check.py`):
 - eyes, ears, chin, nape, collar within 1 px of the template at 96x144;
