@@ -33,6 +33,8 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
 
   // --- the Tamer itself, large (the in-game sprite, scaled up), with a turn button and a walk toggle
   const colL = L + (R - L) * 0.2, turnY = bottomY - B - G, prevBottom = turnY - B / 2 - G, prevH = prevBottom - rowsTop, scale = Math.max(1, prevH / 135);
+  p.add(scene.add.rectangle(colL, (rowsTop + turnY - B / 2 - G) / 2, (R - L) * 0.38, turnY - B / 2 - G - rowsTop + 4 * s, 0x0a1c20, 0.9).setStrokeStyle(2, 0x2b5a5e, 1));   // ART mock: the Tamer stands on a dark card
+  p.add(scene.add.ellipse(colL, prevBottom - 6 * scale, 120 * scale, 40 * scale, 0x6fae5c, 0.18));
   const sprite = scene.add.image(colL, prevBottom - 4 * scale, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h).setScale(scale * 0.5);   // 2x sheet (192x288 frames), same pivot ratios; feet stand at the bottom of the preview area
   p.add(scene.add.ellipse(colL, sprite.y + 2 * scale, 56 * scale, 12 * scale, 0x000000, 0.35));
   p.add(sprite);
@@ -65,7 +67,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
       else if (off) label = 'Not offered';
       else if (row.key === 'facialHair') label = look.facialHair === 0 ? 'None' : `Style ${look.facialHair}`;
       else label = `${get()} of ${row.count}`;
-      if (row.swatch && !off) { const man = manifestOf(look.gender, 2); const c = man ? optionColours(man, row.swatch)[get() - 1]! : [128, 128, 128] as const; dyn.add(scene.add.rectangle(mid - 42 * s, y, 26 * s, 26 * s, hex(c), 1).setStrokeStyle(2, COL.gold, 0.8)); dyn.add(text(scene, mid - 22 * s, y, label, 15 * s, COL.cream).setOrigin(0, 0.5)); }
+      if (row.swatch && !off) { const man = manifestOf(look.gender, 2); const c = man ? optionColours(man, row.swatch)[get() - 1]! : [128, 128, 128] as const; dyn.add(scene.add.rectangle(mid - 42 * s, y, 36 * s, 36 * s, hex(c), 1).setStrokeStyle(2, COL.gold, 0.8)); dyn.add(text(scene, mid - 22 * s, y, label, 15 * s, COL.cream).setOrigin(0, 0.5)); }
       else dyn.add(text(scene, mid, y, label, 15 * s, off ? COL.dim : COL.cream).setOrigin(0.5));
     });
   };
@@ -78,7 +80,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
     const n = name.value().trim(); if (!n) { name.setError(true); hooks.say('Enter a name for your Tamer.', 'error'); return; }
     if (!(await hooks.nameAvailable(n))) { name.setError(true); hooks.say('That name is taken.', 'error'); return; }
     await hooks.create(n, toServer(look));
-  }, 'primary').setName('create-tamer'));
+  }, 'amber').setName('create-tamer'));
   p.add(button(scene, R - 16 * s - 160 * s - G - 50 * s, bottomY, 'Sign out', Math.round(100 * s), B, hooks.signOut, 'ghost').setName('sign-out'));
   void FONT;
   (window as unknown as { __hirayaCreator?: unknown }).__hirayaCreator = { look: () => look, texture: () => sprite.texture.key, frame: () => Number(sprite.frame.name), name: () => name.value() };   // test hook (this screen exists only under ?creator=test)
