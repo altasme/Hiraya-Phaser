@@ -45,3 +45,13 @@ Director via QA: "fix/optimize all screens professionally as if it's an AAA game
 
 ## NOT done
 Mockups (844x390 and 1280x720): starter, Collection, Tamer Center, Formation (menu), Creator, menu rail, Wallet, Dialogue, World HUD + minimap; battle = the already approved reference mock. NO new mock for result/defeat, taming, quests, harvest confirm, login/register, Discovery, toasts. The world backgrounds in the rail/dialogue/HUD mocks come from an earlier retouched render and show smears at the left edge (mockup only). Nothing is in the game. Beast stat values and the "3 / 40" count in the mockups are illustrative. Portrait layout and 820x360 not mocked. Static renders only; real phone not tested.
+
+## Rev 3 (QA: Director approved the mockup style; ENG builds from 98c6b95): remaining screens, free
+New mocks in `mock/` at 844x390 and 1280x720: `m_result_*` (victory), `m_defeat_*`, `m_taming_*`, `m_quests_*`, `m_discovery_*`, `m_harvest_*`, `m_toasts_*`. Specs for ENG:
+- Victory: title 36 px amber "VICTORY!", one card per party Beast (full-body art, name, level badge, EXP bar animating 300 ms, "+EXP" label), "LEVEL UP!" tag on a card that levelled, reward chips (BC, items) in one row, amber Continue 44 high. Cards stay equal width, art never cropped.
+- Defeat: dark panel, coral title 30 px, fainted Beasts shown greyscale, one 12 px line ("Fainted Beasts recover at the Tamer Center. It is free."), amber Continue.
+- Taming: left panel (320 px): capture chance in 40 px amber, gradient bar, one hint line, capsule count chip, big amber "Throw capsule" 56 high, ghost "Back to battle" 44 high; wild Beast large on the right with name/level/HP bar on top. Capture chance value comes from the server; 62 percent is illustrative.
+- Journal: one panel with Quests / Discovery tabs (40 high), rows 58+ px with icon tile, title 15, sub-line 12, status chip, optional progress bar. Discovery shows Hidden / Locked / Found with the reason line.
+- Harvest confirm: coral-edged dialog, full-body art, one irreversible-warning line, BE amount shown by the server before confirming (NO rate invented here), Keep it (ghost) and Harvest (coral) both 44 high; Harvest never the default focus.
+- Toasts: 44 high pills, top-centre, 8 px colour edge by type (green success, amber quest, cyan discovery, coral error), icon + 15 px text, auto-dismiss 3 s, max 3 stacked, slide down 160 ms.
+Weak points: backgrounds are placeholder (blurred forest or a retouched world render with smears; the taming mock should sit on the real battle plate); numbers are illustrative; static, not wired; defeat/quest/discovery copy is sample text (DES owns it); capsule icon is the existing HUD glyph.
