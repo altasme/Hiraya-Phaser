@@ -16,3 +16,6 @@ Files: `hud_world.png`, `hud_battle.png`, `hud_icons.png`; source `hud.py` (need
 
 ## Weak / not done
 Lux and Mecha glyphs are both "spiky circle" at 14 px (distinguished by colour and inner shape; check on a device). Text at 8-9 px (HP numbers, level) is below a comfortable phone size: raise on device. No painted frames or icons (credit phase, needs a typed approval in the ART session). Not tested in Phaser, no portrait or desktop layouts, not Director-reviewed.
+
+## Rev 2 (Director: approve HUD, capsule for Tame)
+Tame glyph is now the game capsule (a tilted two-half pill, not a ball). Mecha is a hexagon nut and Lux a sun with a solid core, so they differ at 14 px. SVG paths for ENG: `icons.json` (24x24, stroke 2.4, mode f = fill, s = stroke) and `svg/*.svg` (white, one file per glyph). Still vector placeholders, not painted.

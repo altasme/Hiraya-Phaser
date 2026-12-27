@@ -19,20 +19,20 @@ EL = {  # name: (colour, [(path, 'f'|'s')])
  'Aero':  ('#5fc7a8', [('M3 9h11a3 3 0 10-3-3M3 14h15a3 3 0 11-3 3M3 19h8','s')]),
  'Cryo':  ('#7fc8ee', [('M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7','s')]),
  'Umbra': ('#6b4fa0', [('M16 3a9 9 0 100 18 7 7 0 010-18z','f')]),
- 'Lux':   ('#e8b020', [('M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2','s'),('M12 8a4 4 0 100 8 4 4 0 000-8z','f')]),
+ 'Lux':   ('#e8b020', [('M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2.8 2.8M16.6 16.6l2.8 2.8M19.4 4.6l-2.8 2.8M7.4 16.6l-2.8 2.8','s'),('M12 7a5 5 0 100 10 5 5 0 000-10z','f')]),
  'Arcane':('#c04fd0', [('M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z','f')]),
  'Venom': ('#8a4fc4', [('M4 5h16c0 5-3 8-5 8l-3 8-3-8c-2 0-5-3-5-8z','f')]),
  'Flora': ('#2fae66', [('M4 20C4 9 10 4 20 4c0 10-5 16-14 16z','f'),('M4 20l9-9','s')]),
- 'Mecha': ('#7d8a99', [('M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3','s'),('M12 8a4 4 0 100 8 4 4 0 000-8z','s')]),
+ 'Mecha': ('#7d8a99', [('M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z','s'),('M12 9a3 3 0 100 6 3 3 0 000-6z','f')]),
 }
 def svg(paths, s=16, col='#fff', sw=2.4):
-    p = ''.join(f'<path d="{d}" fill="{col if m=="f" else "none"}" stroke="{col}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>' for d, m in paths)
+    p = ''.join(f'<path d="{e[0]}" fill="{col if e[1]=="f" else "none"}" stroke="{col}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"' + (f' transform="{e[2]}"' if len(e) > 2 else '') + '/>' for e in paths)
     return f'<svg width="{s}" height="{s}" viewBox="0 0 24 24" style="display:block">{p}</svg>'
 def chip(e, s=16):
     c, p = EL[e]; return f'<span class="chip" style="width:{s}px;height:{s}px;background:{c}">{svg(p, int(s*.66))}</span>'
 UI = {
  'menu': [('M4 7h16M4 12h16M4 17h16','s')], 'talk': [('M4 5h16v11H11l-5 4v-4H4z','f')], 'run': [('M5 5l7 7-7 7M12 5l7 7-7 7','s')],
- 'quest': [('M12 2l8 10-8 10-8-10z','f')], 'flee': [('M20 12H5M11 5l-7 7 7 7','s')], 'tame': [('M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18','s'),('M12 9a3 3 0 100 6 3 3 0 000-6z','f')],
+ 'quest': [('M12 2l8 10-8 10-8-10z','f')], 'flee': [('M20 12H5M11 5l-7 7 7 7','s')], 'tame': [('M3.5 12a5 5 0 015-5h7a5 5 0 010 10h-7a5 5 0 01-5-5z','s','rotate(-45 12 12)'),('M3.5 12a5 5 0 015-5h3.5v10h-3.5a5 5 0 01-5-5z','f','rotate(-45 12 12)')],
  'end': [('M5 4l14 8-14 8z','f')], 'bag': [('M6 8h12l1 12H5zM9 8a3 3 0 016 0','s')], 'beasts': [('M12 21c-5-4-8-7-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 10c0 4-3 7-8 11z','f')],
  'map': [('M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14','s')], 'up':[('M12 19V5M5 12l7-7 7 7','s')], 'down':[('M12 5v14M5 12l7 7 7-7','s')], 'ap': [('M12 2l8 10-8 10-8-10z','f')],
 }
@@ -137,3 +137,4 @@ if __name__ == '__main__':
     w = Image.open('world_clean.png').convert('RGB'); w.crop((300, 100, 1400, 800)).resize((172, 172), Image.LANCZOS).save('mm.png')
     for n, f in (('hud_world', world), ('hud_battle', battle), ('hud_icons', icons)): (H/'out'/f'{n}.html').write_text(f())
     print('ok')
+    import json as J; J.dump({'viewBox':'0 0 24 24','stroke_width':2.4,'note':'white glyph; mode f = fill+stroke, s = stroke only; optional 3rd value = transform. Element glyphs sit on a disc of the colour given.','elements':{k:{'colour':v[0],'paths':v[1]} for k,v in EL.items()},'ui':UI}, open('out/icons.json','w'), indent=1)
