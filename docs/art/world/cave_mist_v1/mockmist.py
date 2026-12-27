@@ -9,7 +9,7 @@ X0,Y0,X1,Y1=37,1,60,13
 _all=ns['d']['props']; ns['d']['props']=[p for p in _all if p['layer']=='decal']
 ns['render'](X0,Y0,X1,Y1,TG+'cave.png',True)
 ns['d']['props']=_all
-G=Image.open(TG+'cave.png').convert('RGBA')
+G=Image.open(TG+'cave.png').convert('RGBA'); A0=np.asarray(G)[...,3]
 fill=G.crop((128,0,128+256,192)); bg=Image.new('RGBA',G.size,(0,0,0,0))
 for y in range(0,G.height,fill.height):
     for x in range(0,G.width,fill.width): bg.paste(fill,(x,y))
@@ -51,13 +51,13 @@ def mist_layer(t, knee=34):
     m=np.zeros((H//64+1,W//64+1),np.float32)
     for j in range(Y0,Y1):
         for i in range(X0,X1):
-            if (i,j) not in bl: m[j-Y0,i-X0]=1
-    mk=np.kron(m,np.ones((64,64)))[:H,:W]; mk=ndi.gaussian_filter(mk,24)
+            if (i,j) not in bl and A0[(j-Y0)*64:(j-Y0+1)*64,(i-X0)*64:(i-X0+1)*64].mean()>240: m[j-Y0,i-X0]=1
+    mk=np.kron(m,np.ones((64,64)))[:H,:W]; mk=ndi.gaussian_filter(mk,30)
     yy=np.arange(H)[:,None]; rowy=(yy%64)  # position inside tile
     # height profile: per pixel, density from noise; band from tile bottom upward
     nrow=(np.arange(H)[:,None]+int(12*np.sin(2*np.pi*t)))%TH
     dens=N[nrow, xs[None,:]]
-    a=np.clip((dens-0.46)*2.2,0,1)**1.4*mk*0.85
+    a=(0.34+0.66*np.clip((dens-0.30)*2.0,0,1)**1.1)*mk*0.95
     # knee veil: mist banked around the Tamer's legs (lower 34 px of his sprite) so the effect reads at knee height
     kx=(tx-X0)*64+32; ky=(ty-Y0)*64+32; Y,X=np.ogrid[:H,:W]
     veil=np.exp(-(((X-kx)/58.0)**2+((Y-(ky-20))/30.0)**2))*(0.6+0.2*np.sin(2*np.pi*t+X/40.0))
@@ -71,7 +71,7 @@ def frame(t):
     pa_=np.asarray(PL)[...,3].astype(np.float32)/255.
     pa_=ndi.maximum_filter(pa_,size=5); pa_=ndi.gaussian_filter(pa_,2)
     a=a*(1-np.clip(pa_*1.6,0,1))
-    col=np.zeros(a.shape+(4,),np.uint8); col[...,0]=150; col[...,1]=172; col[...,2]=196; col[...,3]=(a*170).astype(np.uint8)
+    col=np.zeros(a.shape+(4,),np.uint8); col[...,0]=150; col[...,1]=172; col[...,2]=196; col[...,3]=(a*200).astype(np.uint8)
     # faint cool glow: slightly brighter, teal core where density is highest
     col[...,1]=np.clip(col[...,1]+a*14,0,255); col[...,2]=np.clip(col[...,2]+a*10,0,255)
     base.alpha_composite(Image.fromarray(col,'RGBA')); return base
@@ -86,5 +86,5 @@ cx=int((px-x0)*1688/1350); cy=int((py-y0)*780/624)
 fr[0].crop((cx-170,cy-130,cx+170,cy+40)).resize((1020,510),Image.LANCZOS).save(TG+'close_cave_mist_knee.jpg',quality=92)
 print('ok',tx,ty,(tx,ty) in bl)
 
-tex=np.zeros((TH,TW,4),np.uint8); tex[...,0]=150; tex[...,1]=172; tex[...,2]=196; tex[...,3]=(np.clip((N-0.46)*2.2,0,1)**1.4*255*0.85).astype(np.uint8)
+tex=np.zeros((TH,TW,4),np.uint8); tex[...,0]=150; tex[...,1]=172; tex[...,2]=196; tex[...,3]=((0.34+0.66*np.clip((N-0.30)*2.0,0,1)**1.1)*255*0.95).astype(np.uint8)
 Image.fromarray(tex,'RGBA').save(TG+'cave_mist_strip.png')

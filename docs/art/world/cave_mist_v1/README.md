@@ -7,3 +7,6 @@ How it works (spec for ENG):
 - Knee read: a small soft mist veil sprite (ellipse about 116x60 px, alpha 0.6, pulsing) follows each walking character, drawn OVER the character's lower legs (about knee height), under the props.
 - Colour is cool blue-grey with no glow tint beyond a faint blue lift, so it sits with the painted cave palette. No moss in this mockup.
 Weak points: wisps are procedural noise (soft, not hand-painted); at phone scale the open-floor mist is subtle on purpose; the straight edge where baked town rows meet cave tiles shows in the lower part of the static render (render artefact of my static renderer, not of the mist); the knee veil is a code effect, not art; frame-to-frame animation judged only from a 4-frame GIF; not tested in Phaser; performance not measured.
+
+## Rev 2 (Director: "Make it thicker")
+Continuous base cover (alpha about 0.34 everywhere on walkable floor) plus drifting thicker banks up to about 0.95; mask now excludes baked/non-floor tiles and is softened 30 px, so no rectangles or straight band; knock-out under props unchanged; knee veil unchanged. Texture strip is regenerated (`cave_mist_strip.png`).
