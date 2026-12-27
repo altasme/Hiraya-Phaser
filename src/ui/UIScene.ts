@@ -325,6 +325,7 @@ export class UIScene extends Phaser.Scene {
     const confirm = !!this.init0.setup, s = this.init0.setup?.setup;
     const w = Math.min(W * 0.96, 1020 * k), h = Math.min(H * 0.94, 620 * k), p = this.card(w, h, confirm ? (s?.npcId ? `Challenge: ${nameOf(s.npcId)}` : 'A wild Beast appeared!') : 'Your formation', k);
     const m = this.fm; if (!m) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); this.closeBtn(p, w, h, k, 'Close', () => this.back()); return; }
+    if (!confirm) { this.formationMenu(p, w, h, k, m); return; }
     p.add(text(this, -w * (confirm ? 0.1 : 0), -h / 2 + 66 * k, confirm ? 'Check your formation, then press Fight.' : 'Set your positions here. Battles start with this formation.', 15 * k, COL.dim).setOrigin(0.5));
     const sel = this.selected; const rowsX: Array<'Back' | 'Mid' | 'Front'> = ['Back', 'Mid', 'Front'];
     const areaW = w * (confirm ? 0.62 : 0.9), cellW = areaW / 3 - 10 * k, cx0 = confirm ? -w * 0.17 : 0;
@@ -364,6 +365,44 @@ export class UIScene extends Phaser.Scene {
       }, 'amber').setName('save'));
       p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, Math.max(44, 40 * k), () => this.back(), 'secondary').setName('cancel'));
     }
+  }
+
+  private fmPage = 0;
+  /** ART screen audit v1 (m_formation2): three slot cards on the left, the reserve list and the Beast-moving buttons on the right, Cancel / Save in their own bottom row. */
+  private formationMenu(p: Phaser.GameObjects.Container, w: number, h: number, k: number, m: NonNullable<UIScene['fm']>): void {
+    const sel = this.selected, bh = Math.max(44, 44 * k), pad = 28 * k, top = -h / 2 + 96 * k, bottomRow = h / 2 - 34 * k - bh / 2, bot = bottomRow - bh / 2 - 12 * k, ch = Math.max(120, bot - top);
+    p.add(text(this, 0, -h / 2 + 66 * k, 'Set positions. Battles start with this formation.', 14 * k, COL.dim).setOrigin(0.5));
+    const LW = w * 0.56, gap = 10 * k, cw = (LW - 2 * gap) / 3, lx = -w / 2 + pad;
+    (['Back', 'Mid', 'Front'] as const).forEach((label, i) => {
+      const pos = label.toLowerCase() as RowName, x = lx + cw / 2 + i * (cw + gap), id = m.positions[pos], b = id ? m.beasts.get(id) : undefined, on = !!id && id === sel, cy = top + ch / 2;
+      const bg = this.add.rectangle(x, cy, cw, ch, 0x0f2a2f, 1).setStrokeStyle(on ? 4 : 2, on ? COL.goldHi : b ? 0x2b5a5e : 0x3d6f73, 1).setInteractive({ useHandCursor: true }); bg.setName('slot-' + pos);
+      bg.on('pointerup', () => { if (sel && sel !== id) { const e = m.assign(sel, pos); this.say(e ? errorText(e, { speciesName: nameOf(m.beasts.get(sel)?.speciesId ?? '') }) : '', 'error'); this.selected = e ? sel : ''; } else this.selected = id === sel ? '' : id; this.build(); });
+      p.add([bg, text(this, x, top + 14 * k, label + (m.highlighted[pos] ? ' *' : ''), 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 8, y: 2 } }).setOrigin(0.5)]);
+      if (b) {
+        const ay = top + 28 * k + (ch - 28 * k - 40 * k) / 2;
+        p.add([...glow(this, x, ay, cw * 0.9, ch * 0.3, accentOf(services.data.species[b.speciesId]?.element ?? ''), 0.35), bodyArt(this, b.speciesId, x, ay, cw - 14 * k, ch - 28 * k - 44 * k)]);
+        p.add(text(this, x, top + ch - 6 * k, `${nameOf(b.speciesId)}\nL${b.level} · HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? ' TEST DATA' : ''}`, 12 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center', fontStyle: 'bold' }).setOrigin(0.5, 1));
+      } else p.add([text(this, x, cy - 24 * k, '+', 34 * k, '#45b6d8', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, cy + 16 * k, 'Tap to place\na Beast', 12 * k, COL.dim, { align: 'center' }).setOrigin(0.5)]);
+    });
+    const rx = lx + LW + 18 * k, rw = w / 2 - pad - rx, pool = [...m.reserve, ...m.unassigned()], rowH = 44 * k, rowsTop = top + 26 * k, btnY = top + ch - bh / 2;
+    p.add(text(this, rx, top + 2 * k, `Reserve (${m.reserve.length}/3)`, 15 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0));
+    const cap = Math.max(1, Math.floor((btnY - bh / 2 - 8 * k - rowsTop) / (rowH + 6 * k))), pages = Math.max(1, Math.ceil(pool.length / cap)); this.fmPage = Math.min(this.fmPage, pages - 1);
+    pool.slice(this.fmPage * cap, this.fmPage * cap + cap).forEach((id, i) => {
+      const b = m.beasts.get(id)!, inRes = m.reserve.includes(id), y = rowsTop + rowH / 2 + i * (rowH + 6 * k);
+      const chip = this.add.rectangle(rx + rw / 2, y, rw, rowH, id === sel ? 0x33261a : 0x0f2a2f).setStrokeStyle(id === sel ? 3 : 1, id === sel ? COL.goldHi : inRes ? COL.gold : 0x2b5a5e).setInteractive({ useHandCursor: true }); chip.setName('pool-' + id);
+      chip.on('pointerup', () => { this.selected = id === sel ? '' : id; this.build(); });
+      p.add([chip, this.add.image(rx + 6 * k + rowH * 0.45, y, b.speciesId + '_p').setScale((rowH - 8 * k) / 512), text(this, rx + rowH + 10 * k, y - 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 13 * k, b.ready ? COL.cream : COL.dim, { fontStyle: 'bold' }).setOrigin(0, 0.5), text(this, rx + rowH + 10 * k, y + 9 * k, b.ready ? (this.odd(b) ? 'TEST DATA' : `HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${inRes ? ' · reserve' : ''}`) : 'cannot fight', 12 * k, b.ready ? COL.dim : COL.danger).setOrigin(0, 0.5)]);
+    });
+    if (!pool.length) p.add(text(this, rx, rowsTop + 6 * k, 'No other Beasts yet.', 13 * k, COL.dim));
+    if (pages > 1) p.add(button(this, rx + rw - 40 * k, top + 12 * k, `${this.fmPage + 1}/${pages} ›`, 80 * k, 30 * k, () => { this.fmPage = (this.fmPage + 1) % pages; this.build(); }, 'ghost').setName('pool-page'));
+    const bw = (rw - 8 * k) / 2;
+    p.add(button(this, rx + bw / 2, btnY, 'To reserve', bw, bh, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'primary', !!sel).setName('to-reserve'));
+    p.add(button(this, rx + bw + 8 * k + bw / 2, btnY, 'Remove', bw, bh, () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
+    p.add(button(this, -110 * k, bottomRow, 'Cancel', 190 * k, bh, () => this.back(), 'secondary').setName('cancel'));
+    p.add(button(this, 110 * k, bottomRow, 'Save', 210 * k, bh, async () => {
+      const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);
+      if (r.ok) { toast(this, 'Formation saved.', 1800, 'ok'); this.back(); } else { this.say(errorText(r.code), 'error'); if (r.code === 'version_conflict') await this.show('formation'); }
+    }, 'amber').setName('save'));
   }
 
   s_tamercenter(W: number, H: number, k: number): void {
