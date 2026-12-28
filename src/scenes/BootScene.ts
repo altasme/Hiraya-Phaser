@@ -1,3 +1,4 @@
+import { showBoot, hideBoot } from '../ui/bootscreen';
 import { loadUiFonts } from '../ui/fonts';
 import { FONTS } from '../ui/tokens';
 import { initAudio } from '../audio/hooks';
@@ -25,24 +26,15 @@ export class BootScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2, cy = height / 2;
     this.add.rectangle(cx, cy, width * 2, height * 2, 0x0b1410);
-    const title = this.add.text(cx, cy - 70, 'HIRAYA WILDLANDS', { fontFamily: FONTS.display, fontSize: '44px', color: '#e8dcb0', fontStyle: 'bold' }).setOrigin(0.5);
-    title.setShadow(0, 3, '#000', 8, true, true);
-    const sub = this.add.text(cx, cy - 22, 'Entering the wildlands…', { fontFamily: FONTS.display, fontSize: '18px', color: '#9fb58f' }).setOrigin(0.5);
-    const bar = this.add.graphics();
-    const frame = this.add.graphics();
-    const w = Math.min(420, width * 0.7), x0 = cx - w / 2, y0 = cy + 20;
-    frame.lineStyle(2, 0x5f7f55, 1).strokeRoundedRect(x0 - 3, y0 - 3, w + 6, 20, 8);
+    // no drawn title or bar here: the page's approved loading screen (#boot) is the only loading screen
     const failed: string[] = [];
     this.load.on('progress', (p: number) => {
       const f = document.getElementById('boot-fill'), pc = document.getElementById('boot-pct'); if (f) f.style.width = Math.max(2, Math.round(p * 100)) + '%'; if (pc) pc.textContent = Math.round(p * 100) + '%';   // the page's loading screen shows the REAL load progress
-      bar.clear().fillStyle(0xc9a94a, 1).fillRoundedRect(x0, y0, Math.max(6, w * p), 14, 6);
     });
     this.load.on('loaderror', (f: Phaser.Loader.File) => {
       failed.push(f.key); this.bootFailed = true;
       const m = document.getElementById('boot-msg'); if (m) m.textContent = `Missing asset: ${failed.join(', ')}`;
-      sub.setText(`Missing asset: ${failed.join(', ')}`).setColor('#e07a5f');
     });
-    this.load.on('complete', () => { if (failed.length === 0) sub.setText('Ready'); });
 
     const L = this.load;
     L.json('artlayer', A + 'data/world_ph__art_layer_v2.json');
@@ -77,7 +69,7 @@ export class BootScene extends Phaser.Scene {
       this.dropLoading(); this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;
     }
-    const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: FONTS.display, fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
+    const note = { setText: (s: string) => { if (s) { showBoot(s); } return note; }, setColor: (_c: string) => note };   // messages go on the approved loading screen (#boot-msg), not a drawn text
     try { await services.init(); } catch { note.setText("Can't load the game data. Reload to try again."); return; }
     // Test build with sign-in skipped: if the game server is restarting, wait and retry instead of falling back to the sign-in form (which would look like sign-in was turned back on).
     if (SKIP_SIGN_IN && q.get('guest') !== '0') {
@@ -91,7 +83,7 @@ export class BootScene extends Phaser.Scene {
     }
     const ge = this.game.events;
     const step = async (): Promise<void> => {
-      this.scene.stop('UI');
+      showBoot('Entering the Wildlands...'); this.scene.stop('UI');   // every wait uses the approved loading screen
       const me = await services.api.me();
       if (!me.ok) { this.openUi('login'); return; }
       if (!me.data!.tamer) { this.openUi('creation'); return; }
@@ -104,13 +96,13 @@ export class BootScene extends Phaser.Scene {
       this.dropLoading(); this.scene.start('World');
       if (kit.length) this.time.delayedCall(800, () => { const w = this.scene.get('World'); if (w) toast(w, `Starter kit: ${kit.map(i => `${i.qty} ${nameOf(i.itemId)}`).join(', ')}.`, 6000, 'ok'); });
     };
-    ge.on('ui-done', (what: string) => { if (what === 'logout') { void this.entry(q); return; } void step(); });
+    ge.on('ui-done', (what: string) => { if (what === 'logout') { showBoot('Signing out...'); void this.entry(q); return; } void step(); });
     if (await services.restore()) { void step(); return; }
     await this.entry(q, step);
   }
   private bootFailed = false;
   /** Takes the page's loading screen away (fade) once the game has something real to show: a sign-in / creation / starter screen or the world. A failed asset keeps it up with its message. */
-  private dropLoading(): void { const b = document.getElementById('boot'); if (!b || this.bootFailed) return; b.classList.add('gone'); setTimeout(() => b.remove(), 500); }
+  private dropLoading(): void { if (this.bootFailed) return; hideBoot(); }
   private openUi(screen: string): void { this.dropLoading(); this.scene.launch('UI', { screen }); }
   private async entry(q: URLSearchParams, then?: () => Promise<void>): Promise<void> {
     // ?guest=1 enters with a throwaway guest account through the NORMAL public endpoints (test and demo builds); otherwise the login screen.
