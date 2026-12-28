@@ -338,8 +338,17 @@ export class BattleScene extends Phaser.Scene {
         hit.on('pointerout', () => this.tweens.add({ targets: obj, y, scale: 1, duration: 120 }));
         hit.on('pointerdown', () => this.onCard?.(c));
       }
+      this.cdBadge(obj, c, cw, ch);
       obj.setName('card-' + c.id); this.cardObjs.push(obj);
     });
+  }
+
+  /** A card on cooldown shows the turns left (spec: the cooldown is visible, not just a grey card). */
+  private cdBadge(obj: Phaser.GameObjects.Container, c: CardView, cw: number, ch: number): void {
+    if (!c.cd || c.cd <= 0) return;
+    const r = Math.max(14, Math.min(cw, ch) * 0.26);
+    obj.add(this.add.circle(0, 0, r, 0x0d2428, 0.92).setStrokeStyle(2, 0xf3d98a, 1));
+    obj.add(this.add.text(0, 0, String(c.cd), { fontFamily: 'sans-serif', fontSize: Math.round(r * 1.3) + 'px', color: '#f3d98a', fontStyle: 'bold' }).setOrigin(0.5));
   }
 
   /** width of a dock button: the label is drawn at 0.4 x the button height, so give it room (never below 86 x scale) */
@@ -353,7 +362,7 @@ export class BattleScene extends Phaser.Scene {
     const areaL = left, areaR = W - right, cw = Math.min(170 * k, (areaR - areaL) / Math.max(n, 1) - 8), x0 = (areaL + areaR) / 2 - ((n - 1) * (cw + 8)) / 2;
     this.dock.setData('areaA', [areaL, areaR]);
     hand.forEach((c, i) => {
-      const x = x0 + i * (cw + 8), obj = this.cardA(c, cw, ch).setPosition(x, cy).setDepth(520);
+      const x = x0 + i * (cw + 8), obj = this.cardA(c, cw, ch).setPosition(x, cy).setDepth(520); this.cdBadge(obj, c, cw, ch);
       if (c.playable) {
         const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: true }); obj.add(hit);
         hit.on('pointerover', () => this.tweens.add({ targets: obj, y: cy - 6, duration: 100 })); hit.on('pointerout', () => this.tweens.add({ targets: obj, y: cy, duration: 100 }));
@@ -583,7 +592,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Let the player click one of the given units. Resolves with its id, or null when cancelled. */
-  pickTarget(candidates: string[], prompt: string): Promise<string | null> {
+  pickTarget(candidates: string[], prompt: string, marks: Record<string, "strong" | "resisted" | "neutral"> = {}): Promise<string | null> {
     return new Promise(res => {
       this.targetLayer?.destroy();
       const { width: W } = this.scale, k = uiScale(this);
@@ -597,6 +606,7 @@ export class BattleScene extends Phaser.Scene {
         ring.on('pointerover', () => ring.setFillStyle(0xf0c84a, 0.3)); ring.on('pointerout', () => ring.setFillStyle(0xf0c84a, 0.12));
         ring.on('pointerup', () => done(id)); layer.add(ring);
         this.tweens.add({ targets: ring, alpha: 0.6, duration: 450, yoyo: true, repeat: -1 });
+        const m = marks[id]; if (m && m !== 'neutral') layer.add(this.add.text(u.feet.x, u.feet.y - h - 6, m === 'strong' ? 'Strong' : 'Resisted', { fontFamily: FONT, fontSize: Math.round(18 * k) + 'px', color: m === 'strong' ? '#8ff0a0' : '#f6c27a', fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 1).setName('mark-' + id));
       }
       layer.add(kitButton(this, W / 2, this.stage.height * 0.08 + 48 * k, 'Cancel', 120 * k, 36 * k, () => done(null), 'secondary'));
     });

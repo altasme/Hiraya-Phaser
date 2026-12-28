@@ -30,7 +30,7 @@ const cap = (s: string): string => s.replace(/^./, (x) => x.toUpperCase());
 export function handOf(view: SView, d: GameData): CardView[] {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; if (!cur || cur.side !== "player") return [];
   const legal = new Map<string, LegalAction>(); for (const a of view.legal) if (a.type === "card") legal.set(a.cardId, a);
-  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, type: cap(c?.type ?? c?.category ?? "elemental"), desc: c?.effect_words?.length ? c.effect_words.join(" · ") : (c?.description ?? ""), playable: legal.has(id) }; });
+  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.effect_words?.length ? c.effect_words.join(" · ") : (c?.description ?? ""), playable: legal.has(id) }; });
 }
 
 export function toPresentationView(view: SView, d: GameData): PView {
@@ -55,7 +55,7 @@ export function toPresentationEvents(events: SEvent[], view: SView, before: Batt
       }
       case "damage": out.push({ t: "damage", target: e.uid, amount: e.amount, mod: MODS(e.elementMod), guarded: e.guarded, hp: e.hp }); break;
       case "dot": out.push({ t: "damage", target: e.uid, amount: e.damage, mod: 100, hp: e.hp }); out.push({ t: "log", text: m.describe(e) }); break;
-      case "heal": out.push({ t: "heal", target: e.uid, amount: e.amount, hp: e.hp }); break;
+      case "heal": if (e.amount <= 0) break; out.push({ t: "heal", target: e.uid, amount: e.amount, hp: e.hp }); break;
       case "status_applied": { const s = asStatus(e.status); if (s) out.push({ t: "status", target: e.uid, status: s, applied: true }); break; }
       case "status_expired": { const s = asStatus(e.status); if (s) out.push({ t: "status", target: e.uid, status: s, applied: false }); break; }
       case "defend": out.push({ t: "defend", actor: e.uid }); break;

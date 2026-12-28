@@ -142,7 +142,7 @@ try {
     const ok = a.cards.length > 0 && a.cards.every((c) => c.texts.every((x) => inside(x.b, c.rect))) && a.cards.every((c) => a.actions.every((b) => !hit(c.rect, b)));
     step("live dock: every card text is inside its card and no card overlaps an action button", ok, `${a.cards.length} cards, ${a.actions.length} buttons`); }
   // play: click only what the screen offers
-  const targetFirst = async () => { const names = await page.evaluate(() => { const g = window.__game; const out = []; const walk = (l) => { for (const o of l) { if (o.name?.startsWith("target-") || o.name?.startsWith("option-")) out.push(o.name); if (o.list) walk(o.list); } }; for (const sc of g.scene.getScenes(true)) walk(sc.children.list); return out; }); if (names.length) { await click(names[0]); return true; } return false; };
+  const targetFirst = async () => { const names = await page.evaluate(() => { const g = window.__game; const out = []; const walk = (l) => { for (const o of l) { if (o.name?.startsWith("target-") || o.name?.startsWith("option-")) out.push(o.name); if (o.list) walk(o.list); } }; for (const sc of g.scene.getScenes(true)) walk(sc.children.list); return out; }); if (names.length) { if (!globalThis.__tpShot && names.some((n) => n.startsWith("target-"))) { globalThis.__tpShot = true; await sleep(300); await page.screenshot({ path: join(OUT, "target_pick.png") }); } await click(names[0]); return true; } return false; };
   let guard = 0; let usedCapsule = false;
   while (guard++ < 800 && !(await has("continue"))) {
     const v = lastView(cmark); const foe = v && Object.values(v.state.units).find((u) => u.side === "enemy" && !u.fainted);

@@ -4,7 +4,7 @@ import type Phaser from "phaser";
 import type { BattleScene } from "./BattleScene";
 import type { BattleView, LegalAction } from "../net/protocol";
 import { makeCommand } from "../net/realtime";
-import { actionGroups, BattleModel } from "./model";
+import { actionGroups, BattleModel, effectiveness } from "./model";
 import { toPresentationEvents, toPresentationView } from "./adapter";
 import type { CardView } from "./presentation";
 import { services } from "../services";
@@ -55,10 +55,17 @@ export class LiveBattle {
     const uid = this.view.state.current; if (!uid) return; const cmd = makeCommand(a, uid, this.view.state.seq, choice); if (!cmd) return;
     this.sent.push({ type: cmd.type, seq: cmd.seq }); this.scene.setActions([]); this.scene.lockCards(); services.rt.sendCommand(this.view.id, cmd, "cmd");
   }
-  private async choose(targets: string[] | "auto", prompt: string): Promise<string | "auto" | null> { if (targets === "auto") return "auto"; if (targets.length === 1) return targets[0]!; return this.scene.pickTarget(targets, prompt); }
+  private async choose(targets: string[] | "auto", prompt: string, cardId?: string): Promise<string | "auto" | null> { if (targets === "auto") return "auto"; if (targets.length === 1) return targets[0]!; return this.scene.pickTarget(targets, prompt, this.marks(targets, cardId)); }
+  /** Strong / Resisted per candidate for a damaging card (the server's own attack table, shown BEFORE the pick; D-DES-097). */
+  private marks(targets: string[], cardId?: string): Record<string, "strong" | "resisted" | "neutral"> {
+    const c = cardId ? services.data.cards[cardId] : undefined; const out: Record<string, "strong" | "resisted" | "neutral"> = {};
+    if (!c || c.element === "none" || !(c.effect_words?.[0] ?? "").startsWith("Hits")) return out;
+    for (const t of targets) { const u = this.view.state.units[t]; if (!u || u.side === "player") continue; const mod = services.data.attackTable.matrix[c.element]?.[u.element]; if (mod !== undefined) out[t] = effectiveness(mod); }
+    return out;
+  }
   async card(c: CardView): Promise<void> {
     if (this.asking) return; const a = this.view.legal.find((x) => x.type === "card" && x.cardId === c.id); if (!a || a.type !== "card") return;
-    this.asking = true; try { const t = await this.choose(a.targets, "Choose a target"); if (t) this.send(a, t === "auto" ? "" : t); else this.offer(); } finally { this.asking = false; }
+    this.asking = true; try { const t = await this.choose(a.targets, "Choose a target", a.cardId); if (t) this.send(a, t === "auto" ? "" : t); else this.offer(); } finally { this.asking = false; }
   }
   async action(id: string): Promise<void> {
     if (this.asking) return; this.asking = true;
