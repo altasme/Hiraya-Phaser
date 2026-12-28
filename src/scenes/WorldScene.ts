@@ -12,7 +12,7 @@ import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
 import { battleMusic, footstep, sfx, worldMusic, worldResumed } from '../audio/hooks';
-import { CREATOR_TEST, ensureLookTexture } from '../world/looktex';
+import { CREATOR_TEST, ensureLookTexture, preloadLayers } from '../world/looktex';
 import { Tamer, FRAME, TAMER_USE_TEST, type Dir } from '../world/tamer';
 import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
@@ -92,6 +92,8 @@ export class WorldScene extends Phaser.Scene {
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
     if (CREATOR_TEST && services.myLook) this.sprite.setTexture(ensureLookTexture(this, services.myLook), 0);   // ?creator=test: draw the saved look
+    this.walkKey = this.sprite.texture.key;
+    if (CREATOR_TEST && services.myLook) { const lk = services.myLook; void preloadLayers(lk.gender, 1, 'run').then(() => { this.runKey = ensureLookTexture(this, lk, 1, 'run'); }, () => { /* no run sheet: keep the walk cycle */ }); }   // run v2: the run frames while Run is held
 
     this.buildAmbient();
     this.buildOverBand();
@@ -343,7 +345,8 @@ export class WorldScene extends Phaser.Scene {
       onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
       onLeft: (persisted) => {
-        ctl.locked = false; this.panelOpen = false; this.waiting = persisted; this.tr = null;
+        ctl.locked = false; this.panelOpen = false; this.waiting = persisted && !this.dropped; this.tr = null;
+        if (this.dropped) { this.dropped = false; this.entryFailed = false; this.refreshHud(); return; }
         if (this.entryFailed) { this.entryFailed = false; this.refreshHud(); toast(this, "Your formation can't battle yet. Set it in the Party menu.", 4000, 'error'); this.time.delayedCall(300, () => this.openUi('formation')); return; }
         ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud();
       },
@@ -404,6 +407,8 @@ export class WorldScene extends Phaser.Scene {
     sfx('encounter');   // ?audio=test only
     services.flow.confirm();
   }
+  private dropped = false;
+  private walkKey = ''; private runKey = '';
   private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
   /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
   private entryRefused(code: string): void {
@@ -412,7 +417,7 @@ export class WorldScene extends Phaser.Scene {
     // any refusal (encounter_expired, not_found, ...) resets locally at once: do not wait for a server answer that may never come, or the Tamer stays frozen
     const flow = services.flow; flow.phase = 'idle'; const id = flow.battleId; flow.battleId = ''; services.ctl.locked = false; this.panelOpen = false; this.waiting = false; this.tamer.held = ''; this.touchDir = ''; this.route = [];
     if (formation) { services.ctl.status = "Your formation can't battle yet. Set it in the Party menu."; toast(this, services.ctl.status, 4000, 'error'); this.entryFailed = false; this.time.delayedCall(300, () => this.openUi('formation')); }
-    else { services.ctl.status = errorText(code, { kind: flow.lastKind === 'wild' || !this.encNpc ? 'wild' : 'npc' }); toast(this, services.ctl.status, 3500, 'info'); }
+    else { services.ctl.status = ''; this.dropped = true; this.time.delayedCall(3000, () => { this.dropped = false; }); }   // Director: an invalid or expired encounter is skipped as if nothing happened: no text, no toast, no Resume button
     this.scene.stop('UI'); services.rt?.worldResume?.('world');
     if (id) { try { services.rt?.cancelBattle?.(id, 'cancel'); } catch { /* best effort: the server may already have ended it */ } }
   }
@@ -431,7 +436,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeOut(180, 0, 0, 0);                                                         // a battle that was already running (reload): short fade
     this.cameras.main.once('camerafadeoutcomplete', runBattle);
   }
-  private onBattleAbort = (code: string): void => { if (!this.scene.isSleeping()) return; this.endBattle(); services.ctl.status = errorText(code, { kind: this.encNpc ? 'npc' : 'wild' }); toast(this, services.ctl.status, 3500, 'info'); this.refreshHud(); };
+  private onBattleAbort = (code: string): void => { if (!this.scene.isSleeping()) return; this.endBattle(); services.ctl.status = ''; this.refreshHud(); };
   private endBattle(): void {
     worldResumed();   // ?audio=test only
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
@@ -574,6 +579,7 @@ export class WorldScene extends Phaser.Scene {
     const ph0 = this.tamer.walkPhase; this.tamer.update(time, realDt);
     if (this.tamer.movedNow && Math.floor(this.tamer.walkPhase * 2) !== Math.floor(ph0 * 2)) footstep();   // ?audio=test only: a step at phase 0 and 0.5
     const px = (this.tamer.rx + 0.5) * T, py = (this.tamer.ry + 0.5) * T;
+    const wantKey = this.tamer.running && this.runKey ? this.runKey : this.walkKey; if (this.walkKey && this.sprite.texture.key !== wantKey) this.sprite.setTexture(wantKey);
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);

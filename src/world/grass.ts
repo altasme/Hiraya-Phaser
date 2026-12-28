@@ -12,7 +12,7 @@ const T = 64, CELL_H = 204, BAKES_PER_FRAME = 2, NEAR = 3, KEEP = 6, LOAD_DIST =
 export type Family = 'grass' | 'reeds';
 interface PatchFile { patches: Array<{ id: string; tiles: Array<[number, number]> }> }
 interface Cell { x: number; y: number; v: number; m: number }
-interface Live { cell: Cell; back: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image | null; frontKey: string; baked: boolean; near: boolean; phase: number; rustleUntil: number }
+interface Live { cell: Cell; back: Phaser.GameObjects.Image; front: Phaser.GameObjects.Image | null; frontKey: string; baked: boolean; near: boolean; phase: number; rustleUntil: number; side: number }
 type Occluder = Phaser.GameObjects.Image;
 export interface Avoid { npcs: Array<{ x: number; y: number }>; pois: Array<{ x: number; y: number }>; extra: Array<[number, number, number, number]> }
 
@@ -73,13 +73,18 @@ export class TallGrass {
     for (let i = 0; i < BAKES_PER_FRAME && this.queue.length; i++) { const l = this.queue.shift()!; if (this.live.get(l.cell.x + ',' + l.cell.y) === l && !l.near) this.setNear(l); }
     if (tamer) {
       const tx = Math.round(tamer.rx), ty = Math.round(tamer.ry), key = tx + ',' + ty;
-      if (key !== this.lastTile) { this.lastTile = key; if (this.cells.has(key)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) l.rustleUntil = now + 700; } }
+      if (key !== this.lastTile && this.fam === 'reeds') {
+        // Director: reeds stand still and only move when a Tamer comes close. Clumps within 2 tiles bend away from the Tamer for a moment, then settle back to rest.
+        this.lastTile = key; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) { l.rustleUntil = now + 800; l.side = dx < 0 ? -1 : 1; } }
+      } else if (key !== this.lastTile) { this.lastTile = key; if (this.cells.has(key)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) l.rustleUntil = now + 700; } }
     }
     if (this.t0 < 0) this.t0 = now;
     if (!TallGrass.calm && now - this.t0 > 8000) { const fps = this.scene.game.loop.actualFps; if (fps < 24) { if (!this.lowSince) this.lowSince = now; else if (now - this.lowSince > 4000) TallGrass.calm = true; } else this.lowSince = 0; }
     for (const l of this.live.values()) {
       if (TallGrass.calm) { if (l.back.frame.name !== '0') { l.back.setFrame('0'); l.front?.setFrame('0'); } continue; }
-      const step = now < l.rustleUntil ? 90 : 260, f = String((Math.floor(now / step) + l.phase) % 3);
+      let f: string;
+      if (this.fam === 'reeds') { const left = l.rustleUntil - now; f = left <= 0 ? '0' : left > 560 ? (l.side > 0 ? '2' : '1') : left > 320 ? (l.side > 0 ? '1' : '2') : left > 120 ? (l.side > 0 ? '2' : '1') : '0'; }   // bend away, rebound, small bend, rest
+      else { const step = now < l.rustleUntil ? 90 : 260; f = String((Math.floor(now / step) + l.phase) % 3); }
       if (l.back.frame.name !== f) { l.back.setFrame(f); l.front?.setFrame(f); }
     }
   }
@@ -101,7 +106,7 @@ export class TallGrass {
   private create(c: Cell): void {
     const sc = this.scene, ck = this.composite(c); if (!ck) return;
     const img = sc.add.image(c.x * T, (c.y + 1) * T, ck, '0').setOrigin(0, 1).setDepth(3.6);
-    this.live.set(c.x + ',' + c.y, { cell: c, back: img, front: null, frontKey: this.keyOf(c.v, c.m, 'front'), baked: false, near: false, phase: (c.x * 7 + c.y * 13) % 3, rustleUntil: 0 });
+    this.live.set(c.x + ',' + c.y, { cell: c, back: img, front: null, frontKey: this.keyOf(c.v, c.m, 'front'), baked: false, near: false, phase: (c.x * 7 + c.y * 13) % 3, rustleUntil: 0, side: 1 });
   }
   /** Near the Tamer: split into the flat back layer and a front layer (baked with the props behind its row erased, or the shared strip when nothing is behind). */
   private setNear(l: Live): void {

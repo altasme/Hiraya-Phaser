@@ -10,7 +10,8 @@ for (const mode of ["pending", "transition"]) {
   const r = await page.evaluate((mode) => { const h = window.__hiraya, s = h.services, w = h.scene; s.flow.phase = "pending"; s.flow.battleId = "ghost"; s.ctl.locked = true; w.panelOpen = true;
     if (mode === "transition") w.tr = { cancel() {} }; s.flow.hooks.onError("encounter_expired"); return { phase: s.flow.phase, locked: s.ctl.locked, panel: w.panelOpen, status: s.ctl.status, tr: !!w.tr }; }, mode);
   step(mode + ": phase idle, unlocked, panel closed, no transition", r.phase === "idle" && !r.locked && !r.panel && !r.tr, JSON.stringify(r));
-  step(mode + ": no raw code shown", !/encounter_expired/.test(r.status) && /moved on|ended/i.test(r.status), r.status);
+  step(mode + ": skipped silently (no status text, no raw code)", r.status === "", r.status);
+  const wt = await page.evaluate(() => { const h = window.__hiraya; h.services.flow.hooks.onLeft(true); return h.scene.waiting; }); step(mode + ": a persisted cancel does not raise the Resume button", wt === false, String(wt));
   const x0 = await page.evaluate(() => window.__hiraya.services.ctl.x); await page.evaluate(() => window.__hiraya.hold("right")); await sleep(900); await page.evaluate(() => window.__hiraya.hold("")); const x1 = await page.evaluate(() => window.__hiraya.services.ctl.x);
   step(mode + ": the Tamer can move again", x1 !== x0, x0 + "->" + x1);
 }

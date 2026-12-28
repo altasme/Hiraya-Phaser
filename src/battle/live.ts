@@ -28,7 +28,7 @@ export class LiveBattle {
       rt.on("serverError", (code) => {
         if (this.view.status !== "active") return;
         // the encounter is gone on the server (expired / not found): leave the battle and give the Tamer back, never loop on the same refused action
-        if (code === "encounter_expired" || code === "not_found") { scene.setTicker(errorText(code, { kind: "wild" })); scene.time.delayedCall(1200, () => scene.game.events.emit("battle-abort", code)); return; }
+        if (code === "encounter_expired" || code === "not_found") { scene.game.events.emit("battle-abort", code); return; }
         scene.setTicker(errorText(code)); this.offer();
       }),
     );

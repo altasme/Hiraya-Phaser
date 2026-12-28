@@ -32,6 +32,8 @@ export class Tamer {
   held: Dir | '' = '';              // the one direction currently walked (4-direction only; with two keys the scene passes the most recently pressed)
   movedNow = false;
   private queue: Tile[] = []; private easing = false;
+  /** Run v2 (ART): the run cycle is 128 ground px (the walk's is 96), so the run frames advance by distance / 128. */
+  private runPhase = 0;
   private phase = 0; private wasWalking = false; private walkBegan = 0; private stoppedAt = -1e9; private lastMoveAt = -1e9;
   /** meters of progress this frame, for tests and the velocity-driven animation */
   speedTilesPerS = 0;
@@ -79,7 +81,7 @@ export class Tamer {
     if (!this.queue.length) this.easing = false;
     this.rx = this.fx; this.ry = this.fy;   // drawn = path position: tile steps only, no diagonal
     const drawn = Math.hypot(this.rx - px0, this.ry - py0);
-    this.phase = (this.phase + (drawn * 64) / PX) % 1;
+    this.phase = (this.phase + (drawn * 64) / PX) % 1; this.runPhase = (this.runPhase + (drawn * 64) / 128) % 1;
     this.speedTilesPerS = dtMs > 0 ? drawn / (dtMs / 1000) : 0;
     this.vx = dtMs > 0 ? (this.rx - px0) / (dtMs / 1000) : 0; this.vy = dtMs > 0 ? (this.ry - py0) / (dtMs / 1000) : 0;
     moved = drawn; this.movedNow = drawn > 1e-9;
@@ -96,8 +98,8 @@ export class Tamer {
       const w = this.movedNow || (!!this.held && now - this.lastMoveAt <= 50);
       if (w && !this.wasWalking) this.walkBegan = now;
       this.wasWalking = w; let c: number;
-      if (w) c = now - this.walkBegan < START_MS ? START_COLUMN : IDLE_FRAMES + (Math.floor(this.phase * WALK_FRAMES + 0.0001) % WALK_FRAMES);
-      else { this.phase = 0; c = Math.floor(now / 1000 * IDLE_FPS) % IDLE_FRAMES; }
+      if (w) c = now - this.walkBegan < START_MS ? START_COLUMN : IDLE_FRAMES + (Math.floor((this.running ? this.runPhase : this.phase) * WALK_FRAMES + 0.0001) % WALK_FRAMES);
+      else { this.phase = 0; this.runPhase = 0; c = Math.floor(now / 1000 * IDLE_FPS) % IDLE_FRAMES; }
       return ROW[this.facing] * COLS + c;
     }
     const walking = now - this.lastMoveAt <= (this.held ? LINGER_MS : 40);
