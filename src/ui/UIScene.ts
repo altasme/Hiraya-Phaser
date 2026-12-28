@@ -464,19 +464,23 @@ export class UIScene extends Phaser.Scene {
 
   s_harvest(W: number, H: number, k: number): void {
     const b = this.beasts.find(x => x.id === this.selected), pv = this.harvestPv;
-    const w = Math.min(W * 0.94, 600 * k), h = 480 * k, p = this.card(w, h, `Harvest ${b ? nameOf(b.speciesId) : ''}?`, k);
+    const w = Math.min(W * 0.94, 720 * k), h = Math.min(H * 0.94, 420 * k), p = this.card(w, h, `Harvest ${b ? nameOf(b.speciesId) : ''}?`, k);
     if (!b || !pv) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); p.add(button(this, 0, 120 * k, 'Back', 160 * k, 40 * k, () => void this.show('collection'), 'secondary')); return; }
     if (!pv.eligible) {
       const why = pv.reason === 'starter' ? str(services.data, 'ui.reason.starter_not_harvestable', true) || "Your starter Beast can't be harvested." : pv.reason === 'demo_tamed' ? 'A Beast tamed in this test build can never be harvested.' : pv.reason === 'too_low' ? `It reaches a harvest level in ${pv.next?.levelsRemaining ?? '?'} levels.` : 'Not available.';
       p.add(text(this, 0, -30 * k, why, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5)); p.add(button(this, 0, 90 * k, 'Keep my Beast', 220 * k, 42 * k, () => void this.show('collection'), 'secondary')); return;
     }
-    const be = (pv.beMicro ?? 0) / 1e6;
-    p.add(text(this, 0, -90 * k, '⚠ Harvesting is PERMANENT.', 22 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
-    p.add(text(this, 0, -52 * k, `⚠ ${nameOf(b.speciesId)} (Lv ${pv.level}) cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k }, lineSpacing: 4 }).setOrigin(0.5, 0));
-    const ring = this.add.graphics(); p.add(ring); const cy = 80 * k, rad = 38 * k; const lab = text(this, 0, cy, '', 16 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0.5); p.add(lab);
-    const draw = (f: number): void => { ring.clear().lineStyle(8 * k, 0x3a2d20).strokeCircle(0, cy, rad); if (f > 0) ring.lineStyle(8 * k, 0xe0836a).beginPath().arc(0, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath(); lab.setText(f > 0 ? `${Math.round(f * 100)}%` : ''); }; draw(0);
+    // ART screen audit rev 3 (m_harvest): coral-edged dialog, full-body art on the left, the permanent warning and the server's BE amount on the right, Keep it (ghost) and the coral hold-to-harvest button both 44+ px. The 2 s hold is kept (safer than a tap; Harvest is never a default action).
+    const be = (pv.beMicro ?? 0) / 1e6, bh = Math.max(44, 46 * k), pad = 28 * k, aw = w * 0.3, rx = -w / 2 + pad + aw + 20 * k, rw = w / 2 - pad - rx, top = -h / 2 + 76 * k, by = h / 2 - 24 * k - bh / 2, sp = services.data.species[b.speciesId], acc = accentOf(sp?.element ?? '');
+    p.add(this.add.rectangle(0, 0, w, h).setStrokeStyle(4, 0xe0654f, 1).setFillStyle(0, 0));
+    p.add([this.add.rectangle(-w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw, by - bh / 2 - 12 * k - top, 0x0e2a2e, 1).setStrokeStyle(2, 0x2b5a5e, 1), ...glow(this, -w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw * 0.9, (by - top) * 0.4, acc, 0.4), bodyArt(this, b.speciesId, -w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw - 16 * k, by - bh / 2 - 12 * k - top - 16 * k)]);
+    p.add(text(this, rx, top, 'Harvesting is PERMANENT.', 19 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0));
+    p.add(text(this, rx, top + 30 * k, `${nameOf(b.speciesId)} (Lv ${pv.level}) leaves your collection for good: it cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 14 * k, COL.cream, { wordWrap: { width: rw }, lineSpacing: 4 }).setOrigin(0, 0));
+    const ring = this.add.graphics(); p.add(ring); const rad = 17 * k, cy = by - bh / 2 - 12 * k - rad - 2 * k, cxr = rx + rad + 4 * k; const lab = text(this, cxr + rad + 10 * k, cy, 'Press and hold the red button for 2 seconds.', 13 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0, 0.5); p.add(lab);
+    const draw = (f: number): void => { ring.clear().lineStyle(6 * k, 0x3a2d20).strokeCircle(cxr, cy, rad); if (f > 0) ring.lineStyle(6 * k, 0xe0836a).beginPath().arc(cxr, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath(); lab.setText(f > 0 ? `${Math.round(f * 100)}%` : 'Press and hold the red button for 2 seconds.'); }; draw(0);
     const key = newIdemKey(); let t0 = 0, holding = false, done = false;
-    const hold = button(this, 0, 156 * k, 'Hold to harvest permanently', w - 100 * k, 48 * k, () => undefined, 'danger'); hold.setName('harvest-hold'); p.add(hold);
+    const kw = rw * 0.38, hw = rw - kw - 10 * k;
+    const hold = button(this, rx + kw + 10 * k + hw / 2, by, 'Hold to harvest', hw, bh, () => undefined, 'danger'); hold.setName('harvest-hold'); p.add(hold);
     const hit = hold.list[hold.list.length - 1] as Phaser.GameObjects.Rectangle;
     const stop = (): void => { holding = false; if (!done) draw(0); };
     hit.on('pointerdown', () => { holding = true; t0 = this.time.now; }); hit.on('pointerup', stop); hit.on('pointerout', stop);
@@ -484,7 +488,7 @@ export class UIScene extends Phaser.Scene {
       if (!holding || done) return; const f = Math.min(1, (this.time.now - t0) / 2000); draw(f);
       if (f >= 1) { done = true; const r = await services.api.harvest(b.id, key, pv.beMicro ?? 0); if (r.ok) { toast(this, 'Harvested.', 2200, 'ok'); this.selected = ''; await this.show('collection'); } else { this.say(r.code === 'reward_changed' ? 'The Beast changed. Open it again.' : fail(r), 'error'); done = false; draw(0); holding = false; } }
     } }));
-    p.add(button(this, 0, 210 * k, 'Keep my Beast', 200 * k, 36 * k, () => void this.show('collection'), 'ghost').setName('harvest-cancel'));
+    p.add(button(this, rx + kw / 2, by, 'Keep it', kw, bh, () => void this.show('collection'), 'ghost').setName('harvest-cancel'));
   }
 
   // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
