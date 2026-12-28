@@ -1,0 +1,71 @@
+{
+ "front": {
+  "scale": 0.93,
+  "dx": 39.4,
+  "dy": 61.6,
+  "head_bbox": [
+   122,
+   396,
+   365,
+   617
+  ],
+  "px_outside_approved_silhouette": 222,
+  "head_width_px": 244,
+  "chin_y": 617,
+  "max_depth_outside_px_1536": 6.1,
+  "max_depth_outside_game_px": 0.98
+ },
+ "side": {
+  "scale": 0.85,
+  "dx": 125.3,
+  "dy": 127.5,
+  "head_bbox": [
+   641,
+   438,
+   834,
+   632
+  ],
+  "px_outside_approved_silhouette": 87,
+  "head_width_px": 194,
+  "max_depth_outside_px_1536": 5.7,
+  "max_depth_outside_game_px": 0.92
+ },
+ "back": {
+  "scale": 0.9,
+  "dx": 95.5,
+  "dy": 83.3,
+  "head_bbox": [
+   1096,
+   409,
+   1326,
+   594
+  ],
+  "px_outside_approved_silhouette": 29,
+  "head_width_px": 231,
+  "max_depth_outside_px_1536": 3.7,
+  "max_depth_outside_game_px": 0.59
+ },
+ "ref": {
+  "front_ear_outer_x": [
+   126,
+   362
+  ],
+  "front_ear_bottom_y": 577,
+  "front_chin_y_approx": 628,
+  "side_ear_centre": [
+   722,
+   578
+  ],
+  "side_nose_tip": [
+   837,
+   593
+  ],
+  "side_jaw_bottom_y": 630,
+  "back_ear_outer_x": [
+   1100,
+   1324
+  ],
+  "back_ear_bottom_y": 581
+ },
+ "note": "game px = 1536-sheet px x about 0.16 (approved head about 236 px wide = about 38 game px); outside = bald-head pixels beyond the approved hair+head+body silhouette"
+}
