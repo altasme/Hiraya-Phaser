@@ -15,3 +15,7 @@ Female top-to-bottom: front 225, side 217, back 195 (back ends at the nape). Mal
 ## v4 (QA: v3b back ears still failed, 40-50 px above the front ears, read as stubs)
 `fixed_female_v4.png`, `fixed_male_v4.png` (use these; v3 files kept for history). The BACK view is now built from the placed FRONT head itself (`backfromfront.py`): same silhouette, same ears at the same height and outline weight, nose and mouth erased to skin, ear gaps filled and inner-ear detail flattened into a plain back-of-ear shape. Back height = front height (female 225, male 239); dome top still y402 in all views. `ears_close_v4.png` = back (left) vs front (right) close-up, female top, male bottom.
 Weak: faint vertical smudges remain where the ears join the skull (male more than female); back view is the front silhouette (chin line and jaw width are the front's, there is no separate nape shape); eyeball gate only; nothing wired.
+
+## v5 (QA: v4 right-ear notch/hole on the female; skull outline lost at the ear join)
+`fixed_female_v5.png`, `fixed_male_v5.png` (use these). `joinfix.py` on the v4 back view: holes/notches filled (female right ear), leftover shading smudges in the ear-join band flattened, and one continuous skull outline drawn across each ear join (same colour and weight as the dome outline). `ears_close_v5.png` = back vs front close-up.
+Weak: the join line is a straight-ish drawn line (male: it runs slightly long at the bottom, a small tick where the jaw turns in); faint residue of shading remains near the male joins; eyeball gate only; nothing wired.
