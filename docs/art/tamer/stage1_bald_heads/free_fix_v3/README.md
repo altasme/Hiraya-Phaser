@@ -19,3 +19,9 @@ Weak: faint vertical smudges remain where the ears join the skull (male more tha
 ## v5 (QA: v4 right-ear notch/hole on the female; skull outline lost at the ear join)
 `fixed_female_v5.png`, `fixed_male_v5.png` (use these). `joinfix.py` on the v4 back view: holes/notches filled (female right ear), leftover shading smudges in the ear-join band flattened, and one continuous skull outline drawn across each ear join (same colour and weight as the dome outline). `ears_close_v5.png` = back vs front close-up.
 Weak: the join line is a straight-ish drawn line (male: it runs slightly long at the bottom, a small tick where the jaw turns in); faint residue of shading remains near the male joins; eyeball gate only; nothing wired.
+
+## v6 (Director via QA: "use the method used for the male to fix the female"; QA: male back jaw notches)
+`fixed_female_v6.png`, `fixed_male_v6.png` (use these). `female_vs_male_v6.png` = front/side/back close-ups, female left, male right.
+- FEMALE front ears built the male way (`femalefront_v6.py`): the male front ear (solid, inner-ear shading, continuous outline) is transplanted, recoloured to the female skin and outline colour, and aligned to her skull edge; no see-through gaps. Her face shape and dome line are unchanged. The female back is rebuilt from that fixed front (`backfromfront.py` + `joinfix.py`), side unchanged.
+- MALE back (`malejaw.py`): the two stepped jaw notches are gone: the skull outline is one smooth polynomial curve dome to chin, ears tucked behind it, ear lobes closed with an outline.
+Weak: transplanted ear outline is slightly thinner/different in places; female right front ear has a flat-ish bottom edge; faint seam where the transplanted ear meets the skull; male back ear-bottom closure is a drawn short line; back views remain redrawn from front; eyeball gate only; nothing wired.
