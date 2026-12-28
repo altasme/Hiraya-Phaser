@@ -73,18 +73,16 @@ export class TallGrass {
     for (let i = 0; i < BAKES_PER_FRAME && this.queue.length; i++) { const l = this.queue.shift()!; if (this.live.get(l.cell.x + ',' + l.cell.y) === l && !l.near) this.setNear(l); }
     if (tamer) {
       const tx = Math.round(tamer.rx), ty = Math.round(tamer.ry), key = tx + ',' + ty;
-      if (key !== this.lastTile && this.fam === 'reeds') {
-        // Director: reeds stand still and only move when a Tamer comes close. Clumps within 2 tiles bend away from the Tamer for a moment, then settle back to rest.
+      if (key !== this.lastTile) {
+        // Director: reeds and tall grass stand still and only move when a Tamer comes close. Clumps within 2 tiles bend away from the Tamer for a moment, then settle back to rest.
         this.lastTile = key; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) { l.rustleUntil = now + 800; l.side = dx < 0 ? -1 : 1; } }
-      } else if (key !== this.lastTile) { this.lastTile = key; if (this.cells.has(key)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) l.rustleUntil = now + 700; } }
+      }
     }
     if (this.t0 < 0) this.t0 = now;
     if (!TallGrass.calm && now - this.t0 > 8000) { const fps = this.scene.game.loop.actualFps; if (fps < 24) { if (!this.lowSince) this.lowSince = now; else if (now - this.lowSince > 4000) TallGrass.calm = true; } else this.lowSince = 0; }
     for (const l of this.live.values()) {
       if (TallGrass.calm) { if (l.back.frame.name !== '0') { l.back.setFrame('0'); l.front?.setFrame('0'); } continue; }
-      let f: string;
-      if (this.fam === 'reeds') { const left = l.rustleUntil - now; f = left <= 0 ? '0' : left > 560 ? (l.side > 0 ? '2' : '1') : left > 320 ? (l.side > 0 ? '1' : '2') : left > 120 ? (l.side > 0 ? '2' : '1') : '0'; }   // bend away, rebound, small bend, rest
-      else { const step = now < l.rustleUntil ? 90 : 260; f = String((Math.floor(now / step) + l.phase) % 3); }
+      const left = l.rustleUntil - now; const f = left <= 0 ? '0' : left > 560 ? (l.side > 0 ? '2' : '1') : left > 320 ? (l.side > 0 ? '1' : '2') : left > 120 ? (l.side > 0 ? '2' : '1') : '0';   // still at rest; bend away, rebound, small bend, rest
       if (l.back.frame.name !== f) { l.back.setFrame(f); l.front?.setFrame(f); }
     }
   }

@@ -266,7 +266,7 @@ export class UIScene extends Phaser.Scene {
 
   // ---- beasts ---------------------------------------------------------------------------------------------------------------------------------------------------
   s_collection(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.97, 1100 * k), h = Math.min(H * 0.94, 640 * k), p = this.card(w, h, 'Your Beasts', k);
+    const w = Math.min(W * 0.97, 1100 * k), h = Math.min(H * 0.94, 640 * k), p = this.card(w, h, 'Beastiary', k);
     const lw = w * 0.4, x0 = -w / 2 + 28 * k + lw / 2, rowH = Math.max(58, 62 * k), maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!this.beasts.length) { p.add(text(this, 0, 0, 'No Beasts yet.', 20 * k, COL.dim).setOrigin(0.5)); return; }
@@ -341,7 +341,7 @@ export class UIScene extends Phaser.Scene {
       else p.add([text(this, x, -h * 0.15, '+', 40 * k, '#45b6d8', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, -h * 0.12 + h * 0.08, '(empty)\nTap to place a Beast', 13 * k, COL.dim, { align: 'center' }).setOrigin(0.5)]);
     });
     const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(pool.length, 1) - 8 * k);
-    p.add(text(this, cx0 - areaW / 2, py - 24 * k, `Reserve (${m.reserve.length}/3) and collection`, 13 * k, COL.dim));
+    p.add(text(this, cx0 - areaW / 2, py - 24 * k, `Reserve (${m.reserve.length}/3) and Beastiary`, 13 * k, COL.dim));
     pool.slice(0, 8).forEach((id, i) => {
       const b = m.beasts.get(id)!; const x = cx0 - areaW / 2 + chipW / 2 + i * (chipW + 8 * k), inRes = m.reserve.includes(id);
       const chip = this.add.rectangle(x, py + 22 * k, chipW, 56 * k, id === sel ? 0x33261a : COL.panel2).setStrokeStyle(id === sel ? 3 : 1, id === sel ? COL.goldHi : inRes ? COL.gold : 0x5a4d38).setInteractive({ useHandCursor: true }); chip.setName('pool-' + id);
@@ -475,7 +475,7 @@ export class UIScene extends Phaser.Scene {
     p.add(this.add.rectangle(0, 0, w, h).setStrokeStyle(4, 0xe0654f, 1).setFillStyle(0, 0));
     p.add([this.add.rectangle(-w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw, by - bh / 2 - 12 * k - top, 0x0e2a2e, 1).setStrokeStyle(2, 0x2b5a5e, 1), ...glow(this, -w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw * 0.9, (by - top) * 0.4, acc, 0.4), bodyArt(this, b.speciesId, -w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw - 16 * k, by - bh / 2 - 12 * k - top - 16 * k)]);
     p.add(text(this, rx, top, 'Harvesting is PERMANENT.', 19 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0));
-    p.add(text(this, rx, top + 30 * k, `${nameOf(b.speciesId)} (Lv ${pv.level}) leaves your collection for good: it cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 14 * k, COL.cream, { wordWrap: { width: rw }, lineSpacing: 4 }).setOrigin(0, 0));
+    p.add(text(this, rx, top + 30 * k, `${nameOf(b.speciesId)} (Lv ${pv.level}) leaves your Beastiary for good: it cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 14 * k, COL.cream, { wordWrap: { width: rw }, lineSpacing: 4 }).setOrigin(0, 0));
     const ring = this.add.graphics(); p.add(ring); const rad = 17 * k, cy = by - bh / 2 - 12 * k - rad - 2 * k, cxr = rx + rad + 4 * k; const lab = text(this, cxr + rad + 10 * k, cy, 'Press and hold the red button for 2 seconds.', 13 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0, 0.5); p.add(lab);
     const draw = (f: number): void => { ring.clear().lineStyle(6 * k, 0x3a2d20).strokeCircle(cxr, cy, rad); if (f > 0) ring.lineStyle(6 * k, 0xe0836a).beginPath().arc(cxr, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath(); lab.setText(f > 0 ? `${Math.round(f * 100)}%` : 'Press and hold the red button for 2 seconds.'); }; draw(0);
     const key = newIdemKey(); let t0 = 0, holding = false, done = false;
@@ -584,7 +584,7 @@ export class UIScene extends Phaser.Scene {
   }
   /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
   private s_hubRail(W: number, H: number, k: number): void {
-    const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
+    const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Beastiary', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
     const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min((k > 1.05 ? 68 : 60) * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
     const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
     items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); iconify(this, b, ({ collection: 'beasts', formation: 'up', tamercenter: 'ap', wallet: 'bag', quest: 'map' } as Record<string, string>)[s] ?? 'menu', bh); this.root.add(b); });   // ART rail: icon + label
@@ -601,7 +601,7 @@ export class UIScene extends Phaser.Scene {
   s_hub(W: number, H: number, k: number): void {
     if (UI_TEST) { this.s_hubRail(W, H, k); return; }
     const logo = this.add.image(W / 2, H * 0.2, 'logo'); logo.setScale(Math.min((H * 0.26) / logo.height, (W * 0.6) / logo.width)); this.root.add(logo);
-    const labels: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
+    const labels: [string, ScreenName][] = [['Beastiary', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
     labels.forEach(([l, s], i) => { const b = button(this, W / 2, H * 0.42 + i * 58 * k, l, 320 * k, 46 * k, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
     this.root.add(button(this, W / 2, H * 0.42 + labels.length * 58 * k + 10 * k, 'Back to the world', 320 * k, 44 * k, () => this.close(), 'ghost').setName('hub-close'));
     const tip = this.add.rectangle(W / 2 + 190 * k, H * 0.42 + 2 * 58 * k, 30 * k, 30 * k, 0, 0).setInteractive();
