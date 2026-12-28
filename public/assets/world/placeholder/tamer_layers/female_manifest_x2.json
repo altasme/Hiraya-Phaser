@@ -44,7 +44,7 @@
    "tintable": true,
    "blend": "add",
    "gender": "female",
-   "default_tint": "#EEA066",
+   "default_tint": "#ED9F65",
    "gain": 1.25,
    "palette": "skin"
   },
@@ -153,14 +153,14 @@
  "bottom": "skirt",
  "default_check": {
   "max_abs_diff_alpha_ge_128": 20.0,
-  "mean_abs_diff_alpha_ge_128": 0.32994315028190613,
-  "pixels_diff_gt4_alpha_ge_128": 46502,
+  "mean_abs_diff_alpha_ge_128": 0.3335936963558197,
+  "pixels_diff_gt4_alpha_ge_128": 49261,
   "clipped_share": {
    "skin": 0.0,
    "top": 0.0,
    "pants": 0.0,
    "shoes": 0.0,
-   "hair": 0.0001868624050359418,
+   "hair": 0.00019860161100953872,
    "eyes": 0.0
   }
  }
