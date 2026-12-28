@@ -86,7 +86,7 @@ export class UIScene extends Phaser.Scene {
     this.scale.on('resize', () => this.build(), this);
     this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
-    (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
+    (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, toast: (m: string, k: "info" | "ok" | "error") => toast(this, m, 3000, k), screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
     void this.show(this.screenName);
   }
 
@@ -521,7 +521,7 @@ export class UIScene extends Phaser.Scene {
     }
     // ART screen audit rev 3: VICTORY / Defeat title, one card per Beast (full-body art, name + level, EXP bar), Continue
     this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.9).setInteractive());
-    const bh = Math.max(44, 44 * k), titleY = 34 * k + 6, subY = titleY + 30 * k, top = subY + 26 * k, cb = H - 16 * k - bh / 2, bot = cb - bh / 2 - 14 * k, ch = Math.max(120, bot - top);
+    const bh = Math.max(44, 44 * k), titleY = 34 * k + 6, subY = titleY + 30 * k, top = subY + 40 * k, cb = H - 16 * k - bh / 2, bot = cb - bh / 2 - 14 * k, ch = Math.max(120, bot - top);
     const gap = 12 * k, cw = Math.min(250 * k, (W - 48 * k - 2 * gap) / 3), x0 = W / 2 - ((cards.length - 1) * (cw + gap)) / 2;
     this.root.add(text(this, W / 2, titleY, defeat ? 'Defeat' : 'Victory!', (defeat ? 30 : 36) * k, defeat ? '#f0907a' : '#ffc542', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
     this.root.add(text(this, W / 2, subY, defeat ? this.resultLines.join(' ') : this.resultLines[0] ?? '', 13 * k, COL.dim, { align: 'center', wordWrap: { width: W - 60 * k } }).setOrigin(0.5).setName('result-line'));

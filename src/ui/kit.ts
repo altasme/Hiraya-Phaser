@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/hooks';
+import { uiIcon } from './icons';
 import { BUTTON, FONTS, INPUT, PALETTE, RADIUS, TEXT, TONE, type ButtonKind, type ControlState } from './tokens';
 
 // UI kit (ART). Warm dark panels with a gold rule, serif headings: the established Hiraya UI look. Everything scales with `u(scene)` so one layout works from a 1640x720 phone to 1920x1080 desktop.
@@ -99,16 +100,21 @@ export function bar(scene: Phaser.Scene, x: number, y: number, w: number, h: num
 
 /** Transient notification (toast). Stacks at the bottom centre, above touch controls; never covers world art such as the Tamer Center sign. */
 export function toast(scene: Phaser.Scene, msg: string, ms = 2600, kind: 'info' | 'ok' | 'error' = 'info'): void {
-  const { width, height } = scene.scale; const k = u(scene);
-  const edge = TONE[kind].edge; if (kind !== 'info') sfx(kind === 'ok' ? 'toast_ok' : 'toast_error');
-  const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: Math.round(16 * k) + 'px', color: COL.cream, align: 'center', wordWrap: { width: Math.min(width * 0.4, 520 * k) } }).setOrigin(0.5);
-  const w = t.width + 36 * k, h = t.height + 20 * k;
-  const bg = scene.add.rectangle(0, 0, w, h, COL.panel, 0.95).setStrokeStyle(2, edge);
+  // ART screen audit rev 3 (m_toasts): top-centre pill >= 44 px high, 8 px colour edge by type, icon + text, slides down in 160 ms, at most 3 stacked
+  const { width } = scene.scale; const k = u(scene);
+  const edge = ({ ok: 0x3fbf6f, error: 0xe0654f, info: 0x45b6d8 } as const)[kind]; if (kind !== 'info') sfx(kind === 'ok' ? 'toast_ok' : 'toast_error');
+  const fs = Math.max(13, Math.round(15 * k)), icon = Math.round(22 * k);
+  const t = scene.add.text(0, 0, msg, { fontFamily: SANS, fontSize: fs + 'px', color: COL.cream, align: 'left', wordWrap: { width: Math.min(width * 0.6, 520 * k) } }).setOrigin(0, 0.5);
+  const h = Math.max(44, t.height + 20 * k), w = t.width + icon + 8 * k + 44 * k, bg = scene.add.rectangle(0, 0, w, h, 0x12363c, 0.96).setStrokeStyle(2, 0x0a1c20, 1), bar = scene.add.rectangle(-w / 2 + 4 * k, 0, 8 * k, h, edge, 1);
+  const gl = uiIcon(scene, kind === 'ok' ? 'beasts' : kind === 'error' ? 'ap' : 'map', -w / 2 + 28 * k + icon / 2, 0, icon);
+  t.setX(-w / 2 + 28 * k + icon + 8 * k);
   const z = scene.cameras.main.zoom;                                       // a zoomed camera also scales fixed (scroll-factor 0) objects around the screen centre: undo that so the toast is where it says
-  const sx = width / 2, sy = height - 72 * k - h / 2;
-  const c = scene.add.container(width / 2 + (sx - width / 2) / z, height / 2 + (sy - height / 2) / z, [bg, t]).setScrollFactor(0).setScale(1 / z).setDepth(300000).setAlpha(0);
-  scene.tweens.add({ targets: c, alpha: 1, y: c.y - 8 / z, duration: 200 });
-  scene.time.delayedCall(ms, () => scene.tweens.add({ targets: c, alpha: 0, duration: 260, onComplete: () => c.destroy() }));
+  const live = ((scene.data.get('toasts') as Phaser.GameObjects.Container[] | undefined) ?? []).filter((c) => c.active); while (live.length >= 3) { const old = live.shift()!; old.destroy(); }
+  const top = 16 * k + h / 2 + live.reduce((s, c) => s + (c.getData('h') as number) + 8 * k, 0), sx = width / 2, sy = top, height = scene.scale.height;
+  const c = scene.add.container(width / 2 + (sx - width / 2) / z, height / 2 + (sy - height / 2) / z - 14 / z, [bg, bar, gl, t]).setScrollFactor(0).setScale(1 / z).setDepth(300000).setAlpha(0).setData('h', h);
+  live.push(c); scene.data.set('toasts', live);
+  scene.tweens.add({ targets: c, alpha: 1, y: c.y + 14 / z, duration: 160, ease: 'Sine.easeOut' });
+  scene.time.delayedCall(Math.min(ms, 3000), () => scene.tweens.add({ targets: c, alpha: 0, duration: 220, onComplete: () => { c.destroy(); } }));
 }
 
 /** Tooltip: shown on hover (desktop) or long-press (touch) by callers; positions itself inside the screen. */
