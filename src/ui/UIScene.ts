@@ -7,7 +7,7 @@ import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, hea
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { UI_TEST } from './flag';
-import { iconify } from './icons';
+import { iconify, uiIcon } from './icons';
 import { bodyArt, glow, elementChip, statBar } from './beastart';
 import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
@@ -561,17 +561,25 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, w / 2 - 20 * k - bw / 2, bh / 2 + 8 * k, 'Not now', bw, bh, () => this.close(), 'secondary').setName('dialogue-close'));
   }
   s_quest(W: number, H: number, k: number): void {
-    const ctl = services.ctl; const w = Math.min(W * 0.94, 600 * k), h = 400 * k, p = this.card(w, h, 'Discovery', k);
+    // ART screen audit rev 3 (m_discovery): Journal with ONE tab (Discovery; no Quests tab because the game has no quest data), rows >= 58 px with a map tile, title, sub-line and a status chip. Real data only (ctl.pois).
+    const ctl = services.ctl; const w = Math.min(W * 0.94, 700 * k), h = Math.min(H * 0.94, 420 * k), p = this.card(w, h, 'Journal', k);
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
+    const tabH = Math.max(40, 40 * k), tabW = 120 * k; p.add(button(this, -w / 2 + 28 * k + tabW / 2, -h / 2 + 22 * k + tabH / 2 - 6 * k, 'Discovery', tabW, tabH, () => undefined, 'primary').setName('tab-discovery'));
+    const rowH = Math.max(58, 58 * k), gap = 8 * k, top = -h / 2 + 22 * k + tabH + 16 * k, rw = w - 56 * k;
     ctl.pois.forEach((o, i) => {
-      const y = -70 * k + i * 62 * k, found = !o.available && o.reason === 'done';
-      p.add(this.add.rectangle(0, y, w - 60 * k, 52 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 16 * k, nameOf(o.id), 18 * k, found ? '#f0dca0' : COL.cream, { fontFamily: FONT, fontStyle: 'bold' }));
-      const sub = found ? 'Found' : o.available ? 'Not found yet' : o.reason === 'locked' ? 'Not discoverable yet.' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
-      p.add(text(this, -w / 2 + 50 * k, y + 6 * k, sub, 13 * k, COL.dim)); p.add(text(this, w / 2 - 50 * k, y, found ? '✓' : '•', 24 * k, found ? COL.ok : COL.dim).setOrigin(0.5));
+      const y = top + rowH / 2 + i * (rowH + gap), found = !o.available && o.reason === 'done', locked = !found && !o.available;
+      if (y + rowH / 2 > h / 2 - 70 * k) return;
+      p.add(this.add.rectangle(0, y, rw, rowH, 0x0f262b, 1).setStrokeStyle(2, 0x2b5a5e, 1));
+      const ts = rowH - 16 * k; p.add(this.add.rectangle(-rw / 2 + 10 * k + ts / 2, y, ts, ts, found ? 0x2fae5f : 0x6f8f90, 1)); p.add(uiIcon(this, 'map', -rw / 2 + 10 * k + ts / 2, y, ts * 0.62));
+      const tx = -rw / 2 + 10 * k + ts + 14 * k;
+      p.add(text(this, tx, y - 11 * k, nameOf(o.id), 17 * k, found ? '#f0dca0' : COL.cream, { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      const sub = found ? 'Found.' : o.available ? 'Not found yet. Keep exploring.' : o.reason === 'locked' ? 'Not discoverable yet.' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
+      p.add(text(this, tx, y + 11 * k, sub, 13 * k, COL.dim, { wordWrap: { width: rw - ts - 150 * k } }).setOrigin(0, 0.5));
+      const lab = found ? 'Found' : locked ? 'Locked' : 'Hidden', cw = 84 * k, ch = 28 * k;
+      p.add(this.add.rectangle(rw / 2 - 12 * k - cw / 2, y, cw, ch, found ? 0x2fae5f : 0x6f8f90, 1).setStrokeStyle(0)); p.add(text(this, rw / 2 - 12 * k - cw / 2, y, lab, 13 * k, found ? '#04210f' : '#0b1b1e', { fontStyle: 'bold' }).setOrigin(0.5));
     });
-    p.add(text(this, 0, 90 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
-    if (services.allowProposed) p.add(text(this, 0, 140 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 15 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
+    p.add(text(this, 0, h / 2 - 38 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 14 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0.5));
+    if (services.allowProposed) p.add(text(this, 0, h / 2 - 16 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 13 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0.5));
   }
   /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
   private s_hubRail(W: number, H: number, k: number): void {
