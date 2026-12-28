@@ -190,7 +190,7 @@ export class BattleScene extends Phaser.Scene {
   private layout(): void {
     if (!this.view) return;
     const { width: W, height: H } = this.scale;
-    const dockH = UI_TEST ? Math.round(Phaser.Math.Clamp(H * 0.17, 64, 104)) : Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));   // ?ui=test (direction A): half-height cards, so the stage keeps ~84% of the height and the wide V its depth      // short (phone) screens get a taller dock so cards stay readable
+    const dockH = UI_TEST ? Math.round(Phaser.Math.Clamp(H * 0.25, 88, 124)) : Math.round(Phaser.Math.Clamp(H * (H < 520 ? 0.4 : 0.27), 120, 300));   // ?ui=test (direction A): half-height cards, so the stage keeps ~84% of the height and the wide V its depth      // short (phone) screens get a taller dock so cards stay readable
     this.stage.setTo(0, 0, W, H - dockH);
     // The backdrop is fitted to the STAGE with its horizon high, so there is a deep ground plane for all three rows to stand on (the old full-screen fit left the upper wing above the horizon, in the trees).
     const bd = this.bg ? fitBackdrop({ width: W, stageHeight: this.stage.height, texW: this.bg.width, texH: this.bg.height }) : null;
@@ -278,12 +278,21 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(c.playable ? 0xf3ead0 : 0x8f8a7a, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
     g.fillStyle(accent, c.playable ? 1 : 0.5).fillRoundedRect(-w / 2, -h / 2, bw, h, { tl: r, bl: r, tr: 0, br: 0 });
     g.lineStyle(2, 0x1a1410, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, r);
-    const fs = Math.max(11, Math.round(h * 0.27)), tw = w - bw - 12;
-    const fit = (tx: Phaser.GameObjects.Text, maxW: number): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while (tx.width > maxW && s > 9) { s -= 1; tx.setFontSize(s); } return tx; };
-    const cost = this.add.text(-w / 2 + bw / 2, -h * 0.17, String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
-    const name = fit(this.add.text(-w / 2 + bw + 8, -h * 0.16, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: '#2a2018', fontStyle: 'bold' }).setOrigin(0, 0.5), tw);
-    const sub = fit(this.add.text(-w / 2 + bw + 8, h * 0.2, c.type, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.82) + 'px', color: '#4a3c2c' }).setOrigin(0, 0.5), tw);
-    ct.setData('size', [w, h]); ct.add([g, cost, glyph(this, c.element, -w / 2 + bw / 2, h * 0.22, h * 0.3), name, sub]);
+    // Option A (Director, D-DES-097): taller card. Name, "Type · Element", ONE short effect line (data: effect_words), cooldown on Specials; Strong/Resisted is added after a target is picked (badgeCard).
+    const tall = h >= 70, fs = Math.max(11, Math.round(h * (tall ? 0.17 : 0.27))), tw = w - bw - 12, x0 = -w / 2 + bw + 8;
+    const fit = (tx: Phaser.GameObjects.Text, maxW: number, min = 9): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while (tx.width > maxW && s > min) { s -= 1; tx.setFontSize(s); } return tx; };
+    const cost = this.add.text(-w / 2 + bw / 2, -h * (tall ? 0.2 : 0.17), String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * (tall ? 0.3 : 0.34)) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
+    const ink = c.playable ? '#2a2018' : '#4a463c', sub2 = c.playable ? '#5a4a38' : '#585448';
+    const name = fit(this.add.text(x0, -h * (tall ? 0.33 : 0.16), c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: ink, fontStyle: 'bold' }).setOrigin(0, 0.5), tw, 10);
+    const sub = fit(this.add.text(x0, h * (tall ? -0.12 : 0.2), tall ? `${c.type} · ${c.elementLabel ?? ''}` : c.type, { fontFamily: 'sans-serif', fontSize: Math.round(Math.max(10, fs * (tall ? 0.72 : 0.82))) + 'px', color: sub2 }).setOrigin(0, 0.5), tw, 9);
+    ct.setData('size', [w, h]); ct.add([g, cost, glyph(this, c.element, -w / 2 + bw / 2, h * (tall ? 0.24 : 0.22), h * 0.26), name, sub]);
+    if (tall) {
+      const words = (c.words ?? []).slice(0, 2).join(' · ') || c.desc;
+      const eff = this.add.text(x0, h * 0.04, words, { fontFamily: 'sans-serif', fontSize: '10px', color: c.playable ? '#245a2c' : '#4f5a4c', fontStyle: 'bold', wordWrap: { width: tw }, lineSpacing: 1 }).setOrigin(0, 0);
+      while (eff.height > h * 0.36 && parseInt(String(eff.style.fontSize), 10) > 9) eff.setFontSize(parseInt(String(eff.style.fontSize), 10) - 1);
+      ct.add(eff);
+      if (c.type === 'Special' && (c.cooldown ?? 0) > 0) ct.add(this.add.text(x0, h * 0.4, `Cooldown ${c.cooldown}`, { fontFamily: 'sans-serif', fontSize: '10px', color: sub2 }).setOrigin(0, 0.5));
+    }
     return ct;
   }
 
@@ -363,11 +372,16 @@ export class BattleScene extends Phaser.Scene {
     this.dock.setData('areaA', [areaL, areaR]);
     hand.forEach((c, i) => {
       const x = x0 + i * (cw + 8), obj = this.cardA(c, cw, ch).setPosition(x, cy).setDepth(520); this.cdBadge(obj, c, cw, ch);
-      if (c.playable) {
-        const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: true }); obj.add(hit);
-        hit.on('pointerover', () => this.tweens.add({ targets: obj, y: cy - 6, duration: 100 })); hit.on('pointerout', () => this.tweens.add({ targets: obj, y: cy, duration: 100 }));
-        hit.on('pointerdown', () => this.onCard?.(c));
-      }
+      // Tap plays (on release); press-and-hold ~350 ms opens the full-description panel and never plays; release closes the panel (Director, D-DES-097).
+      const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: c.playable }); obj.add(hit);
+      let timer: Phaser.Time.TimerEvent | null = null, held = false, down = false;
+      const lift = (up: boolean) => this.tweens.add({ targets: obj, y: up ? cy - 6 : cy, duration: 100 });
+      hit.on('pointerover', () => { if (c.playable) lift(true); }); 
+      hit.on('pointerdown', () => { down = true; held = false; timer?.remove(); timer = this.time.delayedCall(350, () => { if (!down) return; held = true; this.showCardPanel(c, x, top); }); });
+      const release = (play: boolean) => { const was = down; down = false; timer?.remove(); timer = null; if (held) { held = false; this.hideCardPanel(); return; } if (was && play && c.playable) this.onCard?.(c); };
+      hit.on('pointerup', () => release(true));
+      hit.on('pointerout', () => { lift(false); release(false); });
+      hit.on('pointerupoutside', () => release(false));
       obj.setName('card-' + c.id); this.cardObjs.push(obj);
     });
   }
@@ -642,5 +656,33 @@ export class BattleScene extends Phaser.Scene {
   get presented(): BattleView { return this.view; }
   setTicker(s: string): void { this.ticker.setText(s); }
   /** After a command is sent the cards stay visible but cannot be pressed until the server answers. */
+  private cardPanel: Phaser.GameObjects.Container | null = null;
+  /** The full-description panel of a card (press and hold): name, AP, type, element, cooldown, the data description, effect chips. Sits above the dock, never changes game state. */
+  private showCardPanel(c: CardView, x: number, top: number): void {
+    this.hideCardPanel(); const { width: W } = this.scale, k = uiScale(this);
+    const pw = Math.min(W - 16, 330 * k), pad = 12 * k, ct = this.add.container(0, 0).setDepth(900); this.cardPanel = ct;
+    const title = this.add.text(0, 0, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(20 * k) + 'px', color: '#2a2018', fontStyle: 'bold' });
+    const ap = this.add.text(0, 0, `${c.cost} AP`, { fontFamily: FONT, fontSize: Math.round(16 * k) + 'px', color: '#9a6a10', fontStyle: 'bold' });
+    const meta = this.add.text(0, 0, [c.type, c.elementLabel, (c.cooldown ?? 0) > 0 ? `Cooldown ${c.cooldown} turns` : ''].filter(Boolean).join(' · '), { fontFamily: 'sans-serif', fontSize: Math.round(12 * k) + 'px', color: '#5a4a38' });
+    const body = this.add.text(0, 0, c.desc || '', { fontFamily: 'sans-serif', fontSize: Math.round(12.5 * k) + 'px', color: '#2a2018', wordWrap: { width: pw - pad * 2 }, lineSpacing: 2 });
+    const chips: Phaser.GameObjects.GameObject[] = []; let cx = 0, cy = 0; const chipH = 20 * k, rowW = pw - pad * 2;
+    const chipObjs = (c.words ?? []).map((w) => { const t = this.add.text(0, 0, w, { fontFamily: 'sans-serif', fontSize: Math.round(11 * k) + 'px', color: '#fff6dc', fontStyle: 'bold' }); return { t, w: t.width + 14 * k }; });
+    let y = pad; title.setPosition(pad, y); ap.setPosition(pw - pad - ap.width, y + 3 * k); y += title.height + 2 * k; meta.setPosition(pad, y); y += meta.height + 6 * k; body.setPosition(pad, y); y += body.height + 8 * k;
+    const g = this.add.graphics(); const chipY0 = y;
+    for (const o of chipObjs) { if (cx + o.w > rowW) { cx = 0; cy += chipH + 4 * k; } const good = /Heal|Guard|Empower/i.test(o.t.text); g.fillStyle(good ? 0x2f8a46 : 0xb23a32, 1).fillRoundedRect(pad + cx, chipY0 + cy, o.w, chipH, chipH / 2); o.t.setPosition(pad + cx + 7 * k, chipY0 + cy + (chipH - o.t.height) / 2); chips.push(o.t); cx += o.w + 6 * k; }
+    const ph = chipY0 + (chipObjs.length ? cy + chipH : 0) + pad;
+    const px = Phaser.Math.Clamp(x - pw / 2, 8, W - pw - 8), py = top - ph - 10 * k;
+    const bg = this.add.graphics(); bg.fillStyle(0xf6ecd0, 1).fillRoundedRect(0, 0, pw, ph, 12).lineStyle(3, 0xe0b030, 1).strokeRoundedRect(0, 0, pw, ph, 12);
+    ct.add([bg, g, title, ap, meta, body, ...chips]); ct.setPosition(px, Math.max(4, py)); ct.setName('card-panel');
+  }
+  private hideCardPanel(): void { this.cardPanel?.destroy(); this.cardPanel = null; }
+  /** Strong / Resisted badge on the card that was just played (shown after the target is picked). */
+  badgeCard(cardId: string, mark: 'strong' | 'resisted' | 'neutral'): void {
+    if (mark === 'neutral') return; const obj = this.cardObjs.find((o) => o.name === 'card-' + cardId); if (!obj) return;
+    const size = obj.getData('size') as [number, number] | undefined; if (!size) return; const [w, h] = size, bw = Math.min(70, w * 0.5), bh = 18;
+    const bg = this.add.graphics(); bg.fillStyle(mark === 'strong' ? 0x7fe08a : 0xf6c27a, 1).fillRoundedRect(w / 2 - bw - 6, h / 2 - bh - 5, bw, bh, 9).lineStyle(2, mark === 'strong' ? 0x1f6a30 : 0x8a5a10, 1).strokeRoundedRect(w / 2 - bw - 6, h / 2 - bh - 5, bw, bh, 9);
+    const t = this.add.text(w / 2 - bw / 2 - 6, h / 2 - bh / 2 - 5, mark === 'strong' ? 'Strong' : 'Resisted', { fontFamily: 'sans-serif', fontSize: '11px', color: '#1a1410', fontStyle: 'bold' }).setOrigin(0.5);
+    obj.add([bg, t]);
+  }
   lockCards(): void { this.cardObjs.forEach(c => c.setAlpha(0.55)); this.cardObjs.forEach(c => c.each((o: Phaser.GameObjects.GameObject) => { if (o instanceof Phaser.GameObjects.Rectangle && o.input) o.disableInteractive(); })); }
 }

@@ -65,7 +65,7 @@ export class LiveBattle {
   }
   async card(c: CardView): Promise<void> {
     if (this.asking) return; const a = this.view.legal.find((x) => x.type === "card" && x.cardId === c.id); if (!a || a.type !== "card") return;
-    this.asking = true; try { const t = await this.choose(a.targets, "Choose a target", a.cardId); if (t) this.send(a, t === "auto" ? "" : t); else this.offer(); } finally { this.asking = false; }
+    this.asking = true; try { const t = await this.choose(a.targets, "Choose a target", a.cardId); if (t) { if (t !== "auto" && Array.isArray(a.targets)) { const mk = this.marks(a.targets, a.cardId)[t]; if (mk) this.scene.badgeCard(c.id, mk); } this.send(a, t === "auto" ? "" : t); } else this.offer(); } finally { this.asking = false; }
   }
   async action(id: string): Promise<void> {
     if (this.asking) return; this.asking = true;

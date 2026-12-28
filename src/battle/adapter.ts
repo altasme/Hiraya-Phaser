@@ -30,7 +30,7 @@ const cap = (s: string): string => s.replace(/^./, (x) => x.toUpperCase());
 export function handOf(view: SView, d: GameData): CardView[] {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; if (!cur || cur.side !== "player") return [];
   const legal = new Map<string, LegalAction>(); for (const a of view.legal) if (a.type === "card") legal.set(a.cardId, a);
-  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.effect_words?.length ? c.effect_words.join(" · ") : (c?.description ?? ""), playable: legal.has(id) }; });
+  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.description ?? "", words: c?.effect_words ?? [], cooldown: c?.cooldown ?? 0, elementLabel: cap(String(c?.element ?? "none").replace(/^elem_/, "")), playable: legal.has(id) }; });
 }
 
 export function toPresentationView(view: SView, d: GameData): PView {

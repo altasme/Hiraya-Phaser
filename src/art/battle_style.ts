@@ -4,7 +4,7 @@ export type Side = 'player' | 'enemy';
 export type Row = 'front' | 'mid' | 'back';
 export type StatusId = 'status_guard' | 'status_empower' | 'status_poison' | 'status_burn' | 'status_slow' | 'status_stun';
 export interface UnitView { id: string; side: Side; row: Row; species: string; name: string; level: number; element: string; hp: number; hpMax: number; statuses: { id: StatusId; turns: number }[]; defend?: boolean; down?: boolean }
-export interface CardView { id: string; name: string; element: string; category: string; cost: number; type: string; cd?: number; desc: string; playable: boolean }
+export interface CardView { id: string; name: string; element: string; category: string; cost: number; type: string; cd?: number; desc: string; words?: string[]; cooldown?: number; elementLabel?: string; playable: boolean }
 export interface BattleView { units: UnitView[]; hand: CardView[]; ap: number; apMax: number; turn: number; background: string; banner?: string }
 export type BattleEvent =
   | { t: 'banner'; text: string }
