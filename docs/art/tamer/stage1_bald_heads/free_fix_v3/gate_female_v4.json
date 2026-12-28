@@ -1,0 +1,34 @@
+{
+ "scale": 0.94,
+ "dome_top_y": 402,
+ "views": {
+  "front": {
+   "top": 402,
+   "bottom": 626,
+   "height": 225,
+   "x0": 121,
+   "x1": 366,
+   "dx": 37.2,
+   "dy": 64.5
+  },
+  "side": {
+   "top": 402,
+   "bottom": 618,
+   "height": 217,
+   "x0": 619,
+   "x1": 832,
+   "dx": 48.0,
+   "dy": 58.9
+  },
+  "back": {
+   "top": 402,
+   "bottom": 626,
+   "height": 225,
+   "x0": 1089,
+   "x1": 1334,
+   "dx": 46.4,
+   "dy": 61.7
+  }
+ },
+ "note": "v4: back view = placed front head with nose/mouth erased and inner-ear detail flattened"
+}
