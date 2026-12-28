@@ -2,4 +2,4 @@
 # f957860 = 622c757 + test-build set-level tool (migration 0023). 622c757 = 2072e42 + signature moves and apply_to self/allies (D-DES-097). 2072e42 = bfc3a10 + EXP shares (50ff9e7) + Wait replaces Basic Attack/Defend, 1 AP basic cards, card type/effect_words (D-DES-097). Before that: bfc3a10 (= d86478f + the Essence Capsule count in /recovery items) = branch eng/security-s1-s2-sand of the backend repo = 7ddeb16 (S-1 RNG blanked, S-2 guest switch) + DES data commits 2e3a2de (SE beach joins hab_river_lake) and fa78980 (Glimmer Hollow cave route: 3 solid rock clusters). NOT yet on the backend main; awaiting Director.
 # tools/fetch_backend.ts checks this exact commit out into .backend/ (gitignored). Bump it deliberately and run the integration tests.
 repo=https://github.com/altasme/Hiraya-Wildlands.git
-commit=f9578602e484ecc04e7e4e07cde66641ecd38400
+commit=5946bc13521916b6c2b66f31b87ab6e10ac9e153

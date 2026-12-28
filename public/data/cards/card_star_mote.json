@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_arcane",
   "target": "priority",
-  "description": "Arcane motes.",
+  "description": "Tiny pale lights drift in, circle the foe, and strike all at once like the first stars at dusk.",
   "effect_words": [
     "Hits the front foe"
   ]

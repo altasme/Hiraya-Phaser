@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_aqua",
   "target": "priority",
-  "description": "Quick Aqua tail strike.",
+  "description": "A whip-quick turn of the tail, cracking across the foe like a wave against stone.",
   "effect_words": [
     "Hits the front foe"
   ]

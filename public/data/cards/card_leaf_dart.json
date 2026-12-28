@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_flora",
   "target": "priority",
-  "description": "Flora attack with thrown leaves.",
+  "description": "A flick of the head and a spray of razor-edged leaves whistles across the glade.",
   "effect_words": [
     "Hits the front foe"
   ]

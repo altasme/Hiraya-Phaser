@@ -7,7 +7,7 @@
   "element": "elem_arcane",
   "target": "all_allies",
   "cooldown": 2,
-  "description": "Empower on every active ally.",
+  "description": "Old glyphs flare along the team's flanks, and every Beast feels its strength surge.",
   "effects": [
     {
       "type": "status",

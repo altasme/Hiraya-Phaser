@@ -7,7 +7,7 @@
   "element": "elem_terra",
   "target": "all_enemies",
   "cooldown": 1,
-  "description": "Terra stomp on every enemy.",
+  "description": "The Beast rears and brings its weight down. The earth shudders, and every foe loses its footing.",
   "effect_words": [
     "Hits all enemies"
   ]

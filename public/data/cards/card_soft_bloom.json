@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_flora",
   "target": "ally",
-  "description": "Small heal on one ally.",
+  "description": "A single small blossom opens beside a tired ally and, for a breath, the ache fades.",
   "effects": [
     {
       "type": "heal",

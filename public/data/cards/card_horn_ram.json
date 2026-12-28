@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_terra",
   "target": "priority",
-  "description": "Terra horn charge.",
+  "description": "Head low, horns forward, a charge that has turned aside more than one landslide.",
   "effect_words": [
     "Hits the front foe"
   ]

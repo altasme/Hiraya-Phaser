@@ -7,7 +7,7 @@
   "element": "elem_flora",
   "target": "all_allies",
   "cooldown": 1,
-  "description": "Heal every active ally.",
+  "description": "A drifting cloud of sweet pollen settles over the team, and bruises close as the petals unfold.",
   "effects": [
     {
       "type": "heal",

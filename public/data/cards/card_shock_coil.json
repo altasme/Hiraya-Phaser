@@ -7,7 +7,7 @@
   "element": "elem_volt",
   "target": "priority",
   "cooldown": 2,
-  "description": "Volt shock that applies Stun.",
+  "description": "A crackle of blue fire arcs across the gap and the foe locks rigid, caught mid-step.",
   "effects": [
     {
       "type": "status",

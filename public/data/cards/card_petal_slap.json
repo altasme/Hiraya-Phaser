@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_flora",
   "target": "priority",
-  "description": "Flora petal slap.",
+  "description": "A swift sweep of a petalled limb, soft as spring and sharper than it looks.",
   "effect_words": [
     "Hits the front foe"
   ]

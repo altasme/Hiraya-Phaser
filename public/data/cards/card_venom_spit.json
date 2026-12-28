@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_venom",
   "target": "row_back",
-  "description": "Venom spit; hits the Back row first.",
+  "description": "A hissing arc of venom, aimed past the front line to sting whoever hides behind it.",
   "effect_words": [
     "Hits the back row first"
   ]

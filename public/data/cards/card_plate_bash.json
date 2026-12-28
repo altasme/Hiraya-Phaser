@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_mecha",
   "target": "priority",
-  "description": "Mecha plated bash.",
+  "description": "Shoulder first, plating ringing, the Beast drives its whole armoured weight into the foe.",
   "effect_words": [
     "Hits the front foe"
   ]

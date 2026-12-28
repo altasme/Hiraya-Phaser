@@ -6,7 +6,7 @@
   "cost": 1,
   "element": "elem_volt",
   "target": "priority",
-  "description": "Volt bite.",
+  "description": "A bite that snaps with trapped lightning, leaving the foe's fur standing on end.",
   "effect_words": [
     "Hits the front foe"
   ]

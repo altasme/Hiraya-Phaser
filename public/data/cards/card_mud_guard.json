@@ -6,7 +6,7 @@
   "cost": 2,
   "element": "elem_terra",
   "target": "priority",
-  "description": "Weak Terra hit; the user gains Guard.",
+  "description": "The Beast shoulders in, then packs wet clay across its hide, shrugging off the next blow.",
   "effects": [
     {
       "type": "status",

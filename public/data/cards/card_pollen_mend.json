@@ -6,7 +6,7 @@
   "cost": 2,
   "element": "elem_flora",
   "target": "ally",
-  "description": "Heal one ally.",
+  "description": "Golden pollen settles on a wounded ally, and the wound knits as if the forest itself were breathing on it.",
   "effects": [
     {
       "type": "heal",

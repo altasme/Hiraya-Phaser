@@ -6,7 +6,7 @@
   "cost": 2,
   "element": "elem_volt",
   "target": "priority",
-  "description": "Volt charge that applies Slow.",
+  "description": "Stored lightning leaps from the Beast's coat, leaving the foe sluggish and numb.",
   "effects": [
     {
       "type": "status",

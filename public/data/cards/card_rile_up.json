@@ -6,7 +6,7 @@
   "cost": 2,
   "element": "elem_venom",
   "target": "priority",
-  "description": "Venom hit; the user gains Empower.",
+  "description": "A venomous snap that stirs the Beast's blood, leaving it fiercer for the fight ahead.",
   "effects": [
     {
       "type": "status",
