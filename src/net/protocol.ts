@@ -32,7 +32,7 @@ export interface Unit {
 export type Rows = Record<RowName, string | null>;
 export interface BattleResult {
   outcome: "victory" | "defeat" | "fled" | "captured" | "draw";
-  rewards: { totalExp: number; expEach: number; recipients: string[] } | null;
+  rewards: { totalExp: number; expEach: number; recipients: string[]; shares?: Array<{ uid: string; exp: number }> } | null;
   captured: { uid: string; speciesId: string; level: number; hp: number } | null;
 }
 export interface BattleState {

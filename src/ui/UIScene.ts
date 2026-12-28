@@ -504,7 +504,8 @@ export class UIScene extends Phaser.Scene {
       case 'captured': this.resultTitle = 'Captured!'; break;
       case 'draw': this.resultTitle = 'Stalemate.'; lines.push('The fight was a stalemate. No EXP earned.'); break;
     }
-    if (r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) lines.push(`${nameOf(b.speciesId)} gained ${r.rewards.expEach} EXP.`); }
+    const gainOf = (id: string): number => r.rewards?.shares?.find((x) => x.uid === id)?.exp ?? r.rewards?.expEach ?? 0;   // D-DES-095: the server's exact share per Beast (older results: the equal share)
+    if (r.rewards && r.rewards.totalExp > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b && gainOf(id) > 0) lines.push(`${nameOf(b.speciesId)} gained ${gainOf(id)} EXP.`); }
     for (const b of beasts) { const was = rd.beastsBefore[b.id]; if (was !== undefined && b.level > was) lines.push(`${nameOf(b.speciesId)} reached Level ${b.level}.`); sfx('levelup'); }
     if (r.outcome === 'captured' && r.captured) lines.push(`Captured ${nameOf(r.captured.speciesId)}! It must be tamed before it can join a battle.`);
     if (r.outcome === 'victory' && v.state.kind === 'npc' && this.init0.npcId === 'npc_ph_04') lines.push(str(d, 'ui.result.gate_opened', true) || 'The Cave Gate is open.');
@@ -512,7 +513,7 @@ export class UIScene extends Phaser.Scene {
     // ART rev 3 (m_result / m_defeat): one card per party Beast, real data only (EXP gained from the server's result, level-up from the before/after levels)
     this.resultCards = [];
     const party = (v.state.party?.player ?? []).map((uid) => mine(uid)).filter((b): b is Beast => !!b);
-    if (r.outcome === 'victory' && r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: r.rewards.expEach, up: rd.beastsBefore[b.id] !== undefined && b.level > rd.beastsBefore[b.id]!, fainted: false });  }
+    if (r.outcome === 'victory' && r.rewards && r.rewards.totalExp > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: gainOf(id), up: rd.beastsBefore[b.id] !== undefined && b.level > rd.beastsBefore[b.id]!, fainted: !!v.state.units[id]?.fainted });  }
     else if (r.outcome === 'defeat') for (const b of party.slice(0, 3)) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: 0, up: false, fainted: true });
   }
   s_result(W: number, H: number, k: number): void {
