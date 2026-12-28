@@ -34,10 +34,12 @@ export class BootScene extends Phaser.Scene {
     frame.lineStyle(2, 0x5f7f55, 1).strokeRoundedRect(x0 - 3, y0 - 3, w + 6, 20, 8);
     const failed: string[] = [];
     this.load.on('progress', (p: number) => {
+      const f = document.getElementById('boot-fill'), pc = document.getElementById('boot-pct'); if (f) f.style.width = Math.max(2, Math.round(p * 100)) + '%'; if (pc) pc.textContent = Math.round(p * 100) + '%';   // the page's loading screen shows the REAL load progress
       bar.clear().fillStyle(0xc9a94a, 1).fillRoundedRect(x0, y0, Math.max(6, w * p), 14, 6);
     });
     this.load.on('loaderror', (f: Phaser.Loader.File) => {
-      failed.push(f.key);
+      failed.push(f.key); this.bootFailed = true;
+      const m = document.getElementById('boot-msg'); if (m) m.textContent = `Missing asset: ${failed.join(', ')}`;
       sub.setText(`Missing asset: ${failed.join(', ')}`).setColor('#e07a5f');
     });
     this.load.on('complete', () => { if (failed.length === 0) sub.setText('Ready'); });
@@ -72,7 +74,7 @@ export class BootScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search);
     if (TEST_TOOLS && q.get('scene') === 'battle') {      // sample data: test tools only (dev server / e2e build), never reachable in production
       // Presentation demo route (SAMPLE data, no server): ?scene=battle&demo=1 plays the sample event script. Used for ART captures only.
-      this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
+      this.dropLoading(); this.scene.start('Battle', { view: structuredClone(DEMO_VIEW), demo: q.get('demo') === '1' ? { events: structuredClone(DEMO_EVENTS), delay: Number(q.get('delay') ?? 1200) } : null });
       return;
     }
     const note = this.add.text(this.scale.width / 2, this.scale.height / 2 + 70, '', { fontFamily: FONTS.display, fontSize: '16px', color: '#e07a5f' }).setOrigin(0.5);
@@ -99,14 +101,17 @@ export class BootScene extends Phaser.Scene {
       if (beasts.ok && beasts.data!.beasts.length === 0) { this.openUi('starter'); return; }
       try { await services.connectRealtime(); } catch { note.setText("Can't reach the game server. Reload to try again."); return; }
       const kit = services.kit; services.kit = [];
-      this.scene.start('World');
+      this.dropLoading(); this.scene.start('World');
       if (kit.length) this.time.delayedCall(800, () => { const w = this.scene.get('World'); if (w) toast(w, `Starter kit: ${kit.map(i => `${i.qty} ${nameOf(i.itemId)}`).join(', ')}.`, 6000, 'ok'); });
     };
     ge.on('ui-done', (what: string) => { if (what === 'logout') { void this.entry(q); return; } void step(); });
     if (await services.restore()) { void step(); return; }
     await this.entry(q, step);
   }
-  private openUi(screen: string): void { this.scene.launch('UI', { screen }); }
+  private bootFailed = false;
+  /** Takes the page's loading screen away (fade) once the game has something real to show: a sign-in / creation / starter screen or the world. A failed asset keeps it up with its message. */
+  private dropLoading(): void { const b = document.getElementById('boot'); if (!b || this.bootFailed) return; b.classList.add('gone'); setTimeout(() => b.remove(), 500); }
+  private openUi(screen: string): void { this.dropLoading(); this.scene.launch('UI', { screen }); }
   private async entry(q: URLSearchParams, then?: () => Promise<void>): Promise<void> {
     // ?guest=1 enters with a throwaway guest account through the NORMAL public endpoints (test and demo builds); otherwise the login screen.
     if (q.get('guest') === '1') { const r = await services.guestEntry('beast_ph_01'); if (r === 'ready') { await (then ?? (async () => this.openUi('login')))(); return; } }

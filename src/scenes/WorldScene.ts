@@ -3,9 +3,11 @@ import { FONTS } from '../ui/tokens';
 import { UI_TEST } from '../ui/flag';
 import { ACCENT } from '../battle/presentation';
 import { glyph } from '../ui/glyphs';
-import { TallGrass } from '../world/grass';
+import { TallGrass, type Avoid } from '../world/grass';
 import { TEST_TOOLS } from '../test_tools';
 import { iconify } from '../ui/icons';
+import { Minimap } from '../ui/minimap';
+import { CaveMist } from '../world/mist';
 import { hasArt, portraitUrl } from '../art/beasts';
 import { fadeStep } from '../world/fade';
 import type { ArtLayer, MapFile, TownOverrides, PropFrame } from '../world/types';
@@ -17,6 +19,7 @@ import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
 import { nameOf, plainName } from '../data/names';
+import { errorText } from '../world/reasons';
 import { str } from '../data/gamedata';
 import { inferProgress, objectiveKey } from '../world/objective';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
@@ -39,6 +42,8 @@ export class WorldScene extends Phaser.Scene {
   private rows: string[] = [];
   private tamer!: Tamer;
   private grass?: TallGrass[];
+  private minimap?: Minimap;
+  private mist?: CaveMist;
   private sprite!: Phaser.GameObjects.Image;
   private water: { img: Phaser.GameObjects.Image; idx: number }[] = [];
   private waterFrame = -1;
@@ -81,7 +86,8 @@ export class WorldScene extends Phaser.Scene {
     this.buildGround(mw, mh);
     this.buildTownGround(ov);
     this.buildSorted(ov, ctl.gateOpen());
-        if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { this.grass = [new TallGrass(this, this.canopy, 'grass'), new TallGrass(this, this.canopy, 'reeds')]; this.grass.forEach((g) => g.start()); }   // ART tall grass v3 + reeds v1 (Director-approved: default on in the test build, ?grass=0 = off)
+        if (TEST_TOOLS && new URLSearchParams(location.search).get('mist') !== '0') { this.mist = new CaveMist(this); this.mist.start(); }   // ART cave low mist (Director-approved: default on in the test build, ?mist=0 = off)
+    if (TEST_TOOLS && new URLSearchParams(location.search).get('grass') !== '0') { const avoid = (): Avoid => ({ npcs: ctl.npcs, pois: ctl.pois, extra: services.data.region.gates.map((g) => [g.rect[0], g.rect[1], g.rect[2], g.rect[3]] as [number, number, number, number]) }); this.grass = [new TallGrass(this, this.canopy, 'grass', avoid), new TallGrass(this, this.canopy, 'reeds', avoid)]; this.grass.forEach((g) => g.start()); }   // ART tall grass v3 + reeds v1 (Director-approved: default on in the test build, ?grass=0 = off)
 
     this.tamer = new Tamer(ctl.x, ctl.y, (d) => this.requestStep(d));
     this.sprite = this.add.image(0, 0, 'tamer', 0).setOrigin(FRAME.pivotX / FRAME.w, FRAME.pivotY / FRAME.h);
@@ -250,6 +256,7 @@ export class WorldScene extends Phaser.Scene {
     if (UI_TEST) iconify(this, this.menuBtn, 'menu', 40 * k);
     this.habBanner = this.add.text(0, 0, '', { fontFamily: FONTS.display, color: '#fff2c4', stroke: '#1a1208', strokeThickness: 6, fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0).setVisible(false);
     this.hudRoot.add([this.status, this.objectiveT, this.habitatT, this.habBanner, this.menuBtn]);
+    if (UI_TEST) { const ctl = services.ctl; this.minimap = new Minimap(this, services.data.region, () => ({ npcs: ctl.npcs, pois: ctl.pois, gateOpen: ctl.gateOpen() })); this.hudRoot.add(this.minimap.root); }
     if (hide) this.hudRoot.setVisible(false);
     this.fixHud();
   }
@@ -288,8 +295,9 @@ export class WorldScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const pad = this.hud.getByName('dpad') as Phaser.GameObjects.Container;
     const touch = this.sys.game.device.input.touch || width < 900;
-    pad.setVisible(touch).setPosition(110, height - 120).setScale(Math.min(1.2, Math.max(0.8, height / 720)));
-    const run = this.hud.getByName('run') as Phaser.GameObjects.Container | null; run?.setVisible(touch).setPosition(width - 14 - 38, height * 0.52).setScale(Math.min(1.2, Math.max(0.9, height / 720)));
+    const kk = uiScale(this), ps = Math.max(Math.min(1.2, Math.max(0.8, height / 720)), Math.min(1.6, kk)), edge = 24 * Math.max(1, kk), ext = 98 * ps;   // tablets: bigger pad and Run, kept a thumb's width inside the screen edge
+    pad.setVisible(touch).setPosition(Math.max(110, edge + ext), Math.min(height - 120, height - edge - ext)).setScale(ps);
+    const rs = Math.max(Math.min(1.2, Math.max(0.9, height / 720)), Math.min(1.6, kk)); const run = this.hud.getByName('run') as Phaser.GameObjects.Container | null; run?.setVisible(touch).setPosition(width - Math.max(14, edge) - 38 * rs, height * 0.52).setScale(rs);
     this.fixHud();
   }
 
@@ -330,6 +338,7 @@ export class WorldScene extends Phaser.Scene {
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
+    this.game.events.off('battle-abort', this.onBattleAbort); this.game.events.on('battle-abort', this.onBattleAbort); this.events.once('shutdown', () => this.game.events.off('battle-abort', this.onBattleAbort));
     flow.hooks = {
       onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
@@ -338,7 +347,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.entryFailed) { this.entryFailed = false; this.refreshHud(); toast(this, "Your formation can't battle yet. Set it in the Party menu.", 4000, 'error'); this.time.delayedCall(300, () => this.openUi('formation')); return; }
         ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud();
       },
-      onError: (c) => { if (this.tr) { this.entryRefused(c); this.refreshHud(); return; } ctl.status = c; this.refreshHud(); },
+      onError: (c) => { if (this.tr || flow.phase === 'pending' || flow.phase === 'setup') { this.entryRefused(c); this.refreshHud(); return; } ctl.status = errorText(c); this.refreshHud(); },
     };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (this.panelOpen || ctl.locked || over.length) return;
@@ -380,6 +389,7 @@ export class WorldScene extends Phaser.Scene {
   private openEncounterSetup(v: import('../net/protocol').BattleView, src: string): void {
     if (v.phase === 'pending') { services.flow.open(); return; }          // the server shows the same encounter again whenever it is opened
     this.encNpc = v.setup?.npcId ?? ''; this.beastsBefore = {};
+    if (this.encNpc) try { sessionStorage.setItem('hiraya.npc.' + v.id, this.encNpc); } catch { /* private mode: the name falls back to the battle's own data */ }   // a reload mid-battle forgets who the opponent was; the active battle view has no npcId, so keep it here (QA bug 3)
     this.restNotice = '';
     void services.api.beasts().then(r => {
       const list = r.data?.beasts ?? []; for (const b of list) this.beastsBefore[b.id] = b.level;
@@ -397,18 +407,23 @@ export class WorldScene extends Phaser.Scene {
   private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
   /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
   private entryRefused(code: string): void {
-    this.entryFailed = true; this.tr?.cancel(); this.tr = null;
-    if (code !== 'invalid_formation') this.entryFailed = false;
-    services.ctl.status = code === 'invalid_formation' ? "Your formation can't battle yet. Set it in the Party menu." : code;
-    services.flow.cancel();
+    const formation = code === 'invalid_formation';
+    this.tr?.cancel(); this.tr = null; this.entryFailed = formation;
+    // any refusal (encounter_expired, not_found, ...) resets locally at once: do not wait for a server answer that may never come, or the Tamer stays frozen
+    const flow = services.flow; flow.phase = 'idle'; const id = flow.battleId; flow.battleId = ''; services.ctl.locked = false; this.panelOpen = false; this.waiting = false; this.tamer.held = ''; this.touchDir = ''; this.route = [];
+    if (formation) { services.ctl.status = "Your formation can't battle yet. Set it in the Party menu."; toast(this, services.ctl.status, 4000, 'error'); this.entryFailed = false; this.time.delayedCall(300, () => this.openUi('formation')); }
+    else { services.ctl.status = errorText(code, { kind: flow.lastKind === 'wild' || !this.encNpc ? 'wild' : 'npc' }); toast(this, services.ctl.status, 3500, 'info'); }
+    this.scene.stop('UI'); services.rt?.worldResume?.('world');
+    if (id) { try { services.rt?.cancelBattle?.(id, 'cancel'); } catch { /* best effort: the server may already have ended it */ } }
   }
   private encNpc = ''; private beastsBefore: Record<string, number> = {};
   private startBattle(v: import('../net/protocol').BattleView): void {
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
+    if (!this.encNpc) { try { this.encNpc = v.setup?.npcId ?? sessionStorage.getItem('hiraya.npc.' + v.id) ?? ''; } catch { this.encNpc = v.setup?.npcId ?? ''; } }   // resumed after a reload: restore the opponent
     const runBattle = (): void => {
       battleMusic();   // ?audio=test only
       this.scene.sleep();
-      this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc, result: { view: end, beastsBefore: this.beastsBefore, npcName: this.encNpc ? nameOf(this.encNpc) : '' } }) } });
+      this.scene.run('Battle', { live: { view: v, done: (end: import('../net/protocol').BattleView) => this.scene.launch('UI', { screen: 'result', overlay: true, npcId: this.encNpc || (end.setup?.npcId ?? ''), result: { view: end, beastsBefore: this.beastsBefore, npcName: (this.encNpc || end.setup?.npcId) ? nameOf(this.encNpc || end.setup?.npcId || '') : '' } }) } });
       const b = this.scene.get('Battle'); b.events.once(Phaser.Scenes.Events.CREATE, () => { b.cameras.main.fadeIn(300, 6, 17, 11); if (this.restNotice) { const m = this.restNotice; this.restNotice = ''; b.time.delayedCall(500, () => toast(b, m, 4500, 'info')); } });   // the iris opens into the battle
     };
     const tr = this.tr;
@@ -416,6 +431,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeOut(180, 0, 0, 0);                                                         // a battle that was already running (reload): short fade
     this.cameras.main.once('camerafadeoutcomplete', runBattle);
   }
+  private onBattleAbort = (code: string): void => { if (!this.scene.isSleeping()) return; this.endBattle(); services.ctl.status = errorText(code, { kind: this.encNpc ? 'npc' : 'wild' }); toast(this, services.ctl.status, 3500, 'info'); this.refreshHud(); };
   private endBattle(): void {
     worldResumed();   // ?audio=test only
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
@@ -484,7 +500,8 @@ export class WorldScene extends Phaser.Scene {
     this.layoutParty();
     this.habitatT?.setPosition(width / 2, 10 * k).setFontSize(Math.round(15 * k));
     this.habBanner?.setPosition(width / 2, height * 0.17).setFontSize(Math.round(34 * k));
-    this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));   // direction A: clear of the test-build tag in the top-right corner
+    this.menuBtn?.setPosition(width - 70 * k, 34 * k + (UI_TEST ? 10 : 0));
+    if (UI_TEST && this.minimap) { const r = Math.max(52, 56 * k), cx = width - 125 * k - 12 - r, cy = r + 16; this.minimap.layout(cx, cy, r); this.objectiveT?.setPosition(width - 14 * k, cy + r + 8); }   // ART HUD rev 2: round minimap left of the Menu button, the quest card below it   // direction A: clear of the test-build tag in the top-right corner
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
@@ -561,5 +578,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.centerOn(px, py);
     this.fadeCanopies(px, py, delta);
     this.grass?.forEach((g) => g.update(time, this.tamer));
+    this.mist?.update(time, this.tamer, px, py);
+    this.minimap?.update(Math.round(this.tamer.rx), Math.round(this.tamer.ry), this.tamer.facing, time);
   }
 }

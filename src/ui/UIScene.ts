@@ -1,5 +1,5 @@
 import { TEST_TOOLS } from '../test_tools';
-import { hasArt, portraitUrl } from '../art/beasts';
+import { hasArt, portraitUrl, loadBeasts, readBeastBoxes, BEAST_SET } from '../art/beasts';
 import { recipientBeast } from './result_recipient';
 import Phaser from 'phaser';
 import { ACCENT } from '../battle/presentation';
@@ -7,6 +7,8 @@ import { COL, FONT, bar, beginFields, button, clearFields, endFields, field, hea
 import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { UI_TEST } from './flag';
+import { iconify, uiIcon } from './icons';
+import { bodyArt, glow, elementChip, statBar } from './beastart';
 import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
@@ -58,12 +60,14 @@ export class UIScene extends Phaser.Scene {
   private center?: RecoveryCenter; private wallet?: Wallet; private starters: Array<{ speciesId: string; rarity: string; element: string; maxHp: number; apMax: number }> = [];
   private harvestPv?: { eligible: boolean; reason: string | null; level: number; beMicro: number | null; phpReferenceCentavos: number | null; next: { levelsRemaining: number } | null };
   private resultLines: string[] = []; private resultTitle = '';
+  private resultCards: Array<{ speciesId: string; level: number; exp: number; expToNext: number | null; gained: number; up: boolean; fainted: boolean }> = [];
 
   constructor() { super('UI'); }
   init(d: Init): void { this.init0 = d; this.screenName = d.screen ?? 'login'; this.overlay = d.overlay ?? false; this.selected = d.beastId ?? ''; this.statusMsg = ''; this.fm = undefined; }
 
   preload(): void {
     for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (hasArt(id) && !this.textures.exists(id + '_p')) this.load.image(id + '_p', portraitUrl(id)); }
+    if (!this.textures.exists('beast_ph_01_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', `assets/${BEAST_SET}/bbox.json`);   // full-body battler art for the menu screens (the battle loads the same files)
     if (!this.textures.exists('logo')) this.load.image('logo', 'assets/brand/hiraya__logo_cutout_v1.png');
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', 'assets/environments/battle_bg__hab_forest_v0.png');
   }
@@ -78,10 +82,11 @@ export class UIScene extends Phaser.Scene {
 
   create(): void {
     this.makePlaceholderPortraits();
+    readBeastBoxes(this);
     this.scale.on('resize', () => this.build(), this);
     this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
-    (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
+    (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, toast: (m: string, k: "info" | "ok" | "error") => toast(this, m, 3000, k), screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
     void this.show(this.screenName);
   }
 
@@ -97,7 +102,8 @@ export class UIScene extends Phaser.Scene {
   /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
   async show(s: ScreenName): Promise<void> {
     if (s === 'login' || s === 'register' || s === 'creation' || s === 'starter') menuMusic();   // ?audio=test only
-    const ticket = ++this.building; this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
+    const ticket = ++this.building; if (this.screenName !== s) this.say('');   // QA: a toast from one screen ("Already in your party.") must not stay on into the next
+    this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
     const api = services.api;
     try {
       if (s === 'collection' || s === 'harvest') { const r = await api.beasts(); this.beasts = r.ok ? r.data!.beasts : []; if (!this.selected || !this.beasts.some(b => b.id === this.selected)) this.selected = this.beasts[0]?.id ?? ''; }
@@ -140,8 +146,10 @@ export class UIScene extends Phaser.Scene {
     p.add(heading(this, 0, -h / 2 + 34 * k, title, 30 * k));
     this.statusObj = text(this, 0, h / 2 - 14 * k, this.statusMsg, 14 * k, COL.dim, { align: 'center', wordWrap: { width: w - 40 * k } }).setOrigin(0.5, 1); p.add(this.statusObj);
     this.root.add(p);
+    if (UI_TEST && this.animFor !== this.screenName) { this.animFor = this.screenName; p.setAlpha(0).setScale(0.96); this.tweens.add({ targets: p, alpha: 1, scaleX: 1, scaleY: 1, duration: 150, ease: 'Sine.easeOut' }); }   // short transition when a NEW screen opens (not on a refresh of the same one)
     return p;
   }
+  private animFor = '';
   private fieldRow(y: number, w: number, k: number, ph: string, pw = false, value = '', dx = 0): { value: () => string; setError: (on: boolean) => void } {
     const { width: W, height: H } = this.scale; return field(this, W / 2 + dx, H / 2 + y, w, 46 * k, ph, pw, value);
   }
@@ -214,7 +222,7 @@ export class UIScene extends Phaser.Scene {
     if (CREATOR_TEST) {   // ?creator=test only: the new creation screen (look editor); the default screen below is unchanged
       buildCreator(this, this.root, {
         say: (m, kind) => this.say(m, kind), nameAvailable: async (n) => { const a = await services.api.nameAvailable(n); return !(a.ok && !a.data!.available); },
-        create: async (n, ap) => { const r = await services.api.createTamer(n, { ...ap }); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); return true; } this.say(r.message || fail(r), 'error'); return false; },
+        create: async (n, ap) => { const r = await services.api.createTamer(n, { ...ap }); if (r.ok) { this.statusMsg = ''; this.game.events.emit('ui-done', 'creation'); return { ok: true as const }; } return { ok: false as const, message: r.message || fail(r), ...(r.status === 401 ? { expired: true } : {}) }; },
         signOut: () => { void services.api.logout().then(() => this.game.events.emit('ui-done', 'logout')); },
       });
       return;
@@ -230,35 +238,36 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, -w * 0.28, h / 2 - 60 * k, 'Sign out', 140 * k, 40 * k, async () => { await services.api.logout(); this.game.events.emit('ui-done', 'logout'); }, 'ghost'));
   }
   s_starter(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.9, 600 * k), p = this.card(w, h, str(services.data, 'ui.starter.title', true) || 'Choose your first Beast', k);
-    p.add(text(this, 0, -h / 2 + 70 * k, str(services.data, 'ui.starter.cant_change', true) || "You can't change this choice later.", 16 * k, COL.dim).setOrigin(0.5));
+    // ART screen audit v1 (Director "Approve"): three tall cards, full-body art, name, element chip with shape icon, three real stat bars (base HP / ATK / SPD from the species data), amber CTA 44+ high
+    const w = Math.min(W * 0.96, 980 * k), h = Math.min(H * 0.92, 600 * k), p = this.card(w, h, str(services.data, 'ui.starter.title', true) || 'Choose your first Beast', k);
+    p.add(text(this, 0, -h / 2 + 62 * k, `${str(services.data, 'ui.starter.cant_change', true) || "You can't change this choice later."} ${str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.'}`, 14 * k, COL.dim).setOrigin(0.5));
     if (!this.starters.length) { p.add(text(this, 0, 0, str(services.data, 'ui.starter.not_configured', true) || 'Starter Beasts are not available yet.', 18 * k, COL.cream).setOrigin(0.5)); return; }
-    const cw = (w - 100 * k) / 3;
+    const all = Object.values(services.data.species), mx = (f: (s: typeof all[number]) => number): number => Math.max(1, ...all.map(f));
+    const maxHp = mx((s) => s.base.hp), maxAtk = mx((s) => s.base.atk), maxSpd = mx((s) => s.base.spd);
+    const gap = 14 * k, cw = (w - 56 * k - gap * (this.starters.length - 1)) / this.starters.length, btnH = Math.max(46, 48 * k), top = -h / 2 + 84 * k, ch = h / 2 - 20 * k - btnH - 12 * k - top;
     this.starters.forEach((s, i) => {
-      const x = (i - (this.starters.length - 1) / 2) * (cw + 16 * k), sel = s.speciesId === this.selected, acc = accentOf(s.element), accHex = '#' + acc.toString(16).padStart(6, '0');
-      const ch = h - (k >= 0.9 ? 210 : 196) * k, cy = -h / 2 + 100 * k + ch / 2, top = cy - ch / 2, ph = ch * (k >= 0.9 ? 0.43 : 0.3), pw = cw - 28 * k;   // card fills the space between the title and the 'first Beast is free' line at every size
-      const cardBg = this.add.rectangle(x, cy, cw, ch, sel ? 0x2d2216 : COL.panel2, 1).setStrokeStyle(sel ? 4 : 2, sel ? COL.goldHi : acc, sel ? 1 : 0.55).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
+      const x = (i - (this.starters.length - 1) / 2) * (cw + gap), sel = s.speciesId === this.selected, acc = accentOf(s.element), cy = top + ch / 2, sp = services.data.species[s.speciesId];
+      const cardBg = this.add.rectangle(x, cy, cw, ch, sel ? 0x1c4a4d : 0x15393d, 1).setStrokeStyle(sel ? 4 : 2, sel ? 0xf2b441 : 0x2b5a5e, 1).setInteractive({ useHandCursor: true }); cardBg.setName('starter-' + s.speciesId);
       cardBg.on('pointerup', () => { this.selected = s.speciesId; this.build(); });
-      // ART presentation: same-size portrait frame for every Beast, element-tinted backdrop, art fitted with the same margin, so framing and scale match across the cards
-      const frame = this.add.rectangle(x, top + 14 * k + ph / 2, pw, ph, 0x120d08, 1).setStrokeStyle(2, acc, sel ? 0.95 : 0.5);
-      const tint = this.add.rectangle(x, top + 14 * k + ph / 2, pw - 4, ph - 4, acc, sel ? 0.26 : 0.12);
-      const portrait = this.add.image(x, top + 14 * k + ph / 2, s.speciesId + '_p'); portrait.setScale(Math.min((pw - 16 * k) / portrait.width, (ph - 12 * k) / portrait.height)); if (!sel) portrait.setAlpha(0.88);
-      const ty = top + 14 * k + ph + 26 * k;
-      p.add([cardBg, frame, tint, portrait, text(this, x, ty, nameOf(s.speciesId), (sel ? 25 : 22) * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, ty + 26 * k, elemText(s.element), 14 * k, accHex).setOrigin(0.5),
-        text(this, x, ty + 50 * k, BLURB[s.speciesId] ?? '', 13 * k, COL.cream, { align: 'center', lineSpacing: 3 * k, wordWrap: { width: cw - 28 * k } }).setOrigin(0.5, 0)]);
+      const artH = ch * 0.44, artY = top + 10 * k + artH / 2;
+      p.add([cardBg, ...glow(this, x, artY, cw * 0.9, artH * 1.05, acc, sel ? 0.5 : 0.3), bodyArt(this, s.speciesId, x, artY, cw - 24 * k, artH)]);
+      let y = top + 10 * k + artH + 14 * k;
+      p.add(text(this, x, y, nameOf(s.speciesId), 20 * k, sel ? '#f6f0dc' : '#e6dcc0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)); y += 24 * k;
+      p.add(elementChip(this, x, y, s.element, elemText(s.element), acc, k)); y += 24 * k;
+      const bw = cw - 28 * k, bx = x - bw / 2, step = Math.max(17, 19 * k);
+      if (sp) [['HP', sp.base.hp, sp.base.hp / maxHp, 0x6fc25a], ['ATK', sp.base.atk, sp.base.atk / maxAtk, 0xf2b441], ['SPD', sp.base.spd, sp.base.spd / maxSpd, 0x45b6d8]].forEach((r, n) => p.add(statBar(this, bx, y + n * step, bw, r[0] as string, r[1] as number, r[2] as number, r[3] as number, k)));
     });
-    p.add(text(this, 0, h / 2 - 84 * k, str(services.data, 'ui.starter.subtitle', true) || 'Your first Beast is free.', 16 * k, COL.ok).setOrigin(0.5));
     const chosen = this.selected;
-    p.add(button(this, 0, h / 2 - 40 * k, `Choose ${nameOf(chosen)}`, 300 * k, 48 * k, async () => {
+    p.add(button(this, 0, h / 2 - 20 * k - btnH / 2, `Choose ${nameOf(chosen)}`, Math.min(w - 60 * k, 420 * k), btnH, async () => {
       const r = await services.api.claimStarter(chosen); if (!r.ok) { this.say(fail(r), 'error'); return; }
       if (r.data?.kit) services.kit = r.data.kit; this.statusMsg = ''; this.game.events.emit('ui-done', 'starter');
-    }).setName('choose-starter'));
+    }, 'amber').setName('choose-starter'));
   }
 
   // ---- beasts ---------------------------------------------------------------------------------------------------------------------------------------------------
   s_collection(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.97, 1100 * k), h = Math.min(H * 0.94, 640 * k), p = this.card(w, h, 'Your Beasts', k);
-    const lw = w * 0.52, x0 = -w / 2 + 28 * k + lw / 2, rowH = 70 * k, maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
+    const lw = w * 0.4, x0 = -w / 2 + 28 * k + lw / 2, rowH = Math.max(58, 62 * k), maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!this.beasts.length) { p.add(text(this, 0, 0, 'No Beasts yet.', 20 * k, COL.dim).setOrigin(0.5)); return; }
     const idx = Math.max(0, this.beasts.findIndex(b => b.id === this.selected)), first = Math.min(Math.max(0, idx - maxRows + 1), Math.max(0, this.beasts.length - maxRows));
@@ -268,41 +277,50 @@ export class UIScene extends Phaser.Scene {
       r.on('pointerup', () => { this.selected = b.id; this.build(); });
       const pt = this.add.image(x0 - lw / 2 + rowH / 2, y, b.speciesId + '_p'); pt.setScale((rowH - 10 * k) / Math.max(pt.width, pt.height));
       const chip = this.add.rectangle(x0 - lw / 2 + 3, y, 6, rowH - 8, acc);
-      p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, stateText(b), 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
+      p.add([r, chip, pt, text(this, x0 - lw / 2 + rowH + 10 * k, y - 26 * k, `${nameOf(b.speciesId)}   L${b.level}   ${rarityText(b.rarity)}`, 18 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }), text(this, x0 - lw / 2 + rowH + 10 * k, y - 2 * k, `${stateText(b)} · HP ${b.hp}/${b.maxHp}`, 14 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim)]);
       p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
     });
-    p.add(text(this, x0, h / 2 - 36 * k, `${this.beasts.length} Beasts`, 13 * k, COL.dim).setOrigin(0.5));
+    const cap = Number(services.data.params['collection_cap'] ?? 40);
+    const cnt = text(this, -w / 2 + 28 * k + 150 * k, -h / 2 + 34 * k, `${this.beasts.length} / ${cap}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 9, y: 3 } }).setOrigin(0, 0.5); p.add(cnt);   // ART: count badge next to the title
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
-    const dx = w / 2 - w * 0.22, acc = accentOf(b.element), top = -h / 2 + 100 * k;
-    const big = this.add.image(dx, top, b.speciesId + '_p'); big.setScale(Math.min(w * 0.2 / big.width, h * 0.22 / big.height));
-    p.add([this.add.rectangle(dx, top, w * 0.22, h * 0.24, COL.panel2).setStrokeStyle(2, acc), big]);
-    let y = top + h * 0.13 + 8 * k;
-    p.add(text(this, dx, y, `${nameOf(b.speciesId)}  L${b.level}`, 22 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 30 * k;
-    p.add(text(this, dx, y, `${elemText(b.element)} · ${rarityText(b.rarity)}\n${stateText(b)}\nHP ${b.hp}/${b.maxHp}${b.expToNext != null ? ` · EXP ${b.exp}/${b.expToNext}` : ''}\nAP max ${b.apMax} · Attack ${b.atk} · Defense ${b.def} · Speed ${b.spd}`, 13 * k, COL.cream, { align: 'center', wordWrap: { width: w * 0.4 }, lineSpacing: 3 }).setName('beast-detail').setOrigin(0.5, 0)); y += 86 * k;
-    const sp = services.data.species[b.speciesId]; const slots = Number(services.data.params['card_slots'] ?? 4);
+    const acc = accentOf(b.element), aTop = -h / 2 + 76 * k, aBot = h / 2 - 22 * k, colW = w * 0.3, dx = w / 2 - 26 * k - colW / 2, aw = w * 0.2, ax = dx - colW / 2 - 12 * k - aw / 2, sp = services.data.species[b.speciesId];
+    // full-body art on an element glow (ART audit rule 5)
+    p.add([this.add.rectangle(ax, (aTop + aBot) / 2, aw, aBot - aTop, 0x0e2a2e, 1).setStrokeStyle(2, 0x2b5a5e, 1), ...glow(this, ax, (aTop + aBot) / 2, aw * 0.9, (aBot - aTop) * 0.55, acc, 0.45), bodyArt(this, b.speciesId, ax, (aTop + aBot) / 2, aw - 16 * k, aBot - aTop - 16 * k)]);
+    let y = aTop + 8 * k;
+    const nm = text(this, dx - colW / 2, y, nameOf(b.speciesId), 20 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0); p.add(nm);
+    p.add(text(this, dx - colW / 2 + nm.width + 8 * k, y + 3 * k, `L${b.level}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 6, y: 2 } }).setOrigin(0, 0)); y += nm.height + 6 * k;
+    const chip1 = elementChip(this, 0, y + 11 * k, b.element, elemText(b.element), acc, k); chip1.x = dx - colW / 2 + chip1.getBounds().width / 2; p.add(chip1);
+    p.add(text(this, chip1.x + chip1.getBounds().width / 2 + 16 * k, y + 11 * k, `${rarityText(b.rarity)} · ${stateText(b)}`, 13 * k, b.hp < b.maxHp ? '#f0c070' : COL.dim).setOrigin(0, 0.5).setName('beast-detail')); y += 38 * k;
+    const bw2 = colW, st = Math.max(17, 18 * k), mxs = (f: (s: NonNullable<typeof sp>) => number): number => Math.max(1, ...Object.values(services.data.species).map(f));
+    const rows: Array<[string, string, number, number]> = [['HP', `${b.hp}/${b.maxHp}`, b.maxHp ? b.hp / b.maxHp : 0, 0x6fc25a], ['ATK', String(b.atk), b.atk / mxs((s) => s.base.atk * 2), 0xe0654f], ['DEF', String(b.def), b.def / mxs((s) => s.base.def * 2), 0x45b6d8], ['SPD', String(b.spd), b.spd / mxs((s) => s.base.spd * 2), 0x4fbf8a]];
+    if (b.expToNext != null) rows.push(['EXP', `${b.exp}/${b.expToNext}`, b.expToNext ? b.exp / b.expToNext : 0, 0xa782e0]);
+    rows.forEach((r, n) => { const parts = statBar(this, dx - colW / 2, y + n * st, bw2, r[0], 0, r[2], r[3], k, 54 * k); (parts[3] as Phaser.GameObjects.Text).setText(r[1]); p.add(parts); }); y += rows.length * st + 4 * k;
+    const slots = Number(services.data.params['card_slots'] ?? 4);
     const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
-    p.add(text(this, dx, y, `Cards (${eq.size}/${slots} equipped)`, 14 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0.5, 0)); y += 20 * k;
+    p.add(text(this, dx - colW / 2, y, `Cards (${eq.size}/${slots} equipped)`, 13 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0, 0)); y += 17 * k;
+    const yMax = h / 2 - 34 * k - Math.max(44, 44 * k) - 34 * k;   // never run into the note and buttons below (short screens)
     for (const c of sp?.cards ?? []) {
+      if (y + 16 * k > yMax) break;
       const locked = !b.unlockedCards.includes(c.id); const cd = services.data.cards[c.id]; const on = eq.has(c.id);
-      const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP · ${cd ? elemText(cd.element) : ''}${locked ? ` · Lv ${c.unlock_level}` : ''}`;
-      const t = text(this, dx - w * 0.2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
+      const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP${locked ? ` · Lv ${c.unlock_level}` : ''}`;
+      const t = text(this, dx - colW / 2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
       if (!locked && b.state === 'tamed') t.setInteractive({ useHandCursor: true }).on('pointerup', async () => {
         const next = new Set(eq); if (next.has(c.id)) next.delete(c.id); else next.add(c.id);
         if (next.size > slots) { this.say(`A Beast carries up to ${slots} cards.`, 'error'); return; }
         const r = await services.api.equipCards(b.id, [...next]); if (r.ok) { this.say('Saved.', 'ok'); await this.show('collection'); } else this.say(fail(r), 'error');
       });
-      p.add(t); y += 18 * k;
+      p.add(t); y += Math.max(16 * k, t.height + 2);
     }
-    const by = h / 2 - 80 * k;
+    const bh = Math.max(44, 44 * k), bw = (colW - 8 * k) / 2, by = h / 2 - 22 * k - bh / 2 - 12 * k;   // 44 px targets, 8 px gap (ART audit rule 3)
     if (b.state === 'captured') {
-      const price = b.tamingPriceCentavos; p.add(text(this, dx, by - 44 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
-      p.add(button(this, dx - 80 * k, by, 'Tame', 140 * k, 42 * k, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
-      if (TEST_TOOLS) p.add(button(this, dx + 80 * k, by, 'Demo tame (test build)', 140 * k, 42 * k, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
+      const price = b.tamingPriceCentavos; p.add(text(this, dx, by - bh / 2 - 14 * k, price ? `Taming price: ₱${(price / 100).toFixed(2)} (set by the server)` : 'Tame it to bring it into your party.', 13 * k, COL.dim).setOrigin(0.5));
+      p.add(button(this, dx - bw / 2 - 4 * k, by, 'Tame', bw, bh, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
+      if (TEST_TOOLS) p.add(button(this, dx + bw / 2 + 4 * k, by, 'Demo tame', bw, bh, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
     } else if (b.state === 'tamed') {
-      p.add(button(this, dx - 80 * k, by, 'Add to party', 150 * k, 42 * k, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
+      p.add(button(this, dx - bw / 2 - 4 * k, by, 'Add to party', bw, bh, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
       const starter = b.obtainedVia === 'starter';
-      p.add(button(this, dx + 80 * k, by, 'Harvest', 140 * k, 42 * k, () => { this.selected = b.id; void this.show('harvest'); }, 'danger', !starter).setName('harvest'));
-      if (starter) p.add(text(this, dx, by + 34 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
+      p.add(button(this, dx + bw / 2 + 4 * k, by, 'Harvest', bw, bh, () => { this.selected = b.id; void this.show('harvest'); }, 'danger', !starter).setName('harvest'));
+      if (starter) p.add(text(this, dx, by - bh / 2 - 14 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
     }
   }
 
@@ -310,6 +328,7 @@ export class UIScene extends Phaser.Scene {
     const confirm = !!this.init0.setup, s = this.init0.setup?.setup;
     const w = Math.min(W * 0.96, 1020 * k), h = Math.min(H * 0.94, 620 * k), p = this.card(w, h, confirm ? (s?.npcId ? `Challenge: ${nameOf(s.npcId)}` : 'A wild Beast appeared!') : 'Your formation', k);
     const m = this.fm; if (!m) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); this.closeBtn(p, w, h, k, 'Close', () => this.back()); return; }
+    if (!confirm) { this.formationMenu(p, w, h, k, m); return; }
     p.add(text(this, -w * (confirm ? 0.1 : 0), -h / 2 + 66 * k, confirm ? 'Check your formation, then press Fight.' : 'Set your positions here. Battles start with this formation.', 15 * k, COL.dim).setOrigin(0.5));
     const sel = this.selected; const rowsX: Array<'Back' | 'Mid' | 'Front'> = ['Back', 'Mid', 'Front'];
     const areaW = w * (confirm ? 0.62 : 0.9), cellW = areaW / 3 - 10 * k, cx0 = confirm ? -w * 0.17 : 0;
@@ -318,8 +337,8 @@ export class UIScene extends Phaser.Scene {
       const bg = this.add.rectangle(x, -h * 0.12, cellW, h * 0.34, COL.panel2).setStrokeStyle(id && id === sel ? 4 : 2, id && id === sel ? COL.goldHi : COL.gold, 0.9).setInteractive({ useHandCursor: true }); bg.setName('slot-' + pos);
       bg.on('pointerup', () => { if (sel && sel !== id) { const e = m.assign(sel, pos); this.say(e ? errorText(e, { speciesName: nameOf(m.beasts.get(sel)?.speciesId ?? '') }) : '', 'error'); this.selected = e ? sel : ''; } else this.selected = id === sel ? '' : id; this.build(); });
       p.add([bg, text(this, x, -h * 0.12 - h * 0.17 - 14 * k, label + (m.highlighted[pos] ? ' (changed by the server)' : ''), 15 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
-      if (b) { const im = this.add.image(x, -h * 0.15, b.speciesId + '_p'); im.setScale(Math.min((cellW - 16 * k) / im.width, h * 0.2 / im.height)); p.add(im); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? '\nTEST DATA' : ''}`, 13 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
-      else p.add(text(this, x, -h * 0.12, '(empty)', 14 * k, COL.dim).setOrigin(0.5));
+      if (b) { p.add([...glow(this, x, -h * 0.15, cellW * 0.9, h * 0.2, accentOf(services.data.species[b.speciesId]?.element ?? ''), 0.35), bodyArt(this, b.speciesId, x, -h * 0.15, cellW - 16 * k, h * 0.2)]); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? '\nTEST DATA' : ''}`, 13 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
+      else p.add([text(this, x, -h * 0.15, '+', 40 * k, '#45b6d8', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, -h * 0.12 + h * 0.08, '(empty)\nTap to place a Beast', 13 * k, COL.dim, { align: 'center' }).setOrigin(0.5)]);
     });
     const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(pool.length, 1) - 8 * k);
     p.add(text(this, cx0 - areaW / 2, py - 24 * k, `Reserve (${m.reserve.length}/3) and collection`, 13 * k, COL.dim));
@@ -330,9 +349,9 @@ export class UIScene extends Phaser.Scene {
       p.add([chip, text(this, x, py + 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 12 * k, b.ready ? COL.cream : COL.dim).setOrigin(0.5), text(this, x, py + 28 * k, b.ready ? (this.odd(b) ? 'TEST DATA' : `HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${inRes ? ' · reserve' : ''}`) : 'cannot fight', 11 * k, b.ready ? COL.dim : COL.danger).setOrigin(0.5)]);
     });
     // The Beast-moving buttons sit in their own row ABOVE the Save/Cancel (and Fight/Not now) row: the old fixed 0.36h put them under Cancel at 1280x720 (and on narrow screens). Regression: e2e/journey.mjs (formation audit at 5 sizes).
-    const by = Math.min(h * 0.36, h / 2 - 111 * k);
-    p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, 36 * k, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
-    p.add(button(this, cx0 - areaW * 0.3 + 140 * k, by, 'Remove', 110 * k, 36 * k, () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
+    const by = Math.min(h * 0.36, h / 2 - 121 * k);
+    p.add(button(this, cx0 - areaW * 0.3, by, 'To reserve', 130 * k, Math.max(44, 44 * k), () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'secondary', !!sel).setName('to-reserve'));
+    p.add(button(this, cx0 - areaW * 0.3 + 140 * k, by, 'Remove', 110 * k, Math.max(44, 44 * k), () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
     if (confirm && s) {
       const ex = w * 0.33; const enemy = this.add.container(0, 0); enemy.setName('enemy-side'); p.add(enemy);
       enemy.add(this.add.rectangle(ex, -h * 0.02, w * 0.28, h * 0.62, 0x1d1510).setStrokeStyle(2, 0xe07a5f, 0.8));
@@ -343,31 +362,75 @@ export class UIScene extends Phaser.Scene {
       p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Fight', 220 * k, 48 * k, () => { const custom = this.fm0 && m.differsFrom(this.fm0); this.game.events.emit('ui-fight', custom ? m.toConfirmFormation() : undefined); }, 'primary').setName('fight'));
       p.add(button(this, -w * 0.30, h / 2 - 40 * k, 'Not now', 140 * k, 40 * k, () => { this.game.events.emit('ui-not-now'); }, 'secondary').setName('not-now'));
     } else {
-      p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Save', 200 * k, 46 * k, async () => {
+      p.add(button(this, w * 0.15, h / 2 - 64 * k, 'Save', 200 * k, Math.max(44, 46 * k), async () => {
         const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);
         if (r.ok) { toast(this, 'Formation saved.', 1800, 'ok'); this.back(); } else { this.say(errorText(r.code), 'error'); if (r.code === 'version_conflict') await this.show('formation'); }
-      }, 'primary').setName('save'));
-      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, 40 * k, () => this.back(), 'secondary').setName('cancel'));
+      }, 'amber').setName('save'));
+      p.add(button(this, -w * 0.15, h / 2 - 64 * k, 'Cancel', 140 * k, Math.max(44, 40 * k), () => this.back(), 'secondary').setName('cancel'));
     }
+  }
+
+  private fmPage = 0;
+  /** ART screen audit v1 (m_formation2): three slot cards on the left, the reserve list and the Beast-moving buttons on the right, Cancel / Save in their own bottom row. */
+  private formationMenu(p: Phaser.GameObjects.Container, w: number, h: number, k: number, m: NonNullable<UIScene['fm']>): void {
+    const sel = this.selected, bh = Math.max(44, 44 * k), pad = 28 * k, top = -h / 2 + 96 * k, bottomRow = h / 2 - 34 * k - bh / 2, bot = bottomRow - bh / 2 - 12 * k, ch = Math.max(120, bot - top);
+    p.add(text(this, 0, -h / 2 + 66 * k, 'Set positions. Battles start with this formation.', 14 * k, COL.dim).setOrigin(0.5));
+    const LW = w * 0.56, gap = 10 * k, cw = (LW - 2 * gap) / 3, lx = -w / 2 + pad;
+    (['Back', 'Mid', 'Front'] as const).forEach((label, i) => {
+      const pos = label.toLowerCase() as RowName, x = lx + cw / 2 + i * (cw + gap), id = m.positions[pos], b = id ? m.beasts.get(id) : undefined, on = !!id && id === sel, cy = top + ch / 2;
+      const bg = this.add.rectangle(x, cy, cw, ch, 0x0f2a2f, 1).setStrokeStyle(on ? 4 : 2, on ? COL.goldHi : b ? 0x2b5a5e : 0x3d6f73, 1).setInteractive({ useHandCursor: true }); bg.setName('slot-' + pos);
+      bg.on('pointerup', () => { if (sel && sel !== id) { const e = m.assign(sel, pos); this.say(e ? errorText(e, { speciesName: nameOf(m.beasts.get(sel)?.speciesId ?? '') }) : '', 'error'); this.selected = e ? sel : ''; } else this.selected = id === sel ? '' : id; this.build(); });
+      p.add([bg, text(this, x, top + 14 * k, label + (m.highlighted[pos] ? ' *' : ''), 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 8, y: 2 } }).setOrigin(0.5)]);
+      if (b) {
+        const ay = top + 28 * k + (ch - 28 * k - 40 * k) / 2;
+        p.add([...glow(this, x, ay, cw * 0.9, ch * 0.3, accentOf(services.data.species[b.speciesId]?.element ?? ''), 0.35), bodyArt(this, b.speciesId, x, ay, cw - 14 * k, ch - 28 * k - 44 * k)]);
+        p.add(text(this, x, top + ch - 6 * k, `${nameOf(b.speciesId)}\nL${b.level} · HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? ' TEST DATA' : ''}`, 12 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center', fontStyle: 'bold' }).setOrigin(0.5, 1));
+      } else p.add([text(this, x, cy - 24 * k, '+', 34 * k, '#45b6d8', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, cy + 16 * k, 'Tap to place\na Beast', 12 * k, COL.dim, { align: 'center' }).setOrigin(0.5)]);
+    });
+    const rx = lx + LW + 18 * k, rw = w / 2 - pad - rx, pool = [...m.reserve, ...m.unassigned()], rowH = 44 * k, rowsTop = top + 26 * k, btnY = top + ch - bh / 2;
+    p.add(text(this, rx, top + 2 * k, `Reserve (${m.reserve.length}/3)`, 15 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0));
+    const cap = Math.max(1, Math.floor((btnY - bh / 2 - 8 * k - rowsTop) / (rowH + 6 * k))), pages = Math.max(1, Math.ceil(pool.length / cap)); this.fmPage = Math.min(this.fmPage, pages - 1);
+    pool.slice(this.fmPage * cap, this.fmPage * cap + cap).forEach((id, i) => {
+      const b = m.beasts.get(id)!, inRes = m.reserve.includes(id), y = rowsTop + rowH / 2 + i * (rowH + 6 * k);
+      const chip = this.add.rectangle(rx + rw / 2, y, rw, rowH, id === sel ? 0x33261a : 0x0f2a2f).setStrokeStyle(id === sel ? 3 : 1, id === sel ? COL.goldHi : inRes ? COL.gold : 0x2b5a5e).setInteractive({ useHandCursor: true }); chip.setName('pool-' + id);
+      chip.on('pointerup', () => { this.selected = id === sel ? '' : id; this.build(); });
+      p.add([chip, this.add.image(rx + 6 * k + rowH * 0.45, y, b.speciesId + '_p').setScale((rowH - 8 * k) / 512), text(this, rx + rowH + 10 * k, y - 8 * k, `${nameOf(b.speciesId)} L${b.level}`, 13 * k, b.ready ? COL.cream : COL.dim, { fontStyle: 'bold' }).setOrigin(0, 0.5), text(this, rx + rowH + 10 * k, y + 9 * k, b.ready ? (this.odd(b) ? 'TEST DATA' : `HP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${inRes ? ' · reserve' : ''}`) : 'cannot fight', 12 * k, b.ready ? COL.dim : COL.danger).setOrigin(0, 0.5)]);
+    });
+    if (!pool.length) p.add(text(this, rx, rowsTop + 6 * k, 'No other Beasts yet.', 13 * k, COL.dim));
+    if (pages > 1) p.add(button(this, rx + rw - 40 * k, top + 12 * k, `${this.fmPage + 1}/${pages} ›`, 80 * k, 30 * k, () => { this.fmPage = (this.fmPage + 1) % pages; this.build(); }, 'ghost').setName('pool-page'));
+    const bw = (rw - 8 * k) / 2;
+    p.add(button(this, rx + bw / 2, btnY, 'To reserve', bw, bh, () => { if (!sel) return; const e = m.toReserve(sel); this.say(e ? errorText(e) : '', 'error'); this.build(); }, 'primary', !!sel).setName('to-reserve'));
+    p.add(button(this, rx + bw + 8 * k + bw / 2, btnY, 'Remove', bw, bh, () => { if (!sel) return; const e = m.remove(sel); this.say(e ? errorText(e) : '', 'error'); this.selected = ''; this.build(); }, 'secondary', !!sel).setName('remove'));
+    p.add(button(this, -110 * k, bottomRow, 'Cancel', 190 * k, bh, () => this.back(), 'secondary').setName('cancel'));
+    p.add(button(this, 110 * k, bottomRow, 'Save', 210 * k, bh, async () => {
+      const pl = m.toPayload(); const r = await services.api.saveFormation(pl.positions, pl.reserve, m.version);
+      if (r.ok) { toast(this, 'Formation saved.', 1800, 'ok'); this.back(); } else { this.say(errorText(r.code), 'error'); if (r.code === 'version_conflict') await this.show('formation'); }
+    }, 'amber').setName('save'));
   }
 
   s_tamercenter(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.96, 900 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Tamer Center', k), c = this.center;
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!c) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
-    p.add(button(this, 0, -h / 2 + 90 * k, 'Recover all', w - 80 * k, 44 * k, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }).setName('rest-all'));
+    const bh = Math.max(44, 44 * k), rowH = Math.max(60, 62 * k), pitch = rowH + 8 * k;   // ART audit: 44 px targets with an 8 px gap, no overlapping buttons, 12 px+ text
+    p.add(button(this, 0, -h / 2 + 76 * k + bh / 2, 'Recover all', w - 60 * k, bh, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'amber').setName('rest-all'));
     const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 124 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 14 * k, COL.dim).setName('recovery-times'));
-    const rows = Math.max(1, Math.floor((h - 300 * k) / (70 * k)));
+    p.add(text(this, -w / 2 + 30 * k, -h / 2 + 76 * k + bh + 8 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 13 * k, COL.dim).setName('recovery-times'));
+    const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - 100 * k - top0) / pitch));
+    const potion = c.items.find(i2 => i2.itemId === 'item_healing_potion');
     c.beasts.slice(0, rows).forEach((b, i) => {
-      const y = -h / 2 + 176 * k + i * 70 * k, need = b.hp < b.maxHp, busy = b.state === 'recovering';
-      p.add(this.add.rectangle(0, y, w - 80 * k, 62 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(this.add.image(-w / 2 + 70 * k, y, b.speciesId + '_p').setScale(50 * k / 512));
-      p.add(text(this, -w / 2 + 108 * k, y - 20 * k, `${nameOf(b.speciesId)}  L${b.level}   HP ${b.hp} / ${b.maxHp}`, 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }));
-      p.add(text(this, -w / 2 + 108 * k, y + 6 * k, busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', 14 * k, busy ? COL.ok : need ? '#f0c070' : COL.dim));
-      p.add(button(this, w / 2 - 250 * k, y, 'Recover', 100 * k, 36 * k, async () => { const r = await services.api.startRecovery([b.beastId]); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy).setName('rest-' + b.beastId));
-      const pot = c.items.find(i2 => i2.itemId === 'item_healing_potion');
-      p.add(button(this, w / 2 - 110 * k, y, `Use Potion (${pot?.qty ?? 0})`, 170 * k, 36 * k, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (pot?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
+      const y = top0 + rowH / 2 + i * pitch, need = b.hp < b.maxHp, busy = b.state === 'recovering', left = -w / 2 + 30 * k, right = w / 2 - 48 * k, bw1 = 96 * k, bw2 = 138 * k;   // 12 px padding inside the row
+      p.add(this.add.rectangle(0, y, w - 60 * k, rowH, 0x12363c).setStrokeStyle(1, 0x2b5a5e));
+      p.add(this.add.image(left + 8 * k + rowH * 0.4, y, b.speciesId + '_p').setScale((rowH - 12 * k) / 512));
+      const tx = left + rowH + 10 * k, nm = text(this, tx, y - rowH / 2 + 7 * k, nameOf(b.speciesId), 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0); p.add(nm);
+      p.add(text(this, tx + nm.width + 8 * k, y - rowH / 2 + 10 * k, `L${b.level}`, 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 5, y: 1 } }).setOrigin(0, 0));
+      const st = busy ? `Recovering... ${fmt(b.secondsLeft ?? 0)}` : b.hp <= 0 ? 'Fainted' : need ? 'Damaged' : 'Healthy', stCol = busy ? COL.ok : need ? '#f0c070' : COL.dim, btnX = right - bw2 - 14 * k - bw1 / 2;
+      const barW = btnX - bw1 / 2 - 14 * k - tx - 70 * k;
+      p.add(bar(this, tx, y + rowH / 2 - 14 * k, Math.max(60, barW), 9 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
+      p.add(text(this, tx + Math.max(60, barW) + 8 * k, y + rowH / 2 - 14 * k, `${b.hp} / ${b.maxHp}`, 13 * k, '#f6f0dc', { fontStyle: 'bold' }).setOrigin(0, 0.5));
+      p.add(text(this, tx + Math.max(60, barW) + 8 * k, y - rowH / 2 + 10 * k, st, 13 * k, stCol).setOrigin(0, 0));
+      p.add(button(this, btnX, y, 'Recover', bw1, bh, async () => { const r = await services.api.startRecovery([b.beastId]); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary', need && !busy).setName('rest-' + b.beastId));
+      p.add(button(this, right - bw2 / 2, y, `Use Potion (${potion?.qty ?? 0})`, bw2, bh, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (potion?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
     });
     const caps = c.items.find(i2 => i2.itemId === 'item_essence_capsule'), pot = c.items.find(i2 => i2.itemId === 'item_healing_potion'), candy = c.items.find(i2 => i2.itemId === 'item_beast_candy');
     p.add(text(this, -w / 2 + 40 * k, h / 2 - 96 * k, `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));
@@ -375,42 +438,49 @@ export class UIScene extends Phaser.Scene {
   }
 
   s_wallet(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 620 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Wallet', k), wl = this.wallet;
+    // ART screen audit v1 (Director "Approve"): two currency cards side by side with a coin badge, big number, the last activity inside the card; one footer line and a disabled amber Withdraw
+    const w = Math.min(W * 0.94, 760 * k), h = Math.min(H * 0.9, 420 * k), p = this.card(w, h, 'Wallet', k), wl = this.wallet;
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!wl) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
     const num = (n: number): string => n.toLocaleString('en-US');
-    const rowsData: Array<[string, string, string]> = [['Gained in play', `BC ${num(wl.bc)}`, 'wallet-bc'], ['From harvesting', `BE ${wl.be.availableMicro / 1e6}${wl.be.holdMicro ? ` (+${wl.be.holdMicro / 1e6} on hold)` : ''}`, 'wallet-be']];
-    rowsData.forEach((r, i) => {
-      const y = -h / 2 + 100 * k + i * 82 * k;
-      p.add(this.add.rectangle(0, y, w - 60 * k, 70 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 24 * k, r[0], 14 * k, COL.dim)); p.add(text(this, -w / 2 + 50 * k, y - 4 * k, r[1], 26 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(r[2]));
+    const cards: Array<{ code: string; title: string; value: string; name: string; col: number; list: unknown[]; scale: number }> = [
+      { code: 'BC', title: 'Gained in play', value: `BC ${num(wl.bc)}`, name: 'wallet-bc', col: 0xf2b441, list: wl.bcActivity, scale: 1 },
+      { code: 'BE', title: 'From harvesting', value: `BE ${wl.be.availableMicro / 1e6}${wl.be.holdMicro ? ` (+${wl.be.holdMicro / 1e6} on hold)` : ''}`, name: 'wallet-be', col: 0x7ad7f0, list: wl.beActivity, scale: 1e6 }];
+    const gap = 14 * k, cw = (w - 56 * k - gap) / 2, ch = Math.min(h - 190 * k, 200 * k), top = -h / 2 + 76 * k;
+    cards.forEach((c, i) => {
+      const x = -w / 2 + 28 * k + cw / 2 + i * (cw + gap), l = x - cw / 2 + 18 * k;
+      p.add(this.add.rectangle(x, top + ch / 2, cw, ch, 0x0f2a2f, 1).setStrokeStyle(2, 0x2b5a5e, 1));
+      p.add(this.add.circle(l + 15 * k, top + 26 * k, 15 * k, c.col).setStrokeStyle(2, 0x0e2327)); p.add(text(this, l + 15 * k, top + 26 * k, c.code, 13 * k, '#0e2327', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
+      p.add(text(this, l + 38 * k, top + 26 * k, c.title, 15 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      p.add(text(this, l, top + 48 * k, c.value, 30 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setName(c.name));
+      const items = (c.list as Array<{ amount: number; reason: string }>).slice(0, 3);
+      if (!items.length) p.add(text(this, l, top + 96 * k, 'No activity yet.', 13 * k, COL.dim));
+      items.forEach((a, n) => p.add(text(this, l, top + 94 * k + n * 18 * k, `${a.amount > 0 ? '+' : ''}${a.amount / c.scale}  ${prettyId(a.reason)}`, 13 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
     });
-    const act = (title: string, list: unknown[], x: number, scale: number): void => {
-      p.add(text(this, x, -h / 2 + 200 * k, title, 14 * k, '#f0dca0', { fontStyle: 'bold' }));
-      (list as Array<{ amount: number; reason: string; at: string }>).slice(0, 6).forEach((a, i) => p.add(text(this, x, -h / 2 + 224 * k + i * 20 * k, `${a.amount > 0 ? '+' : ''}${a.amount / scale}  ${prettyId(a.reason)}`, 12 * k, a.amount < 0 ? '#f0a58f' : COL.ok)));
-      if (!list.length) p.add(text(this, x, -h / 2 + 224 * k, 'No activity yet.', 12 * k, COL.dim));
-    };
-    act('BC activity', wl.bcActivity, -w / 2 + 40 * k, 1); act('BE activity', wl.beActivity, 10 * k, 1e6);
-    p.add(text(this, 0, h / 2 - 110 * k, 'Reference values are not payouts.', 13 * k, COL.dim).setOrigin(0.5));
-    p.add(button(this, 0, h / 2 - 70 * k, 'Withdraw – soon', w - 100 * k, 42 * k, () => undefined, 'secondary', false));
-    p.add(text(this, 0, h / 2 - 40 * k, 'Withdrawals open later.', 12 * k, COL.dim).setOrigin(0.5));
+    const bh = Math.max(44, 44 * k);
+    p.add(text(this, -w / 2 + 28 * k, h / 2 - 28 * k - bh / 2 - 6 * k, 'Reference values are not payouts. Withdrawals open later.', 13 * k, COL.dim).setOrigin(0, 0.5));
+    p.add(button(this, w / 2 - 28 * k - 100 * k, h / 2 - 22 * k - bh / 2 - 0, 'Withdraw – soon', 200 * k, bh, () => undefined, 'amber', false));
   }
 
   s_harvest(W: number, H: number, k: number): void {
     const b = this.beasts.find(x => x.id === this.selected), pv = this.harvestPv;
-    const w = Math.min(W * 0.94, 600 * k), h = 480 * k, p = this.card(w, h, `Harvest ${b ? nameOf(b.speciesId) : ''}?`, k);
+    const w = Math.min(W * 0.94, 720 * k), h = Math.min(H * 0.94, 420 * k), p = this.card(w, h, `Harvest ${b ? nameOf(b.speciesId) : ''}?`, k);
     if (!b || !pv) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); p.add(button(this, 0, 120 * k, 'Back', 160 * k, 40 * k, () => void this.show('collection'), 'secondary')); return; }
     if (!pv.eligible) {
       const why = pv.reason === 'starter' ? str(services.data, 'ui.reason.starter_not_harvestable', true) || "Your starter Beast can't be harvested." : pv.reason === 'demo_tamed' ? 'A Beast tamed in this test build can never be harvested.' : pv.reason === 'too_low' ? `It reaches a harvest level in ${pv.next?.levelsRemaining ?? '?'} levels.` : 'Not available.';
       p.add(text(this, 0, -30 * k, why, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5)); p.add(button(this, 0, 90 * k, 'Keep my Beast', 220 * k, 42 * k, () => void this.show('collection'), 'secondary')); return;
     }
-    const be = (pv.beMicro ?? 0) / 1e6;
-    p.add(text(this, 0, -90 * k, '⚠ Harvesting is PERMANENT.', 22 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
-    p.add(text(this, 0, -52 * k, `⚠ ${nameOf(b.speciesId)} (Lv ${pv.level}) cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k }, lineSpacing: 4 }).setOrigin(0.5, 0));
-    const ring = this.add.graphics(); p.add(ring); const cy = 80 * k, rad = 38 * k; const lab = text(this, 0, cy, '', 16 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0.5); p.add(lab);
-    const draw = (f: number): void => { ring.clear().lineStyle(8 * k, 0x3a2d20).strokeCircle(0, cy, rad); if (f > 0) ring.lineStyle(8 * k, 0xe0836a).beginPath().arc(0, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath(); lab.setText(f > 0 ? `${Math.round(f * 100)}%` : ''); }; draw(0);
+    // ART screen audit rev 3 (m_harvest): coral-edged dialog, full-body art on the left, the permanent warning and the server's BE amount on the right, Keep it (ghost) and the coral hold-to-harvest button both 44+ px. The 2 s hold is kept (safer than a tap; Harvest is never a default action).
+    const be = (pv.beMicro ?? 0) / 1e6, bh = Math.max(44, 46 * k), pad = 28 * k, aw = w * 0.3, rx = -w / 2 + pad + aw + 20 * k, rw = w / 2 - pad - rx, top = -h / 2 + 76 * k, by = h / 2 - 24 * k - bh / 2, sp = services.data.species[b.speciesId], acc = accentOf(sp?.element ?? '');
+    p.add(this.add.rectangle(0, 0, w, h).setStrokeStyle(4, 0xe0654f, 1).setFillStyle(0, 0));
+    p.add([this.add.rectangle(-w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw, by - bh / 2 - 12 * k - top, 0x0e2a2e, 1).setStrokeStyle(2, 0x2b5a5e, 1), ...glow(this, -w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw * 0.9, (by - top) * 0.4, acc, 0.4), bodyArt(this, b.speciesId, -w / 2 + pad + aw / 2, (top + by - bh / 2 - 12 * k) / 2, aw - 16 * k, by - bh / 2 - 12 * k - top - 16 * k)]);
+    p.add(text(this, rx, top, 'Harvesting is PERMANENT.', 19 * k, '#f2a58f', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0));
+    p.add(text(this, rx, top + 30 * k, `${nameOf(b.speciesId)} (Lv ${pv.level}) leaves your collection for good: it cannot be recovered, traded back or re-tamed.\nYou receive ${be} BE${pv.phpReferenceCentavos ? ` (about ₱${(pv.phpReferenceCentavos / 100).toFixed(2)}, reference only)` : ''}.`, 14 * k, COL.cream, { wordWrap: { width: rw }, lineSpacing: 4 }).setOrigin(0, 0));
+    const ring = this.add.graphics(); p.add(ring); const rad = 17 * k, cy = by - bh / 2 - 12 * k - rad - 2 * k, cxr = rx + rad + 4 * k; const lab = text(this, cxr + rad + 10 * k, cy, 'Press and hold the red button for 2 seconds.', 13 * k, '#f2b5a0', { fontStyle: 'bold' }).setOrigin(0, 0.5); p.add(lab);
+    const draw = (f: number): void => { ring.clear().lineStyle(6 * k, 0x3a2d20).strokeCircle(cxr, cy, rad); if (f > 0) ring.lineStyle(6 * k, 0xe0836a).beginPath().arc(cxr, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath(); lab.setText(f > 0 ? `${Math.round(f * 100)}%` : 'Press and hold the red button for 2 seconds.'); }; draw(0);
     const key = newIdemKey(); let t0 = 0, holding = false, done = false;
-    const hold = button(this, 0, 156 * k, 'Hold to harvest permanently', w - 100 * k, 48 * k, () => undefined, 'danger'); hold.setName('harvest-hold'); p.add(hold);
+    const kw = rw * 0.38, hw = rw - kw - 10 * k;
+    const hold = button(this, rx + kw + 10 * k + hw / 2, by, 'Hold to harvest', hw, bh, () => undefined, 'danger'); hold.setName('harvest-hold'); p.add(hold);
     const hit = hold.list[hold.list.length - 1] as Phaser.GameObjects.Rectangle;
     const stop = (): void => { holding = false; if (!done) draw(0); };
     hit.on('pointerdown', () => { holding = true; t0 = this.time.now; }); hit.on('pointerup', stop); hit.on('pointerout', stop);
@@ -418,7 +488,7 @@ export class UIScene extends Phaser.Scene {
       if (!holding || done) return; const f = Math.min(1, (this.time.now - t0) / 2000); draw(f);
       if (f >= 1) { done = true; const r = await services.api.harvest(b.id, key, pv.beMicro ?? 0); if (r.ok) { toast(this, 'Harvested.', 2200, 'ok'); this.selected = ''; await this.show('collection'); } else { this.say(r.code === 'reward_changed' ? 'The Beast changed. Open it again.' : fail(r), 'error'); done = false; draw(0); holding = false; } }
     } }));
-    p.add(button(this, 0, 210 * k, 'Keep my Beast', 200 * k, 36 * k, () => void this.show('collection'), 'ghost').setName('harvest-cancel'));
+    p.add(button(this, rx + kw / 2, by, 'Keep it', kw, bh, () => void this.show('collection'), 'ghost').setName('harvest-cancel'));
   }
 
   // ---- play ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -439,43 +509,84 @@ export class UIScene extends Phaser.Scene {
     if (r.outcome === 'captured' && r.captured) lines.push(`Captured ${nameOf(r.captured.speciesId)}! It must be tamed before it can join a battle.`);
     if (r.outcome === 'victory' && v.state.kind === 'npc' && this.init0.npcId === 'npc_ph_04') lines.push(str(d, 'ui.result.gate_opened', true) || 'The Cave Gate is open.');
     this.resultLines = lines.filter(Boolean);
+    // ART rev 3 (m_result / m_defeat): one card per party Beast, real data only (EXP gained from the server's result, level-up from the before/after levels)
+    this.resultCards = [];
+    const party = (v.state.party?.player ?? []).map((uid) => mine(uid)).filter((b): b is Beast => !!b);
+    if (r.outcome === 'victory' && r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: r.rewards.expEach, up: rd.beastsBefore[b.id] !== undefined && b.level > rd.beastsBefore[b.id]!, fainted: false });  }
+    else if (r.outcome === 'defeat') for (const b of party.slice(0, 3)) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: 0, up: false, fainted: true });
   }
   s_result(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 600 * k), h = Math.min(H * 0.9, 120 * k + 36 * k * Math.max(3, this.resultLines.length) + 100 * k), p = this.card(w, h, this.resultTitle, k);
-    this.resultLines.forEach((l, i) => p.add(text(this, 0, -h / 2 + 100 * k + i * 34 * k, l, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 60 * k } }).setOrigin(0.5).setName('result-line')));
-    p.add(button(this, 0, h / 2 - 70 * k, 'Continue', 220 * k, 48 * k, () => { this.game.events.emit('ui-result-continue'); }, 'primary').setName('continue'));
+    const cards = this.resultCards.slice(0, 3), defeat = this.resultTitle === 'Defeat';
+    if (!cards.length) {   // fled, captured, stalemate, or no EXP: the plain panel
+      const w = Math.min(W * 0.92, 600 * k), h = Math.min(H * 0.9, 120 * k + 36 * k * Math.max(3, this.resultLines.length) + 100 * k), p = this.card(w, h, this.resultTitle, k);
+      this.resultLines.forEach((l, i) => p.add(text(this, 0, -h / 2 + 100 * k + i * 34 * k, l, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 60 * k } }).setOrigin(0.5).setName('result-line')));
+      p.add(button(this, 0, h / 2 - 70 * k, 'Continue', 220 * k, 48 * k, () => { this.game.events.emit('ui-result-continue'); }, 'primary').setName('continue'));
+      return;
+    }
+    // ART screen audit rev 3: VICTORY / Defeat title, one card per Beast (full-body art, name + level, EXP bar), Continue
+    this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.9).setInteractive());
+    const bh = Math.max(44, 44 * k), titleY = 34 * k + 6, subY = titleY + 30 * k, top = subY + 40 * k, cb = H - 16 * k - bh / 2, bot = cb - bh / 2 - 14 * k, ch = Math.max(120, bot - top);
+    const gap = 12 * k, cw = Math.min(250 * k, (W - 48 * k - 2 * gap) / 3), x0 = W / 2 - ((cards.length - 1) * (cw + gap)) / 2;
+    this.root.add(text(this, W / 2, titleY, defeat ? 'Defeat' : 'Victory!', (defeat ? 30 : 36) * k, defeat ? '#f0907a' : '#ffc542', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
+    this.root.add(text(this, W / 2, subY, defeat ? this.resultLines.join(' ') : this.resultLines[0] ?? '', 13 * k, COL.dim, { align: 'center', wordWrap: { width: W - 60 * k } }).setOrigin(0.5).setName('result-line'));
+    cards.forEach((c, i) => {
+      const x = x0 + i * (cw + gap), cy = top + ch / 2, sp = services.data.species[c.speciesId], acc = accentOf(sp?.element ?? '');
+      const bg = this.add.rectangle(x, cy, cw, ch, defeat ? 0x13211f : 0x0f2a2f, 0.96).setStrokeStyle(2, defeat ? 0x3a4a48 : 0x2b5a5e, 1);
+      const art = bodyArt(this, c.speciesId, x, top + (ch - 62 * k) / 2 + 8 * k, cw - 20 * k, ch - 78 * k); if (c.fainted) art.setTint(0x55524f).setAlpha(0.85);
+      this.root.add([bg, ...(c.fainted ? [] : glow(this, x, top + (ch - 62 * k) / 2 + 8 * k, cw * 0.8, ch * 0.4, acc, 0.4)), art]);
+      const nm = text(this, 0, top + ch - 50 * k, nameOf(c.speciesId), 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0.5), lv = text(this, 0, top + ch - 50 * k, `L${c.level}`, 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 5, y: 1 } }).setOrigin(0, 0.5);
+      const tw = nm.width + 8 * k + lv.width; nm.x = x - tw / 2; lv.x = nm.x + nm.width + 8 * k; this.root.add([nm, lv]);
+      if (c.fainted) { this.root.add(text(this, x, top + ch - 22 * k, 'Fainted', 13 * k, '#f0907a', { fontStyle: 'bold' }).setOrigin(0.5)); return; }
+      const bx = x - cw / 2 + 12 * k, bw = cw - 24 * k, by = top + ch - 28 * k, ratio = c.expToNext ? Math.min(1, c.exp / c.expToNext) : 1;
+      this.root.add(this.add.rectangle(bx, by, bw, Math.max(8, 9 * k), 0x0b1c20, 1).setOrigin(0, 0.5));
+      const fill = this.add.rectangle(bx, by, 2, Math.max(8, 9 * k), 0xa782e0, 1).setOrigin(0, 0.5); this.root.add(fill); this.tweens.add({ targets: fill, width: Math.max(3, bw * ratio), duration: 300, ease: 'Sine.easeOut' });
+      this.root.add([text(this, bx, by + 14 * k, 'EXP', 12 * k, '#a9c4c4', { fontStyle: 'bold' }).setOrigin(0, 0.5), text(this, bx + bw, by + 14 * k, `+${c.gained}`, 13 * k, '#c9b2f0', { fontStyle: 'bold' }).setOrigin(1, 0.5).setName('result-exp')]);
+      if (c.up) this.root.add(text(this, x - cw / 2 + 18 * k, top + 2 * k, 'LEVEL UP!', 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 8, y: 3 } }).setOrigin(0, 0.5).setAngle(-6).setName('level-up'));
+    });
+    this.root.add(button(this, W / 2, cb, 'Continue', Math.min(320 * k, W * 0.5), bh, () => { this.game.events.emit('ui-result-continue'); }, 'amber').setName('continue'));
   }
   s_dialogue(W: number, H: number, k: number): void {
-    const ctl = services.ctl; const npc = ctl.npcs.find(n => n.id === this.init0.npcId); const w = Math.min(W * 0.94, 900 * k), h = 190 * k;
+    // ART screen audit v1 (Director "Approve"): the NPC stands out of the box on the left (the game's own NPC sprite, enlarged: no portrait art exists yet), amber speaker tab, 16 px+ text, 44 px choices stacked on the right
+    const ctl = services.ctl; const npc = ctl.npcs.find(n => n.id === this.init0.npcId); const w = Math.min(W * 0.96, 900 * k), h = Math.max(150, 150 * k);
     this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.0).setInteractive());
-    const p = panel(this, w, h); p.setPosition(W / 2, H - h / 2 - 28 * k); this.root.add(p);
-    const id = this.init0.npcId ?? '';
-    p.add([this.add.rectangle(-w / 2 + 130 * k, -h / 2, 220 * k, 38 * k, COL.panel2).setStrokeStyle(2, COL.gold), text(this, -w / 2 + 130 * k, -h / 2, nameOf(id), 19 * k, '#f0dca0', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5)]);
+    const p = panel(this, w, h); p.setPosition(W / 2, H - h / 2 - 14 * k); this.root.add(p);
+    const id = this.init0.npcId ?? '', bh = Math.max(44, 44 * k), tx = -w / 2 + 150 * k;
+    const ch = npc ? (this.cache.json.get('artlayer')?.characters as Array<{ id: string; tile: [number, number] }> | undefined)?.find((c) => c.tile[0] === npc.x && c.tile[1] === npc.y) : undefined, key = ch ? 'npc_' + ch.id.replace('npc_', '') : '';
+    if (key && this.textures.exists(key)) { const sc = (h * 1.2) / 128; p.add(this.add.image(-w / 2 + 70 * k, h / 2 + 4, key).setOrigin(0.5, 1).setScale(sc)); }
+    const nm = text(this, tx, -h / 2, nameOf(id), 16 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 12, y: 5 } }).setOrigin(0, 0.5); p.add(nm);
     const line = !npc ? errorText('unknown_npc') : !npc.available ? ctl.npcWhy(npc) : (str(services.data, `npc.${id}.challenge`, services.allowProposed) || 'Do you want to battle this Tamer?');
-    const role = str(services.data, `npc.${id}.role`, services.allowProposed);
-    p.add(text(this, -w / 2 + 40 * k, -h / 2 + 36 * k, (role ? role + '\n' : '') + line, 20 * k, COL.cream, { wordWrap: { width: w - 80 * k }, lineSpacing: 6 }).setName('dialogue-line'));
-    p.add(button(this, w / 2 - 190 * k, h / 2 - 34 * k, 'Battle', 140 * k, 40 * k, () => { this.game.events.emit('ui-closed'); this.scene.stop(); ctl.interactNpc(id); }, 'primary', !!npc?.available).setName('dialogue-battle'));
-    p.add(button(this, w / 2 - 60 * k, h / 2 - 34 * k, 'Not now', 110 * k, 40 * k, () => this.close(), 'secondary').setName('dialogue-close'));
+    const role = str(services.data, `npc.${id}.role`, services.allowProposed), bw = Math.min(190 * k, w * 0.26);
+    p.add(text(this, tx, -h / 2 + 24 * k, (role ? role + '\n' : '') + line, 17 * k, COL.cream, { wordWrap: { width: w - 150 * k - bw - 40 * k }, lineSpacing: 5 }).setName('dialogue-line'));
+    p.add(button(this, w / 2 - 20 * k - bw / 2, -bh / 2 - 4 * k, 'Battle', bw, bh, () => { this.game.events.emit('ui-closed'); this.scene.stop(); ctl.interactNpc(id); }, 'amber', !!npc?.available).setName('dialogue-battle'));
+    p.add(button(this, w / 2 - 20 * k - bw / 2, bh / 2 + 8 * k, 'Not now', bw, bh, () => this.close(), 'secondary').setName('dialogue-close'));
   }
   s_quest(W: number, H: number, k: number): void {
-    const ctl = services.ctl; const w = Math.min(W * 0.94, 600 * k), h = 400 * k, p = this.card(w, h, 'Discovery', k);
+    // ART screen audit rev 3 (m_discovery): Journal with ONE tab (Discovery; no Quests tab because the game has no quest data), rows >= 58 px with a map tile, title, sub-line and a status chip. Real data only (ctl.pois).
+    const ctl = services.ctl; const w = Math.min(W * 0.94, 700 * k), h = Math.min(H * 0.94, 420 * k), p = this.card(w, h, 'Journal', k);
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
+    const tabH = Math.max(40, 40 * k), tabW = 120 * k; p.add(button(this, -w / 2 + 28 * k + tabW / 2, -h / 2 + 22 * k + tabH / 2 - 6 * k, 'Discovery', tabW, tabH, () => undefined, 'primary').setName('tab-discovery'));
+    const rowH = Math.max(58, 58 * k), gap = 8 * k, top = -h / 2 + 22 * k + tabH + 16 * k, rw = w - 56 * k;
     ctl.pois.forEach((o, i) => {
-      const y = -70 * k + i * 62 * k, found = !o.available && o.reason === 'done';
-      p.add(this.add.rectangle(0, y, w - 60 * k, 52 * k, COL.panel2).setStrokeStyle(1, 0x5a4d38));
-      p.add(text(this, -w / 2 + 50 * k, y - 16 * k, nameOf(o.id), 18 * k, found ? '#f0dca0' : COL.cream, { fontFamily: FONT, fontStyle: 'bold' }));
-      const sub = found ? 'Found' : o.available ? 'Not found yet' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
-      p.add(text(this, -w / 2 + 50 * k, y + 6 * k, sub, 13 * k, COL.dim)); p.add(text(this, w / 2 - 50 * k, y, found ? '✓' : '•', 24 * k, found ? COL.ok : COL.dim).setOrigin(0.5));
+      const y = top + rowH / 2 + i * (rowH + gap), found = !o.available && o.reason === 'done', locked = !found && !o.available;
+      if (y + rowH / 2 > h / 2 - 70 * k) return;
+      p.add(this.add.rectangle(0, y, rw, rowH, 0x0f262b, 1).setStrokeStyle(2, 0x2b5a5e, 1));
+      const ts = rowH - 16 * k; p.add(this.add.rectangle(-rw / 2 + 10 * k + ts / 2, y, ts, ts, found ? 0x2fae5f : 0x6f8f90, 1)); p.add(uiIcon(this, 'map', -rw / 2 + 10 * k + ts / 2, y, ts * 0.62));
+      const tx = -rw / 2 + 10 * k + ts + 14 * k;
+      p.add(text(this, tx, y - 11 * k, nameOf(o.id), 17 * k, found ? '#f0dca0' : COL.cream, { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      const sub = found ? 'Found.' : o.available ? 'Not found yet. Keep exploring.' : o.reason === 'locked' ? 'Not discoverable yet.' : o.reason ? errorText(o.reason, { ...(o.retryAtMs !== undefined ? { retryAtMs: o.retryAtMs } : {}), nowMs: ctl.serverTimeMs }) : '';
+      p.add(text(this, tx, y + 11 * k, sub, 13 * k, COL.dim, { wordWrap: { width: rw - ts - 150 * k } }).setOrigin(0, 0.5));
+      const lab = found ? 'Found' : locked ? 'Locked' : 'Hidden', cw = 84 * k, ch = 28 * k;
+      p.add(this.add.rectangle(rw / 2 - 12 * k - cw / 2, y, cw, ch, found ? 0x2fae5f : 0x6f8f90, 1).setStrokeStyle(0)); p.add(text(this, rw / 2 - 12 * k - cw / 2, y, lab, 13 * k, found ? '#04210f' : '#0b1b1e', { fontStyle: 'bold' }).setOrigin(0.5));
     });
-    p.add(text(this, 0, 90 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 15 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
-    if (services.allowProposed) p.add(text(this, 0, 140 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 15 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0));
+    p.add(text(this, 0, h / 2 - 38 * k, ctl.gateOpen() ? (str(services.data, 'world.landmark.cave_gate.open', true) || 'The gate stands open.') : (str(services.data, 'world.landmark.cave_gate.closed', true) || 'The gate is shut.'), 14 * k, COL.cream, { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0.5));
+    if (services.allowProposed) p.add(text(this, 0, h / 2 - 16 * k, str(services.data, objectiveKey({ beasts: this.beasts, npcs: ctl.npcs, pois: ctl.pois }), true), 13 * k, '#f0dca0', { align: 'center', wordWrap: { width: w - 80 * k } }).setOrigin(0.5, 0.5));
   }
   /** ?ui=test (direction A): the menu is a side rail over the world: one column of 44 px+ buttons on the right, the sound controls at its foot. */
   private s_hubRail(W: number, H: number, k: number): void {
     const railW = Math.min(W * 0.5, Math.max(300, 300 * k)), cx = W - railW / 2, items: [string, ScreenName][] = [['Collection', 'collection'], ['Formation', 'formation'], ['Tamer Center', 'tamercenter'], ['Wallet', 'wallet'], ['Discovery', 'quest']];
-    const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min(60 * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
+    const sound = AUDIO_TEST && audioOn(), main = items.length + 1, sRow = sound ? 56 : 0, pitch = Math.min((k > 1.05 ? 68 : 60) * k + 4, (H - 28 - sRow) / main), bh = Math.max(44, pitch - 8), bw = railW - 32, y0 = 20 + pitch / 2;   // the sound row keeps 48 px buttons (QA touch rule)   // top 14 px stay clear for the test-build tag
     const g = this.add.graphics(); g.fillStyle(0x0d2428, 0.9).fillRect(W - railW, 0, railW, H); g.fillStyle(0x0a1c20, 1).fillRect(W - railW - 3, 0, 3, H); this.root.add(g);
-    items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); this.root.add(b); });
+    items.forEach(([l, s], i) => { const b = button(this, cx, y0 + i * pitch, l, bw, bh, () => void this.show(s), i === 0 ? 'primary' : 'secondary'); b.setName('hub-' + s); iconify(this, b, ({ collection: 'beasts', formation: 'up', tamercenter: 'ap', wallet: 'bag', quest: 'map' } as Record<string, string>)[s] ?? 'menu', bh); this.root.add(b); });   // ART rail: icon + label
     this.root.add(button(this, cx, y0 + items.length * pitch, 'Back to the world', bw, bh, () => this.close(), 'amber').setName('hub-close'));
     if (sound) {
       const v = volumes()!, by = 20 + main * pitch + 28, sw = 104, sq = 48, pct = Math.round(v.music * 100), redraw = (): void => { void this.show('hub'); };

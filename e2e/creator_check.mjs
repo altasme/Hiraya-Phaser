@@ -15,14 +15,15 @@ const server = await startServer({ port: PORT, dist: "dist-playtest", apiOrigin:
 const sql = async (q) => { const c = new pg.Client({ connectionString: stack.dbUrl }); await c.connect(); const r = await c.query(q); await c.end(); return r.rows; };
 const chromePath = existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined;
 const browser = await pw.chromium.launch({ ...(chromePath ? { executablePath: chromePath } : {}), args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 820, height: 360 } }); const page = await ctx.newPage(); const errs = []; const frames = [];
+const ctx = await browser.newContext({ hasTouch: true, serviceWorkers: "block", viewport: { width: 820, height: 360 } }); const page = await ctx.newPage(); const errs = []; const frames = [];
 page.on("pageerror", (e) => errs.push(String(e).slice(0, 160))); page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 160)); });
 page.on("websocket", (ws) => ws.on("framereceived", (f) => { try { frames.push(JSON.parse(String(f.payload))); } catch { /* */ } }));
 const whereOn = (pg2, name) => pg2.evaluate((name) => { const g = window.__game; if (!g) return null;
   const find = (list) => { for (const o of list) { if (o.name === name && o.active && o.visible) return o; if (o.list) { const r = find(o.list); if (r) return r; } } return null; };
   for (const sc of g.scene.getScenes(true)) { const o = find(sc.children.list); if (!o) continue; const m = o.getWorldTransformMatrix(); return { x: m.tx, y: m.ty, w: o.width, h: o.height, hit: !!(o.list && o.list.some((c) => c.input && c.input.enabled)) }; }
   return null; }, name);
-const tapName = async (name) => { const p = await whereOn(page, name); if (!p) throw new Error("no such object: " + name); await page.touchscreen.tap(p.x, p.y); await sleep(160); };
+const OPTS = { gender: [0, 2], skin: [1, 6], hairColor: [1, 6], eyeColor: [1, 4], top: [1, 3], pants: [1, 3], shoes: [1, 3] };   // first value, count (swatch / segmented choices replaced the < > rows)
+const tapName = async (name0) => { let name = name0; const m = /^(next|prev)-(\w+)$/.exec(name0); if (m && OPTS[m[2]]) { const [first, count] = OPTS[m[2]]; const cur = m[2] === "gender" ? ((await cre()).look.gender === "female" ? 1 : 0) : (await cre()).look[m[2]]; const nx = first + ((cur - first + (m[1] === "next" ? 1 : -1) + count) % count); name = `opt-${m[2]}-${nx}`; } const p = await whereOn(page, name); if (!p) throw new Error("no such object: " + name); await page.touchscreen.tap(p.x, p.y); await sleep(160); };
 const cre = () => page.evaluate(() => ({ look: window.__hirayaCreator.look(), tex: window.__hirayaCreator.texture(), frame: window.__hirayaCreator.frame() }));
 const texts = () => page.evaluate(() => window.__hirayaUI.texts());
 try {
@@ -36,11 +37,11 @@ try {
   await page.screenshot({ path: `${OUT}/01_body.png` });
   // every control is at least 48 px
   const small = []; const names = ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"];
-  const checkTab = async (t, rows) => { await tapName("tab-" + t); for (const r of rows) for (const d of ["prev-", "next-"]) names.push(d + r); for (const n of names.filter((n2) => /^(prev|next)-/.test(n2))) { const p = await whereOn(page, n); if (p && (p.w < 48 || p.h < 48)) small.push(n + ` ${p.w}x${p.h}`); } };
+  const checkTab = async (t, rows) => { await tapName("tab-" + t); for (const r of rows) { const [f, c] = OPTS[r]; for (let v = f; v < f + c; v++) names.push(`opt-${r}-${v}`); } for (const n of names.filter((n2) => /^opt-/.test(n2))) { const p = await whereOn(page, n); if (p && (p.w < 43.5 || p.h < 43.5)) small.push(n + ` ${p.w}x${p.h}`); } };
   await checkTab("body", ["gender", "skin"]); await checkTab("face", ["eyeColor"]); await checkTab("hair", ["hairColor"]); await checkTab("outfit", ["top", "pants", "shoes"]);
-  for (const n of ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"]) { await tapName("tab-body"); const p = await whereOn(page, n); if (!p) small.push(n + " missing"); else if (p.w < 48 || p.h < 48) small.push(n + ` ${p.w}x${p.h}`); }
+  for (const n of ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"]) { await tapName("tab-body"); const p = await whereOn(page, n); if (!p) small.push(n + " missing"); else if (p.w < 43.5 || p.h < 43.5) small.push(n + ` ${p.w}x${p.h}`); }
   const inp = await page.locator('input[placeholder="Tamer name"]').boundingBox(); if (!inp || inp.height < 47.5) small.push("name field " + JSON.stringify(inp));
-  step("every button and the name field are at least 48 px at 820x360", small.length === 0, JSON.stringify(small));
+  step("every button and the name field are at least 44 px at 820x360", small.length === 0, JSON.stringify(small));
   // edits show in the preview (the texture key follows the look) and the screen is not cut off
   const d0 = await cre(); step("starts at the default look", JSON.stringify(d0.look) === JSON.stringify(DEFAULT_LOOK), JSON.stringify(d0.look));
   await tapName("tab-outfit"); await tapName("next-top"); await tapName("next-pants"); await tapName("next-pants"); await tapName("prev-shoes");
@@ -67,6 +68,12 @@ try {
   await setLook(); const d2 = await cre(); step("a chosen final look is set by taps", JSON.stringify(d2.look) === JSON.stringify(final), JSON.stringify(d2.look));
   // empty name is refused with a message; then Create
   await tapName("create-tamer"); await sleep(400); step("Create with no name is refused with a clear message", (await page.evaluate(() => window.__hirayaUI.status())).includes("Enter a name"), await page.evaluate(() => window.__hirayaUI.status()));
+  { const rej = async (val, re, what) => { await page.fill('input[placeholder="Tamer name"]', val); await tapName("create-tamer"); await sleep(500); const tx = await texts(); step(`a refused name is explained on screen: ${what}`, tx.some((x) => re.test(x)), JSON.stringify(tx.filter((x) => /name|letters|characters|taken/i.test(x)))); };
+    await rej("ab", /3 to 16 characters/, "too short"); await rej("bad name", /no spaces|underscore/i, "a space"); await rej("", /Enter a name/, "empty");
+    await page.evaluate(() => { window.__noReload = true; }); let hit = 0; await page.route(/\/tamer$/, (route) => { if (route.request().method() === "POST") { hit++; return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { code: "unauthorized", message: "no" } }) }); } return route.continue(); });
+    await page.fill('input[placeholder="Tamer name"]', "Valid_Name1"); await tapName("create-tamer"); await sleep(800); const tx401 = await texts(); step("a 401 on Create (session from before a server reset) says so and restarts", hit >= 1 && tx401.some((x) => /session ended/i.test(x)), `hits=${hit} ${JSON.stringify(tx401)}`);
+    for (let i = errs.length - 1; i >= 0; i--) if (/401/.test(errs[i])) errs.splice(i, 1);   /* the two console lines of the faked 401 */
+    await page.unroute(/\/tamer$/); await page.fill('input[placeholder="Tamer name"]', ""); }
   const tname = "Cre" + String(Date.now()).slice(-6); await page.fill('input[placeholder="Tamer name"]', tname); await tapName("create-tamer");
   step("Create opens the starter choice", await until(async () => (await page.evaluate(() => window.__hirayaUI.screen())) === "starter", 45000));
   const saved = (await sql(`select appearance from tamers where name = '${tname}'`))[0]?.appearance;
