@@ -6,8 +6,7 @@ export type Side = "player" | "enemy";
 
 export type Command =
   | { type: "card"; seq: number; uid: string; cardId: string; target?: string }
-  | { type: "basic_attack"; seq: number; uid: string; target?: string }
-  | { type: "defend"; seq: number; uid: string }
+  | { type: "wait"; seq: number; uid: string }
   | { type: "switch"; seq: number; uid: string; reserveUid: string }
   | { type: "reposition"; seq: number; uid: string; toRow: RowName }
   | { type: "capsule"; seq: number; uid: string; target: string }
@@ -15,8 +14,7 @@ export type Command =
 
 export type LegalAction =
   | { type: "card"; cardId: string; targets: string[] | "auto" }
-  | { type: "basic_attack"; targets: string[] | "auto" }
-  | { type: "defend" }
+  | { type: "wait" }
   | { type: "switch"; reserve: string[] }
   | { type: "reposition"; toRows: RowName[] }
   | { type: "capsule"; targets: string[] }
@@ -64,6 +62,7 @@ export type BattleEvent =
   | { type: "status_applied"; uid: string; status: string; remaining: number }
   | { type: "status_expired"; uid: string; status: string }
   | { type: "defend"; uid: string }
+  | { type: "wait"; uid: string; ap: number }
   | { type: "switch"; out: string; in: string; row: RowName }
   | { type: "reposition"; uid: string; from: RowName; to: RowName; swappedWith: string | null }
   | { type: "faint"; uid: string }

@@ -35,7 +35,7 @@ try {
   const ui = await page.evaluate(() => window.__ui); const formationShown = ui.some((s) => s[1] === "formation");
   step("no formation / Fight screen is ever shown on the way into the battle", !formationShown && !(await has("fight")) && !(await has("not-now")));
   step("the client sent battle_open then battle_confirm without a formation", await (async () => { const sent = frames.slice(enc0); return sent.some((m) => m.type === "battle_events" && m.view?.status === "active"); })());
-  step("the first command prompt is on screen", await until(() => has("action-basic") || has("action-defend"), 15000)); await sleep(500); await page.screenshot({ path: `${OUT}/03_battle_ready.png` });
+  step("the first command prompt is on screen", await until(() => has("action-wait") || has("action-wait"), 15000)); await sleep(500); await page.screenshot({ path: `${OUT}/03_battle_ready.png` });
   step("no console or page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 } catch (e) { step("battle entry check aborted", false, String(e).slice(0, 300)); }
 await browser.close(); server.close(); await stack.stop(); const bad = results.filter((x) => !x).length; console.log(`${results.length - bad}/${results.length} steps passed`); process.exit(bad ? 1 : 0);

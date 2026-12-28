@@ -2,10 +2,10 @@
   "id": "card_echo_plate",
   "name": "PH_Echo Plate",
   "category": "defensive",
+  "type": "defence",
   "cost": 2,
   "element": "elem_mecha",
   "target": "priority",
-  "power": 6,
   "description": "Weak Mecha hit; the user gains Guard.",
   "effects": [
     {
@@ -14,5 +14,8 @@
       "apply_to": "self"
     }
   ],
-  "comment": "PROPOSED (D-DES-009). Card of beast_ph_06, unlock L12. Concept card; numbers tunable in DES-007."
+  "effect_words": [
+    "Hits the front foe",
+    "Guard self"
+  ]
 }

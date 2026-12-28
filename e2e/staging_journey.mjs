@@ -47,13 +47,13 @@ try {
   await sql(`update tamers set pos_x = 20, pos_y = 30 where account_id = '${acct}'`); await page.reload(); await until(() => frames.some((m) => m.type === "world_state"), 60000); await sleep(1500);
   const from = frames.length; let d = "ArrowDown"; for (let i = 0; i < 250 && !frames.slice(from).some((m) => m.type === "encounter_start"); i++) { await page.keyboard.down(d); await sleep(300); await page.keyboard.up(d); d = d === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
   const es = frames.slice(from).find((m) => m.type === "encounter_start"); step("walking in the forest triggers a server-rolled wild encounter", !!es && es.source === "habitat", JSON.stringify(es?.habitat));
-  await until(() => has("fight"), 30000); await page.screenshot({ path: join(OUT, "02_prefight.png") }); await click("fight"); await until(async () => (await has("action-basic")) || (await has("action-defend")), 30000);
+  await until(() => has("fight"), 30000); await page.screenshot({ path: join(OUT, "02_prefight.png") }); await click("fight"); await until(async () => (await has("action-wait")) || (await has("action-wait")), 30000);
   for (let g = 0; g < 300 && !(await has("continue")); g++) {
     const names = await page.evaluate(() => { const out = []; const walk = (l) => { for (const o of l) { if ((o.name?.startsWith("target-") || o.name?.startsWith("option-")) && o.active && o.visible) out.push(o.name); if (o.list) walk(o.list); } }; for (const sc of window.__game.scene.getScenes(true)) walk(sc.children.list); return out; });
     if (names.length) { await click(names[0]); await sleep(100); continue; }
     const cn = await page.evaluate(() => { const b = window.__game.scene.getScene("Battle"); const o = b.children.list.flatMap((x) => x.list ?? [x]).find((x) => x.name?.startsWith("card-")); return o?.name ?? null; });
     if (cn) { const p = await where(cn); if (p) { await page.mouse.click(p.x, p.y); await sleep(150); continue; } }
-    if (await has("action-basic")) { await click("action-basic"); await sleep(150); continue; } await sleep(200);
+    if (await has("action-wait")) { await click("action-wait"); await sleep(150); continue; } await sleep(200);
   }
   const end = [...frames].reverse().find((m) => m.type === "battle_events" && m.view?.status === "ended"); const outcome = end?.view?.result?.outcome;
   step(`the wild fight ends with a server result shown on screen (${outcome})`, !!outcome && (await has("continue"))); await page.screenshot({ path: join(OUT, "03_result.png") });

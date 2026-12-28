@@ -82,7 +82,7 @@ describe("makeCommand builds only what the legal action allows", () => {
     expect(makeCommand({ type: "switch", reserve: ["r"] }, "u", 3)).toBeNull(); expect(makeCommand({ type: "switch", reserve: ["r"] }, "u", 3, "r")).toEqual({ type: "switch", seq: 3, uid: "u", reserveUid: "r" });
     expect(makeCommand({ type: "reposition", toRows: ["mid"] }, "u", 4, "mid")).toEqual({ type: "reposition", seq: 4, uid: "u", toRow: "mid" });
     expect(makeCommand({ type: "capsule", targets: ["e1"] }, "u", 5, "e1")).toEqual({ type: "capsule", seq: 5, uid: "u", target: "e1" });
-    expect(makeCommand({ type: "defend" }, "u", 6)).toEqual({ type: "defend", seq: 6, uid: "u" }); expect(makeCommand({ type: "flee" }, "u", 7)).toEqual({ type: "flee", seq: 7, uid: "u" });
+    expect(makeCommand({ type: "wait" }, "u", 6)).toEqual({ type: "wait", seq: 6, uid: "u" }); expect(makeCommand({ type: "flee" }, "u", 7)).toEqual({ type: "flee", seq: 7, uid: "u" });
   });
 });
 

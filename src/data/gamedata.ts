@@ -1,7 +1,7 @@
 // Static game data copied from the approved data/ directory (scripts/sync_data.mjs). Presentation and previews only: damage, capture, EXP and
 // every other outcome is computed by the server.
 import { setNames } from "./names";
-export interface CardData { id: string; name: string; category: string; cost: number; element: string; target: string; power: number; description?: string }
+export interface CardData { id: string; name: string; category: string; cost: number; element: string; target: string; type?: string; effect_words?: string[]; description?: string }
 export interface SpeciesData { id: string; name: string; element: string; rarity: string; base: { hp: number; atk: number; def: number; spd: number }; max_ap: number; starter?: boolean; cards: { id: string; unlock_level: number }[]; capture: { base_percent: number }; habitats: string[] }
 export interface ItemData { id: string; name: string; kind: string; description?: string; shop_price_bc?: number; heal_percent?: number }
 export interface NpcData { id: string; name: string; pos: [number, number]; facing: string; roster: { beast: string; level: number; slot: string }[]; ai_profile: string; challenges_on_sight: boolean }

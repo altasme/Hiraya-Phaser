@@ -1,5 +1,5 @@
 # The existing Hiraya Wildlands server, rules and data are the ONLY authority for game rules (no copy lives in this repository).
-# bfc3a10 (= d86478f + the Essence Capsule count in /recovery items) = branch eng/security-s1-s2-sand of the backend repo = 7ddeb16 (S-1 RNG blanked, S-2 guest switch) + DES data commits 2e3a2de (SE beach joins hab_river_lake) and fa78980 (Glimmer Hollow cave route: 3 solid rock clusters). NOT yet on the backend main; awaiting Director.
+# 2072e42 = bfc3a10 + EXP shares (50ff9e7) + Wait replaces Basic Attack/Defend, 1 AP basic cards, card type/effect_words (D-DES-097). Before that: bfc3a10 (= d86478f + the Essence Capsule count in /recovery items) = branch eng/security-s1-s2-sand of the backend repo = 7ddeb16 (S-1 RNG blanked, S-2 guest switch) + DES data commits 2e3a2de (SE beach joins hab_river_lake) and fa78980 (Glimmer Hollow cave route: 3 solid rock clusters). NOT yet on the backend main; awaiting Director.
 # tools/fetch_backend.ts checks this exact commit out into .backend/ (gitignored). Bump it deliberately and run the integration tests.
 repo=https://github.com/altasme/Hiraya-Wildlands.git
-commit=bfc3a10907a6f7321a0e0ddfe091ae6c6c169c24
+commit=2072e429a6bf33bb4d47d7ffdc725a4004e6ef3f

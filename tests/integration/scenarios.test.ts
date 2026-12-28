@@ -18,7 +18,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const strongBeast = (p: Player, species: string, level: number): string => stack.sql(`INSERT INTO beasts (account_id, species_id, state, level, hp, ap_max, obtained_via) VALUES ('${p.accountId}', '${species}', 'tamed', ${level}, 9999, 6, 'starter') RETURNING id`).split("\n")[0]!;
 const bestCard = (legal: LegalAction[]): { action: LegalAction; choice?: string } | null => {
   const g = actionGroups(legal); const c = g.cards[0]; const pick = (a: LegalAction) => { const t = pickTarget(a); return t === undefined ? { action: a } : { action: a, choice: t }; };
-  if (c) return pick(c); const b = legal.find((l) => l.type === "basic_attack"); return b ? pick(b) : null;
+  if (c) return pick(c); const b = legal.find((l) => l.type === "wait"); return b ? pick(b) : null;
 };
 async function openEncounter(p: Player, enc: EncounterStart): Promise<BattleView> { const o = p.next<[BattleView]>("battleOpened"); p.rt.openBattle(enc.view.id, "open"); return (await o)[0]; }
 async function fightToEnd(p: Player, setup: BattleView, max = 250): Promise<BattleView> { let v = await p.confirm(setup); for (let i = 0; i < max && v.status === "active"; i++) v = await p.act(v, (l) => bestCard(l)); return v; }

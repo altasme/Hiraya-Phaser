@@ -2,10 +2,10 @@
   "id": "card_iron_guard",
   "name": "PH_Iron Guard",
   "category": "defensive",
+  "type": "defence",
   "cost": 3,
   "element": "elem_mecha",
   "target": "all_allies",
-  "power": 0,
   "cooldown": 2,
   "description": "Guard on every active ally.",
   "effects": [
@@ -14,5 +14,7 @@
       "status": "status_guard"
     }
   ],
-  "comment": "PROPOSED (D-DES-009). Card of beast_ph_06, unlock L5. Concept card; numbers tunable in DES-007."
+  "effect_words": [
+    "Guard all allies"
+  ]
 }

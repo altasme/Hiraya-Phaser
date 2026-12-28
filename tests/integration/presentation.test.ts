@@ -23,7 +23,7 @@ async function wildFight(): Promise<{ views: BattleView[]; batches: Array<{ ev: 
   const views: BattleView[] = []; const batches: Array<{ ev: BattleEvent[]; before: BattleModel; view: BattleView }> = [];
   let view = await p.confirm(setup); views.push(view);
   const watch = p.rt.on("battleEvents", (_i, ev, v) => { batches.push({ ev, before: structuredClone(p.model) as BattleModel, view: v }); });
-  for (let i = 0; i < 200 && view.status === "active"; i++) { view = await p.act(view, firstLegal(["card", "basic_attack", "defend"])); views.push(view); }
+  for (let i = 0; i < 200 && view.status === "active"; i++) { view = await p.act(view, firstLegal(["card", "wait"])); views.push(view); }
   watch(); p.close(); return { views, batches, p, before };
 }
 

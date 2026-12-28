@@ -30,9 +30,9 @@ try {
   for (let i = 0; i < 200 && !frames.slice(e0).some((m) => m.type === "encounter_start"); i++) { await hold(dir, 300); dir = dir === "ArrowDown" ? "ArrowUp" : "ArrowDown"; await sleep(30); }
   step("forest walk triggers an encounter", frames.slice(e0).some((m) => m.type === "encounter_start")); await sleep(120); await shot("transition_1"); await sleep(250); await shot("transition_2");
   step("battle opens without a formation screen", await until(() => page.evaluate(() => window.__game.scene.isActive("Battle")), 8000) && !(await has("fight")));
-  await until(() => has("action-basic") || has("action-defend"), 15000); await sleep(800); await shot("battle");
+  await until(() => has("action-wait") || has("action-wait"), 15000); await sleep(800); await shot("battle");
   const click = async (n) => { const p = await whereOn(page, n); if (p && p !== true) await page.mouse.click(p.x, p.y); return !!p; };
-  for (let i = 0; i < 120 && !(await has("continue")); i++) { if (await has("action-basic")) await click("action-basic"); await sleep(900); }
+  for (let i = 0; i < 120 && !(await has("continue")); i++) { if (await has("action-wait")) await click("action-wait"); await sleep(900); }
   await shot("battle_result"); await click("continue"); await sleep(1500);
   await goTo(70, 30); await shot("river"); await hold("ArrowRight", 2000); await shot("river_walk");
   await goTo(48, 8); await shot("glimmer_hollow"); await hold("ArrowDown", 1200); await shot("hollow_walk");

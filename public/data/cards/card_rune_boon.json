@@ -2,10 +2,10 @@
   "id": "card_rune_boon",
   "name": "PH_Rune Boon",
   "category": "support",
+  "type": "skill",
   "cost": 2,
   "element": "elem_arcane",
   "target": "all_allies",
-  "power": 0,
   "cooldown": 2,
   "description": "Empower on every active ally.",
   "effects": [
@@ -14,5 +14,7 @@
       "status": "status_empower"
     }
   ],
-  "comment": "PROPOSED (D-DES-009). Card of beast_ph_07, unlock L12. Concept card; numbers tunable in DES-007."
+  "effect_words": [
+    "Empower all allies"
+  ]
 }

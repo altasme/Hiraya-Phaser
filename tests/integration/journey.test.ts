@@ -116,8 +116,8 @@ describe("failure and reconnection (real server)", () => {
     const p = await new Player(stack).signUp(); await p.connect(); p.place(12, 30); await p.world(); let enc: EncounterStart | null = null; let y = 30;
     for (let i = 0; i < 80 && !enc; i++) { await new Promise((r) => setTimeout(r, 270)); const ny = y + (i % 2 === 0 ? 1 : -1); const r = await p.step(12, ny); if (r.type === "encounter") enc = r.msg!; else if (r.type === "ok") y = ny; }
     expect(enc).not.toBeNull(); const opened = p.next<[BattleView]>("battleOpened"); p.rt.openBattle(enc!.view.id); const view = await p.confirm((await opened)[0]);
-    const uid = view.state.current!; const a = view.legal.find((l) => l.type === "defend")!; expect(a).toBeDefined();
-    const cmd = { type: "defend" as const, seq: view.state.seq, uid }; const first = p.next<[string, unknown[], BattleView]>("battleEvents"); p.rt.sendCommand(view.id, cmd, "cmd"); const [, ev1, v1] = await first;
+    const uid = view.state.current!; const a = view.legal.find((l) => l.type === "wait")!; expect(a).toBeDefined();
+    const cmd = { type: "wait" as const, seq: view.state.seq, uid }; const first = p.next<[string, unknown[], BattleView]>("battleEvents"); p.rt.sendCommand(view.id, cmd, "cmd"); const [, ev1, v1] = await first;
     p.close();
     const q = new Player(stack); q.api.setTokens({ accessToken: p.api.accessToken, refreshToken: p.api.refreshToken }); await q.connect();
     const resumed = q.next<[BattleView]>("battleState"); q.rt.resume("r"); const rv = (await resumed)[0]; expect(rv.state.seq).toBe(v1.state.seq); expect(rv.state.round).toBe(v1.state.round); expect(rv.state.units[uid]!.ap).toBe(v1.state.units[uid]!.ap);

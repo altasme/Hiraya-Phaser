@@ -2,10 +2,10 @@
   "id": "card_bloom_haze",
   "name": "PH_Bloom Haze",
   "category": "support",
+  "type": "skill",
   "cost": 3,
   "element": "elem_flora",
   "target": "all_allies",
-  "power": 0,
   "cooldown": 1,
   "description": "Heal every active ally.",
   "effects": [
@@ -14,5 +14,7 @@
       "heal_percent": 8
     }
   ],
-  "comment": "PROPOSED (D-DES-009). Card of beast_ph_08, unlock L12. Concept card; numbers tunable in DES-007."
+  "effect_words": [
+    "Heal all allies 8%"
+  ]
 }

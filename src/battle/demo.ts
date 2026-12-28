@@ -7,11 +7,10 @@ export const DEMO_VIEW: BattleView = {
     u('e1', 'enemy', 'front', 'beast_ph_02', 'Mudhorn', 'elem_terra', 56, 56, 6), u('e2', 'enemy', 'mid', 'beast_ph_06', 'Scalewall', 'elem_mecha', 52, 52, 6), u('e3', 'enemy', 'back', 'beast_ph_04', 'Sailback', 'elem_aqua', 40, 40, 6),
   ],
   hand: [
-    { id: 'card_leaf_dart', name: 'Leaf Dart', element: 'elem_flora', category: 'elemental', cost: 1, power: 8, desc: 'Flora attack on the priority target.', playable: true },
-    { id: 'card_fang_strike', name: 'Fang Strike', element: 'elem_venom', category: 'elemental', cost: 2, power: 8, desc: 'Venom bite that applies Poison.', playable: true },
-    { id: 'card_iron_guard', name: 'Iron Guard', element: 'elem_mecha', category: 'defensive', cost: 2, power: 0, desc: 'Guard all allies.', playable: true },
-    { id: 'card_bloom_haze', name: 'Bloom Haze', element: 'elem_flora', category: 'support', cost: 3, power: 0, desc: 'Heal all allies 8%.', playable: false },
-    { id: 'card_basic_attack', name: 'Basic Attack', element: 'none', category: 'standard', cost: 0, power: 6, desc: 'A plain strike.', playable: true },
+    { id: 'card_leaf_dart', name: 'Leaf Dart', element: 'elem_flora', category: 'elemental', cost: 1, type: 'Elemental', desc: 'Flora attack on the priority target.', playable: true },
+    { id: 'card_fang_strike', name: 'Fang Strike', element: 'elem_venom', category: 'elemental', cost: 2, type: 'Elemental', desc: 'Venom bite that applies Poison.', playable: true },
+    { id: 'card_iron_guard', name: 'Iron Guard', element: 'elem_mecha', category: 'defensive', cost: 2, type: 'Defensive', desc: 'Guard all allies.', playable: true },
+    { id: 'card_bloom_haze', name: 'Bloom Haze', element: 'elem_flora', category: 'support', cost: 3, type: 'Support', desc: 'Heal all allies 8%.', playable: false },
   ] as CardView[],
   ap: 5, apMax: 6, turn: 1, background: 'bg_forest',
 };

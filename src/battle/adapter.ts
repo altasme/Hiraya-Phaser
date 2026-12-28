@@ -26,10 +26,11 @@ export function unitsOf(view: SView, d: GameData): UnitView[] {
 }
 
 /** Cards the unit whose turn it is can use: exactly the server's legal list. A card the server did not list is shown dimmed (not playable), never hidden or invented. */
+const cap = (s: string): string => s.replace(/^./, (x) => x.toUpperCase());
 export function handOf(view: SView, d: GameData): CardView[] {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; if (!cur || cur.side !== "player") return [];
   const legal = new Map<string, LegalAction>(); for (const a of view.legal) if (a.type === "card") legal.set(a.cardId, a);
-  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, power: c?.power ?? 0, desc: c?.description ?? "", playable: legal.has(id) }; });
+  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, type: cap(c?.type ?? c?.category ?? "elemental"), desc: c?.effect_words?.length ? c.effect_words.join(" · ") : (c?.description ?? ""), playable: legal.has(id) }; });
 }
 
 export function toPresentationView(view: SView, d: GameData): PView {

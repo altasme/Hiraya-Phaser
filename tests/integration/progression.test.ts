@@ -19,7 +19,7 @@ function strongBeast(p: Player, species: string, level: number): string {
 }
 const bestCard = (legal: LegalAction[]): { action: LegalAction; choice?: string } | null => {
   const g = actionGroups(legal); const c = g.cards[0]; const pick = (a: LegalAction) => { const t = pickTarget(a); return t === undefined ? { action: a } : { action: a, choice: t }; };
-  if (c) return pick(c); const b = legal.find((l) => l.type === "basic_attack"); return b ? pick(b) : null;
+  if (c) return pick(c); const b = legal.find((l) => l.type === "wait"); return b ? pick(b) : null;
 };
 async function fightToEnd(p: Player, setup: BattleView, formation?: Record<string, string>, policy: (l: LegalAction[], v: BattleView) => { action: LegalAction; choice?: string } | null = (l) => bestCard(l), max = 200): Promise<BattleView> {
   let v = await p.confirm(setup, formation as never);
@@ -144,7 +144,7 @@ describe("NPC Tamer battles, the Warden and the cave gate (real server)", () => 
   it("a defeat costs nothing but time: all Beasts faint, the battle ends in defeat, no EXP or reward, and the Beasts must recover before the next fight", async () => {
     const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); p.place(47, 25); await p.world();
     const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.npcInteract("npc_ph_04", "npc"); const enc = (await e)[0]; const setup = await openEncounter(p, enc);
-    let v = await p.confirm(setup); for (let i = 0; i < 100 && v.status === "active"; i++) v = await p.act(v, (l) => { const d = l.find((x) => x.type === "defend"); return d ? { action: d } : null; });
+    let v = await p.confirm(setup); for (let i = 0; i < 100 && v.status === "active"; i++) v = await p.act(v, (l) => { const d = l.find((x) => x.type === "wait"); return d ? { action: d } : null; });
     expect(v.result!.outcome).toBe("defeat"); expect(v.result!.rewards).toBeNull(); const b = (await p.api.beasts()).data!.beasts[0]!; expect(b.hp).toBe(0); expect(b.ready).toBe(false);
     const w = await p.world(); expect(w.npcs.find((n) => n.id === "npc_ph_04")!.available).toBe(true);                       // the Warden can be challenged again
     expect(stack.sql(`SELECT count(*) FROM world_flags WHERE account_id = '${p.accountId}'`)).toBe("0"); p.close();
@@ -162,9 +162,9 @@ describe("discovery points (real server)", () => {
 });
 
 describe("40-round wild stalemate (server rule D-DES-087/091, shown by the client)", () => {
-  const defendOnly = (l: LegalAction[]): { action: LegalAction } | null => { const d = l.find((x) => x.type === "defend"); return d ? { action: d } : null; };
+  const waitOnly = (l: LegalAction[]): { action: LegalAction } | null => { const d = l.find((x) => x.type === "wait"); return d ? { action: d } : null; };
   it("a wild fight nobody wins ends in a draw after round 40: no EXP, no reward, HP kept, one draw settlement, capsules not refunded, the discovery point is not used up", async () => {
-    // The enemy is random (species/level from the POI table) and the player's Beast has only its real maximum HP (a stored 9999 is clamped), so a defend-only L30 starter CAN be worn down by a strong
+    // The enemy is random (species/level from the POI table) and the player's Beast has only its real maximum HP (a stored 9999 is clamped), so a wait-only L30 starter CAN be worn down by a strong
     // wild Beast before round 40: that is a legitimate DEFEAT, not a server fault (diagnosed 2026-12-24: Sparkeel L7 vs 84 HP, defeat at round 40, settlement "defeat", stored HP 0, no divergence).
     // The rule under test is "a fight nobody wins ends in a draw at round 40", so: each attempt uses a fresh account; a defeat is checked to be a REAL wipe and recorded; the first draw is fully asserted.
     const notes: string[] = [];
@@ -172,14 +172,14 @@ describe("40-round wild stalemate (server rule D-DES-087/091, shown by the clien
       const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`); p.giveItem("item_essence_capsule", 7);
       p.place(85, 40); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.poiInteract("poi_ph_01", "poi"); const enc = (await e)[0];
       const setup = await openEncounter(p, enc); let v = await p.confirm(setup); let n = 0;
-      while (v.status === "active" && n < 60) { v = await p.act(v, (l) => defendOnly(l)); n++; }
+      while (v.status === "active" && n < 60) { v = await p.act(v, (l) => waitOnly(l)); n++; }
       const diag = () => { try { return JSON.stringify({ round: v.state.round, commands: n, result: v.result, enemy: enc.view?.setup?.enemy, units: Object.values(v.state.units).map((u) => ({ side: u.side, species: u.speciesId, level: u.level, hp: u.hp, maxHp: u.maxHp, fainted: u.fainted, statuses: Object.keys(u.statuses) })),
         settlement: stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`), storedBeastHp: stack.sql(`SELECT hp FROM beasts WHERE account_id = '${p.accountId}'`), diverged: p.diverged }); } catch (e) { return "diag failed: " + String(e).slice(0, 200); } };
       if (v.result!.outcome !== "draw") {
         const allDown = Object.values(v.state.units).filter((u) => u.side === "player").every((u) => u.fainted);
         expect(v.result!.outcome, "STALEMATE DIAGNOSTIC (not draw, not a defeat) " + diag()).toBe("defeat"); expect(allDown, "defeat without a wipe " + diag()).toBe(true);
         expect(stack.sql(`SELECT outcome FROM battle_settlements WHERE account_id = '${p.accountId}'`)).toBe("defeat"); expect(p.diverged).toBe(0);
-        // Only the PROVEN stun-lock case may retry (ENG + DES analysis 2026-12-24): the approved Eel Pool fight is Sparkeel L7, whose Shock Coil stuns a defend-only Beast (it cannot defend) until the 84 max HP is gone one or two rounds before the cap.
+        // Only the PROVEN stun-lock case may retry (ENG + DES analysis 2026-12-24): the approved Eel Pool fight is Sparkeel L7, whose Shock Coil stuns a wait-only Beast (it cannot defend) until the 84 max HP is gone one or two rounds before the cap.
         // Anything else (another enemy, or a defeat well before round 36) is a real regression and fails here instead of being retried.
         expect(enc.view?.setup?.enemy?.[0], "unexpected enemy in a non-draw " + diag()).toMatchObject({ speciesId: "beast_ph_05", level: 7 }); expect(v.state.round, "defeat far before the round cap " + diag()).toBeGreaterThanOrEqual(36);
         console.warn(`[stalemate test] attempt ${attempt}: stun-lock defeat at round ${v.state.round} (known case, retrying on a fresh account): ${diag()}`);
@@ -195,7 +195,7 @@ describe("40-round wild stalemate (server rule D-DES-087/091, shown by the clien
   it("a Tamer battle never draws: the Scout fight runs past round 40 and never ends as a draw", async () => {
     const p = await new Player(stack).signUp("beast_ph_01"); await p.connect(); stack.sql(`UPDATE beasts SET level = 30, hp = 9999 WHERE account_id = '${p.accountId}'`);
     p.place(28, 52); await p.world(); const e = p.next<[EncounterStart]>("encounterStarted"); p.rt.npcInteract("npc_ph_01", "npc"); const enc = (await e)[0]; const setup = await openEncounter(p, enc);
-    let v = await p.confirm(setup); let n = 0; while (v.status === "active" && n < 44) { v = await p.act(v, (l) => defendOnly(l)); n++; }
+    let v = await p.confirm(setup); let n = 0; while (v.status === "active" && n < 44) { v = await p.act(v, (l) => waitOnly(l)); n++; }
     expect(v.state.round).toBeGreaterThan(40); expect(v.result?.outcome ?? "active").not.toBe("draw"); p.close();   // it ran past round 40 and, if it ended at all, not as a draw
   }, 240000);
 });

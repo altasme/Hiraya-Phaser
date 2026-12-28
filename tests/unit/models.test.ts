@@ -35,7 +35,7 @@ describe("FormationModel (parity with formation_model.gd)", () => {
 });
 
 const view = (over: Partial<BattleView["state"]> = {}): BattleView => ({
-  id: "b1", kind: "wild", status: "active", phase: null, seq: 3, legal: [{ type: "defend" }, { type: "flee" }], result: null,
+  id: "b1", kind: "wild", status: "active", phase: null, seq: 3, legal: [{ type: "wait" }, { type: "flee" }], result: null,
   state: { kind: "wild", seq: 3, round: 1, order: ["p1", "e1"], orderIndex: 0, current: "p1", capsules: 3, collectionFull: false, result: null, party: { player: ["p1"], enemy: ["e1"] },
     rows: { player: { front: "p1", mid: null, back: null }, enemy: { front: "e1", mid: null, back: null } },
     units: {
@@ -67,8 +67,8 @@ describe("BattleModel (parity with battle_event_player.gd)", () => {
   });
   it("effectiveness labels the server's elementMod; action groups come only from the legal list", () => {
     expect([effectiveness(125), effectiveness(80), effectiveness(100)]).toEqual(["strong", "resisted", "neutral"]);
-    const g = actionGroups([{ type: "card", cardId: "c", targets: "auto" }, { type: "basic_attack", targets: ["e1"] }, { type: "defend" }, { type: "capsule", targets: ["e1"] }, { type: "switch", reserve: ["r"] }]);
-    expect(g.cards.length).toBe(1); expect(g.basic?.targets).toEqual(["e1"]); expect(g.defend).toBe(true); expect(g.flee).toBe(false); expect(g.capsule?.targets).toEqual(["e1"]); expect(g.switchTo).toEqual(["r"]);
+    const g = actionGroups([{ type: "card", cardId: "c", targets: "auto" }, { type: "wait" }, { type: "capsule", targets: ["e1"] }, { type: "switch", reserve: ["r"] }]);
+    expect(g.cards.length).toBe(1); expect(g.wait).toBe(true); expect(g.flee).toBe(false); expect(g.capsule?.targets).toEqual(["e1"]); expect(g.switchTo).toEqual(["r"]);
   });
 });
 
