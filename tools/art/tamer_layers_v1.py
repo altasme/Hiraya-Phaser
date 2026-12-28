@@ -138,9 +138,12 @@ def head_masks(tex):
         eyes = er & (a[..., 3] > 40) & ~sk
         iris = eyes & (r < 140) & (r - b > 55) & (r > gg)
     return a, {"skin": sk, "hair": hair, "eyes": iris}
+if FEM and os.environ.get("FEMBACK"): TXV["up"]["head"] = Image.open(os.environ["FEMBACK"]).convert("RGBA")      # MOCKUP: symmetric female back head (see docs/art/tamer/neckless_v1/femback_mock)
 _NK = os.environ.get("NECK", "1") != "0"
 if _NK:
     for _v in ("down", "up"):
+        if _v == "up" and FEM and os.environ.get("FEMBACK") and TXV["up"]["head"].height > 416:      # MOCKUP texture is already cropped at the nape and carries a tail hanging below it: keep the nape where the cropped build puts it
+            _h = TXV[_v]["head"]; g["NECKAX"][_v] = 212.5 / 434.0; g["NECKDY"][_v] = (416 - _h.height) * 0.086; print("femback mock texture", _h.size, "NECKDY", round(g["NECKDY"][_v], 2)); continue
         _h = TXV[_v]["head"]; _a = np.asarray(_h)[..., 3] > 40; _w = _a.sum(1); _H = len(_w)
         _ab = _h.getchannel("A").point(lambda v: 255 if v > 40 else 0).crop((0, _h.height - 8, _h.width, _h.height)).getbbox(); g["NECKAX"][_v] = (_ab[0] + _ab[2]) / 2 / _h.width if _ab else 0.5      # centring anchor = the ORIGINAL neck stub centre (the cropped bottom rows are off-centre for the female back)
         _pl = float(np.median(_w[_H - 40:_H - 12])); _C = next(y for y in range(_H - 14, 0, -1) if _w[y] > _pl + 6) + 1     # first row above the neck stub (the stub is the constant-width plateau)
