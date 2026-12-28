@@ -11,3 +11,6 @@ Both creatures match the approved designs (leaf crest and tail, moss-and-rock ba
 - Verdant Tempest shows the storm but the HEAL is only a few motes; Seismic Ruin does not show Guard. An overlay icon (scripted) can carry heal/guard.
 - Illustration is 3:2; the live dock cards have no art window (only the expanded/long-press view would), so the art appears only if the Director chooses a design that shows it (option B panel or a card-detail screen). Not wired into the game.
 - Other 6 moves not made. Full set (6 more): expected 6, cap 12, needs a new approval.
+
+## Update (Director: "Use this card art style" = the pilot style approved, NOT credits)
+Seismic Ruin description reworded so it cannot read as the enemy being braced: old "...tears through every enemy and leaves it braced." -> new "Mudhorn drives its horns into the earth. The rupture tears through every enemy while Mudhorn stays braced." (mock only; the real text is DES data, flagged to DES). Remaining 6 moves still wait for a typed credit approval.
