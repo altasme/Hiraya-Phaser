@@ -1,0 +1,380 @@
+{
+ "note": "DRAFT v1 (DES). 1 = solid. Concept: interior_concept.webp. See TAMER_CENTER_INTERIOR_SPEC.md",
+ "size": [
+  26,
+  15
+ ],
+ "tile_px": 64,
+ "blocked_rects": [
+  [
+   0,
+   0,
+   26,
+   1
+  ],
+  [
+   0,
+   1,
+   7,
+   3
+  ],
+  [
+   17,
+   1,
+   3,
+   2
+  ],
+  [
+   0,
+   3,
+   1,
+   12
+  ],
+  [
+   25,
+   0,
+   1,
+   4
+  ],
+  [
+   1,
+   3,
+   2,
+   2
+  ],
+  [
+   3,
+   4,
+   4,
+   1
+  ],
+  [
+   7,
+   0,
+   2,
+   6
+  ],
+  [
+   9,
+   0,
+   8,
+   7
+  ],
+  [
+   18,
+   4,
+   2,
+   3
+  ],
+  [
+   17,
+   3,
+   3,
+   1
+  ],
+  [
+   17,
+   4,
+   1,
+   2
+  ],
+  [
+   20,
+   0,
+   5,
+   3
+  ],
+  [
+   20,
+   3,
+   3,
+   3
+  ],
+  [
+   24,
+   2,
+   1,
+   2
+  ],
+  [
+   23,
+   3,
+   1,
+   1
+  ],
+  [
+   19,
+   2,
+   1,
+   2
+  ],
+  [
+   22,
+   4,
+   4,
+   5
+  ],
+  [
+   19,
+   8,
+   3,
+   1
+  ],
+  [
+   25,
+   9,
+   1,
+   3
+  ],
+  [
+   25,
+   4,
+   1,
+   5
+  ],
+  [
+   6,
+   5,
+   1,
+   2
+  ],
+  [
+   1,
+   5,
+   2,
+   2
+  ],
+  [
+   2,
+   8,
+   4,
+   2
+  ],
+  [
+   6,
+   8,
+   1,
+   1
+  ],
+  [
+   1,
+   8,
+   1,
+   2
+  ],
+  [
+   3,
+   10,
+   3,
+   2
+  ],
+  [
+   1,
+   10,
+   2,
+   2
+  ],
+  [
+   8,
+   11,
+   2,
+   2
+  ],
+  [
+   10,
+   12,
+   1,
+   1
+  ],
+  [
+   15,
+   12,
+   1,
+   1
+  ],
+  [
+   16,
+   11,
+   3,
+   2
+  ],
+  [
+   20,
+   10,
+   4,
+   2
+  ],
+  [
+   0,
+   13,
+   11,
+   2
+  ],
+  [
+   15,
+   13,
+   11,
+   2
+  ],
+  [
+   11,
+   14,
+   4,
+   1
+  ]
+ ],
+ "door_tiles": [
+  [
+   11,
+   13
+  ],
+  [
+   12,
+   13
+  ],
+  [
+   13,
+   13
+  ],
+  [
+   14,
+   13
+  ]
+ ],
+ "entrance": [
+  12,
+  13
+ ],
+ "points": [
+  {
+   "id": "reception",
+   "stand": [
+    12,
+    7
+   ],
+   "label": "Reception: Recover Beasts (free, real time), return point after defeat",
+   "maps_to": "EXISTING: the Tamer Center screen (recovery, ENG-017, tamer_center_demo_spec.md)"
+  },
+  {
+   "id": "healing_fountain",
+   "stand": [
+    18,
+    7
+   ],
+   "label": "Healing fountain",
+   "maps_to": "NEW as an object: recommended to open the same recovery screen (no new rule) or be decor"
+  },
+  {
+   "id": "shop",
+   "stand": [
+    23,
+    9
+   ],
+   "label": "Shop counter",
+   "maps_to": "EXISTING if the Tamer Center screen has the shop (Essence Capsule, Healing Potion 500 BC): to verify with ENG; payments stay behind flags"
+  },
+  {
+   "id": "terminal",
+   "stand": [
+    6,
+    7
+   ],
+   "label": "Info terminal",
+   "maps_to": "NEW: no terminal feature exists; recommended decor or open the Collection screen (existing)"
+  },
+  {
+   "id": "crystal_case",
+   "stand": [
+    4,
+    12
+   ],
+   "label": "Crystal display case",
+   "maps_to": "NEW: decor with a flavour line; no mechanic"
+  },
+  {
+   "id": "notice_board",
+   "stand": [
+    21,
+    12
+   ],
+   "label": "Notice board and world map",
+   "maps_to": "EXISTING if mapped to the quest/objectives screen; the map is decor; to confirm"
+  },
+  {
+   "id": "lounge",
+   "stand": [
+    6,
+    9
+   ],
+   "label": "Lounge seating",
+   "maps_to": "NEW: decor + a seated NPC line; no rest mechanic"
+  },
+  {
+   "id": "stairs",
+   "stand": [
+    21,
+    6
+   ],
+   "label": "Stairs to a second floor",
+   "maps_to": "NEW and OUT OF SCOPE: no upper floor exists; blocked, decor only"
+  }
+ ],
+ "npcs": [
+  {
+   "id": "npc_tc_reception",
+   "tile": [
+    12,
+    5
+   ],
+   "role": "Receptionist, behind the counter, talks via the reception point"
+  },
+  {
+   "id": "npc_tc_healer",
+   "tile": [
+    17,
+    6
+   ],
+   "role": "Healing attendant beside the fountain (free tile, NPC blocks it)"
+  },
+  {
+   "id": "npc_tc_shopkeeper",
+   "tile": [
+    23,
+    6
+   ],
+   "role": "Shopkeeper behind the shop counter"
+  },
+  {
+   "id": "npc_tc_guide",
+   "tile": [
+    7,
+    6
+   ],
+   "role": "Guide beside the terminal (free tile, NPC blocks it)"
+  },
+  {
+   "id": "npc_tc_loungers",
+   "tile": [
+    2,
+    8
+   ],
+   "role": "Seated Tamer on the sofa (inside the lounge block)"
+  },
+  {
+   "id": "npc_tc_curator",
+   "tile": [
+    6,
+    11
+   ],
+   "role": "Tamer looking at the crystal case"
+  },
+  {
+   "id": "npc_tc_reader",
+   "tile": [
+    22,
+    12
+   ],
+   "role": "Tamer reading the notice board (free tile, NPC blocks it)"
+  }
+ ]
+}
