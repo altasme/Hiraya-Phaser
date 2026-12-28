@@ -323,7 +323,10 @@ export class WorldScene extends Phaser.Scene {
   // ---- live server connection ---------------------------------------------------------------------------------------------------------------------
 
   /** One step request (the server still checks every step in order against its own position). Returns the predicted target tile when the controller sent it. */
+  /** QA/Director: from encounter_start until the battle is up (or the encounter is refused/left) the Tamer sends no steps, so walking on cannot expire the encounter. */
+  private encLock = false;
   private requestStep(d: Dir): { x: number; y: number } | null {
+    if (this.encLock) return null;
     if (this.panelOpen || services.ctl.locked) return null;
     return services.ctl.step(d) === 'sent' ? services.ctl.predicted() : null;
   }
@@ -336,7 +339,7 @@ export class WorldScene extends Phaser.Scene {
       rt.on('moveReject', (_r, x, y) => { this.tamer.correct(x, y); this.route = []; }),
       rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
       rt.on('serverError', (_c, _m, ref) => { if (['step', 'npc', 'poi'].includes(ref)) this.route = []; }),
-      rt.on('encounterStarted', () => { this.route = []; this.tamer.held = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
+      rt.on('encounterStarted', () => { this.encLock = true; this.time.delayedCall(15000, () => { this.encLock = false; }); this.route = []; this.tamer.held = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
@@ -345,6 +348,7 @@ export class WorldScene extends Phaser.Scene {
       onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
       onLeft: (persisted) => {
+        this.encLock = false;
         ctl.locked = false; this.panelOpen = false; this.waiting = persisted && !this.dropped; this.tr = null;
         if (this.dropped) { this.dropped = false; this.entryFailed = false; this.refreshHud(); return; }
         if (this.entryFailed) { this.entryFailed = false; this.refreshHud(); toast(this, "Your formation can't battle yet. Set it in the Party menu.", 4000, 'error'); this.time.delayedCall(300, () => this.openUi('formation')); return; }
@@ -412,6 +416,7 @@ export class WorldScene extends Phaser.Scene {
   private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
   /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
   private entryRefused(code: string): void {
+    this.encLock = false;
     const formation = code === 'invalid_formation';
     this.tr?.cancel(); this.tr = null; this.entryFailed = formation;
     // any refusal (encounter_expired, not_found, ...) resets locally at once: do not wait for a server answer that may never come, or the Tamer stays frozen
@@ -423,6 +428,7 @@ export class WorldScene extends Phaser.Scene {
   }
   private encNpc = ''; private beastsBefore: Record<string, number> = {};
   private startBattle(v: import('../net/protocol').BattleView): void {
+    this.encLock = false;
     this.waiting = false; this.scene.stop('UI'); this.panelOpen = true; this.tamer.held = ''; this.touchDir = '';
     if (!this.encNpc) { try { this.encNpc = v.setup?.npcId ?? sessionStorage.getItem('hiraya.npc.' + v.id) ?? ''; } catch { this.encNpc = v.setup?.npcId ?? ''; } }   // resumed after a reload: restore the opponent
     const runBattle = (): void => {
@@ -438,6 +444,7 @@ export class WorldScene extends Phaser.Scene {
   }
   private onBattleAbort = (code: string): void => { if (!this.scene.isSleeping()) return; this.endBattle(); services.ctl.status = ''; this.refreshHud(); };
   private endBattle(): void {
+    this.encLock = false;
     worldResumed();   // ?audio=test only
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();
     this.cameras.main.fadeIn(200, 0, 0, 0);
