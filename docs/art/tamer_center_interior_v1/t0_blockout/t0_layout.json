@@ -1,0 +1,167 @@
+{
+ "size": [
+  36,
+  20
+ ],
+ "tile_px": 64,
+ "entrance": [
+  17,
+  17
+ ],
+ "exit_doors": "x15-20 y18-19",
+ "layout_source": "DES interior_v2.json (recovery/vs1-integrated b41155e)",
+ "npcs_director_choice_4": [
+  {
+   "id": "npc_tc_reception",
+   "tile": [
+    18,
+    8
+   ],
+   "sprite": "PH, painted in T2"
+  },
+  {
+   "id": "npc_tc_healer",
+   "tile": [
+    24,
+    10
+   ],
+   "sprite": "PH, painted in T2"
+  },
+  {
+   "id": "npc_tc_shopkeeper",
+   "tile": [
+    33,
+    7
+   ],
+   "sprite": "PH, painted in T2"
+  },
+  {
+   "id": "npc_tc_loungers",
+   "tile": [
+    4,
+    11
+   ],
+   "sprite": "PH, painted in T2 (seated)"
+  }
+ ],
+ "decor_only_no_npc": [
+  "cap attendant (10,9)",
+  "crystal viewer (10,14)",
+  "board reader (31,17)",
+  "stairs",
+  "upper door",
+  "all other extras"
+ ],
+ "occluders": [
+  {
+   "id": "plant_left_wall",
+   "file": "occluders/plant_left_wall.png",
+   "x": 0,
+   "y": 448,
+   "w": 128,
+   "h": 192,
+   "base_y": 640,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "plant_back_left",
+   "file": "occluders/plant_back_left.png",
+   "x": 768,
+   "y": 0,
+   "w": 128,
+   "h": 256,
+   "base_y": 256,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "plant_back_right",
+   "file": "occluders/plant_back_right.png",
+   "x": 1408,
+   "y": 64,
+   "w": 192,
+   "h": 192,
+   "base_y": 256,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "plant_bottom_left",
+   "file": "occluders/plant_bottom_left.png",
+   "x": 640,
+   "y": 960,
+   "w": 192,
+   "h": 192,
+   "base_y": 1152,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "plant_bottom_right",
+   "file": "occluders/plant_bottom_right.png",
+   "x": 1472,
+   "y": 960,
+   "w": 192,
+   "h": 192,
+   "base_y": 1152,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "plant_right_wall",
+   "file": "occluders/plant_right_wall.png",
+   "x": 2176,
+   "y": 768,
+   "w": 128,
+   "h": 256,
+   "base_y": 1024,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "lantern_bl_a",
+   "file": "occluders/lantern_bl_a.png",
+   "x": 768,
+   "y": 896,
+   "w": 128,
+   "h": 128,
+   "base_y": 1024,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "lantern_br_a",
+   "file": "occluders/lantern_br_a.png",
+   "x": 1408,
+   "y": 896,
+   "w": 128,
+   "h": 128,
+   "base_y": 1024,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "lantern_bl_b",
+   "file": "occluders/lantern_bl_b.png",
+   "x": 832,
+   "y": 1024,
+   "w": 128,
+   "h": 128,
+   "base_y": 1152,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "lantern_br_b",
+   "file": "occluders/lantern_br_b.png",
+   "x": 1408,
+   "y": 1024,
+   "w": 128,
+   "h": 128,
+   "base_y": 1152,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  },
+  {
+   "id": "door_lintel",
+   "file": "occluders/door_lintel.png",
+   "x": 960,
+   "y": 1088,
+   "w": 384,
+   "h": 64,
+   "base_y": 1152,
+   "note": "rect cut of bg_blockout; draw over the Tamer when the Tamer feet y < base_y; PROPOSED rect, +-1 tile, redo after painted art"
+  }
+ ]
+}
