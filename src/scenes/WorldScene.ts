@@ -19,6 +19,7 @@ import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
 import { nameOf, plainName } from '../data/names';
+import { errorText } from '../world/reasons';
 import { str } from '../data/gamedata';
 import { inferProgress, objectiveKey } from '../world/objective';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
@@ -337,6 +338,7 @@ export class WorldScene extends Phaser.Scene {
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
+    this.game.events.off('battle-abort', this.onBattleAbort); this.game.events.on('battle-abort', this.onBattleAbort); this.events.once('shutdown', () => this.game.events.off('battle-abort', this.onBattleAbort));
     flow.hooks = {
       onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
@@ -345,7 +347,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.entryFailed) { this.entryFailed = false; this.refreshHud(); toast(this, "Your formation can't battle yet. Set it in the Party menu.", 4000, 'error'); this.time.delayedCall(300, () => this.openUi('formation')); return; }
         ctl.status = persisted ? 'The encounter is waiting. You can resume it.' : 'Cancelled.'; this.refreshHud();
       },
-      onError: (c) => { if (this.tr) { this.entryRefused(c); this.refreshHud(); return; } ctl.status = c; this.refreshHud(); },
+      onError: (c) => { if (this.tr || flow.phase === 'pending' || flow.phase === 'setup') { this.entryRefused(c); this.refreshHud(); return; } ctl.status = errorText(c); this.refreshHud(); },
     };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (this.panelOpen || ctl.locked || over.length) return;
@@ -405,10 +407,14 @@ export class WorldScene extends Phaser.Scene {
   private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
   /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
   private entryRefused(code: string): void {
-    this.entryFailed = true; this.tr?.cancel(); this.tr = null;
-    if (code !== 'invalid_formation') this.entryFailed = false;
-    services.ctl.status = code === 'invalid_formation' ? "Your formation can't battle yet. Set it in the Party menu." : code;
-    services.flow.cancel();
+    const formation = code === 'invalid_formation';
+    this.tr?.cancel(); this.tr = null; this.entryFailed = formation;
+    // any refusal (encounter_expired, not_found, ...) resets locally at once: do not wait for a server answer that may never come, or the Tamer stays frozen
+    const flow = services.flow; flow.phase = 'idle'; const id = flow.battleId; flow.battleId = ''; services.ctl.locked = false; this.panelOpen = false; this.waiting = false; this.tamer.held = ''; this.touchDir = ''; this.route = [];
+    if (formation) { services.ctl.status = "Your formation can't battle yet. Set it in the Party menu."; toast(this, services.ctl.status, 4000, 'error'); this.entryFailed = false; this.time.delayedCall(300, () => this.openUi('formation')); }
+    else { services.ctl.status = errorText(code, { kind: flow.lastKind === 'wild' || !this.encNpc ? 'wild' : 'npc' }); toast(this, services.ctl.status, 3500, 'info'); }
+    this.scene.stop('UI'); services.rt?.worldResume?.('world');
+    if (id) { try { services.rt?.cancelBattle?.(id, 'cancel'); } catch { /* best effort: the server may already have ended it */ } }
   }
   private encNpc = ''; private beastsBefore: Record<string, number> = {};
   private startBattle(v: import('../net/protocol').BattleView): void {
@@ -425,6 +431,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeOut(180, 0, 0, 0);                                                         // a battle that was already running (reload): short fade
     this.cameras.main.once('camerafadeoutcomplete', runBattle);
   }
+  private onBattleAbort = (code: string): void => { if (!this.scene.isSleeping()) return; this.endBattle(); services.ctl.status = errorText(code, { kind: this.encNpc ? 'npc' : 'wild' }); toast(this, services.ctl.status, 3500, 'info'); this.refreshHud(); };
   private endBattle(): void {
     worldResumed();   // ?audio=test only
     this.scene.stop('UI'); this.scene.stop('Battle'); this.scene.wake();

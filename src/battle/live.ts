@@ -25,7 +25,12 @@ export class LiveBattle {
       rt.on("battleEvents", (id, events, v) => { if (id !== view.id) return; this.enqueue(async () => { const before = this.model; const script = toPresentationEvents(events, v, before, services.data); this.model = new BattleModel(); this.model.load(v); this.view = v; await scene.play(script); if (v.status !== "ended") { scene.sync(toPresentationView(v, services.data)); this.offer(); this.round30(v); } }); }),
       rt.on("battleState", (v) => { if (v.id !== view.id || v.status !== "active") return; this.view = v; this.model.load(v); scene.sync(toPresentationView(v, services.data)); this.offer(); }),
       rt.on("reconnected", () => rt.resume("resume")),
-      rt.on("serverError", (code) => { if (this.view.status === "active") { scene.setTicker(errorText(code)); this.offer(); } }),
+      rt.on("serverError", (code) => {
+        if (this.view.status !== "active") return;
+        // the encounter is gone on the server (expired / not found): leave the battle and give the Tamer back, never loop on the same refused action
+        if (code === "encounter_expired" || code === "not_found") { scene.setTicker(errorText(code, { kind: "wild" })); scene.time.delayedCall(1200, () => scene.game.events.emit("battle-abort", code)); return; }
+        scene.setTicker(errorText(code)); this.offer();
+      }),
     );
     scene.events.once("shutdown", () => { this.offs.forEach((o) => o()); this.offs = []; });
     scene.setView(toPresentationView(view, services.data)); this.offer();
