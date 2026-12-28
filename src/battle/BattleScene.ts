@@ -282,7 +282,7 @@ export class BattleScene extends Phaser.Scene {
     const fit = (tx: Phaser.GameObjects.Text, maxW: number): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while (tx.width > maxW && s > 9) { s -= 1; tx.setFontSize(s); } return tx; };
     const cost = this.add.text(-w / 2 + bw / 2, -h * 0.17, String(c.cost), { fontFamily: FONT, fontSize: Math.round(h * 0.34) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#1a1410', strokeThickness: 3 }).setOrigin(0.5);
     const name = fit(this.add.text(-w / 2 + bw + 8, -h * 0.16, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: '#2a2018', fontStyle: 'bold' }).setOrigin(0, 0.5), tw);
-    const sub = fit(this.add.text(-w / 2 + bw + 8, h * 0.2, c.power ? `Power ${c.power}` : c.category, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.82) + 'px', color: '#4a3c2c' }).setOrigin(0, 0.5), tw);
+    const sub = fit(this.add.text(-w / 2 + bw + 8, h * 0.2, c.category, { fontFamily: 'sans-serif', fontSize: Math.round(fs * 0.82) + 'px', color: '#4a3c2c' }).setOrigin(0, 0.5), tw);
     ct.setData('size', [w, h]); ct.add([g, cost, glyph(this, c.element, -w / 2 + bw / 2, h * 0.22, h * 0.3), name, sub]);
     return ct;
   }
@@ -304,7 +304,7 @@ export class BattleScene extends Phaser.Scene {
     const cost = this.add.text(bandX + rr, bandY + headH / 2, String(c.cost), { fontFamily: FONT, fontSize: Math.round(rr * 1.2) + 'px', color: '#f0c84a', fontStyle: 'bold' }).setOrigin(0.5);
     // header band: cost badge on the left, kind/power on the right; the name has its own full-width row below, then the description.
     const kindW = w - 12 - rr * 2 - 12;
-    const kind = fit(this.add.text(w / 2 - 8, bandY + headH / 2, c.power ? `Power ${c.power}` : c.category, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 1 }).setOrigin(1, 0.5), kindW, headH - 2);
+    const kind = fit(this.add.text(w / 2 - 8, bandY + headH / 2, c.category, { fontFamily: 'sans-serif', fontSize: fs + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 1 }).setOrigin(1, 0.5), kindW, headH - 2);
     const nameY = bandY + headH + h * 0.03, nameH = h * 0.15;
     const name = fit(this.add.text(0, nameY, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(fs * 1.35) + 'px', color: '#fff6dc', fontStyle: 'bold', stroke: '#000', strokeThickness: 2, align: 'center' }).setOrigin(0.5, 0), w - 14, nameH);
     const descY = nameY + nameH + h * 0.03, descH = h / 2 - 8 - descY;

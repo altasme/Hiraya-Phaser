@@ -39,7 +39,7 @@ function tile(b: HTMLButtonElement): void {
   b.classList.add("card-tile"); b.style.setProperty("--accent", col); b.setAttribute("aria-label", label); b.dataset["element"] = cd?.element ?? "none";
   const gem = document.createElement("span"); gem.className = "gem"; gem.textContent = m?.[2] ?? "?";
   const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = m?.[1] ?? label;
-  const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = `${(cd?.category ?? "").replace(/^./, (c) => c.toUpperCase())}${cd?.power ? " · " + cd.power : ""}`;
+  const meta = document.createElement("span"); meta.className = "meta"; meta.textContent = `${(cd?.category ?? "").replace(/^./, (c) => c.toUpperCase())}`;
   const kids: Node[] = [gem, nm, meta];
   if (m?.[3]) { const e = document.createElement("span"); e.className = m[3] === "▲" ? "eff up" : "eff down"; e.textContent = m[3] === "▲" ? "Strong" : "Resisted"; kids.push(e); }
   b.replaceChildren(...kids);
