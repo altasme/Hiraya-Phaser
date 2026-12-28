@@ -1,0 +1,24 @@
+{
+  "id": "card_starfall_sigil",
+  "name": "PH_Starfall Sigil",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_arcane",
+  "target": "any",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_07",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_empower",
+      "apply_to": "allies"
+    }
+  ],
+  "effect_words": [
+    "Hits any foe",
+    "Empower allies"
+  ],
+  "description": "A falling star that strikes one foe and empowers the team."
+}

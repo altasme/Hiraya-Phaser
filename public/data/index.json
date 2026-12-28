@@ -12,13 +12,16 @@
    "beast_ph_08.json"
   ],
   "cards": [
+   "card_bastion_protocol.json",
    "card_bloom_haze.json",
+   "card_breaker_crest.json",
    "card_echo_plate.json",
    "card_fang_strike.json",
    "card_ground_stomp.json",
    "card_horn_ram.json",
    "card_iron_guard.json",
    "card_leaf_dart.json",
+   "card_miasma_bloom.json",
    "card_mud_guard.json",
    "card_murk_charge.json",
    "card_murk_spray.json",
@@ -27,15 +30,20 @@
    "card_pollen_mend.json",
    "card_rile_up.json",
    "card_rune_boon.json",
+   "card_seismic_ruin.json",
    "card_shock_coil.json",
    "card_soft_bloom.json",
    "card_splash_dash.json",
    "card_sprout_guard.json",
    "card_star_mote.json",
+   "card_starfall_sigil.json",
    "card_static_bite.json",
+   "card_stormcoil.json",
    "card_tail_lash.json",
    "card_veil_pierce.json",
-   "card_venom_spit.json"
+   "card_venom_spit.json",
+   "card_venomous_eclipse.json",
+   "card_verdant_tempest.json"
   ],
   "combat": [
    "params.json"

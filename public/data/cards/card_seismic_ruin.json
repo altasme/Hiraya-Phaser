@@ -1,0 +1,24 @@
+{
+  "id": "card_seismic_ruin",
+  "name": "PH_Seismic Ruin",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_terra",
+  "target": "all_enemies",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_02",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_guard",
+      "apply_to": "self"
+    }
+  ],
+  "effect_words": [
+    "Hits all enemies",
+    "Guard self"
+  ],
+  "description": "The ground breaks under every foe while Mudhorn braces."
+}

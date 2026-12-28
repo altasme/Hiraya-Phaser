@@ -1,0 +1,29 @@
+{
+  "id": "card_miasma_bloom",
+  "name": "PH_Miasma Bloom",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_flora",
+  "target": "all_enemies",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_08",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_poison"
+    },
+    {
+      "type": "heal",
+      "heal_percent": 8,
+      "apply_to": "self"
+    }
+  ],
+  "effect_words": [
+    "Hits all enemies",
+    "Poison",
+    "Heal self 8%"
+  ],
+  "description": "A toxic bloom that poisons every foe and restores Stinkbloom."
+}

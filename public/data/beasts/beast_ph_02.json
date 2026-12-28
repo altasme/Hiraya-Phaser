@@ -33,6 +33,10 @@
       "unlock_level": 5
     },
     {
+      "id": "card_seismic_ruin",
+      "unlock_level": 10
+    },
+    {
       "id": "card_ground_stomp",
       "unlock_level": 12
     }

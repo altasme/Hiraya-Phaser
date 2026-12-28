@@ -32,6 +32,10 @@
       "unlock_level": 5
     },
     {
+      "id": "card_venomous_eclipse",
+      "unlock_level": 10
+    },
+    {
       "id": "card_rile_up",
       "unlock_level": 12
     }

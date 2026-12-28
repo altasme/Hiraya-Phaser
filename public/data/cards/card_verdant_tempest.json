@@ -1,0 +1,24 @@
+{
+  "id": "card_verdant_tempest",
+  "name": "PH_Verdant Tempest",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_flora",
+  "target": "all_enemies",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_01",
+  "effects": [
+    {
+      "type": "heal",
+      "heal_percent": 8,
+      "apply_to": "allies"
+    }
+  ],
+  "effect_words": [
+    "Hits all enemies",
+    "Heal allies 8%"
+  ],
+  "description": "Flora storm that mends the team."
+}

@@ -27,7 +27,7 @@ export async function startStack(o: StackOptions = {}): Promise<Stack> {
   if (!reuse) { const c = new pg.Client({ connectionString: admin }); await c.connect(); await c.query(`CREATE DATABASE ${dbName}`); await c.end(); }
   const u = new URL(admin); u.pathname = `/${dbName}`; const dbUrl = u.toString();
   const apiPort = o.apiPort ?? 20000 + Math.floor(Math.random() * 20000), wsPort = apiPort + 1;
-  const env = { ...process.env, DATABASE_URL: dbUrl, ACCESS_TOKEN_SECRET: "phaser-test-secret-phaser-test-secret-00", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", HIRAYA_ENV: o.env ?? "demo", NODE_ENV: o.env ?? "demo", DEMO_TAMING: o.demoTaming === false ? "0" : "1", GUEST_REGISTRATION: o.guestRegistration === false ? "0" : "1", ...(o.sandboxPayments ? { SANDBOX_PAYMENTS: "1" } : {}) };
+  const env = { ...process.env, DATABASE_URL: dbUrl, ACCESS_TOKEN_SECRET: "phaser-test-secret-phaser-test-secret-00", SANDBOX_WEBHOOK_SECRET: "phaser-sandbox-secret-phaser-sandbox-00", HIRAYA_ENV: o.env ?? "demo", NODE_ENV: o.env ?? "demo", DEMO_TAMING: o.demoTaming === false ? "0" : "1", TEST_TOOLS: "1", GUEST_REGISTRATION: o.guestRegistration === false ? "0" : "1", ...(o.sandboxPayments ? { SANDBOX_PAYMENTS: "1" } : {}) };
   const run = (script: string, port: number, tag: string): ChildProcess => {
     const p = spawn(process.execPath, [join(BACKEND, script)], { cwd: BACKEND, env: { ...env, PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
     if (o.logDir) { const s = createWriteStream(join(o.logDir, `${tag}.log`)); p.stdout!.pipe(s); p.stderr!.pipe(s); } else { p.stdout!.resume(); p.stderr!.resume(); }

@@ -11,6 +11,8 @@ export const FORBIDDEN_TEXT: Array<[string, RegExp]> = [
   ["sample-battle route (?scene=battle)", /get\(\s*["']scene["']\s*\)\s*={2,3}\s*["']battle["']/],
   ["sample battle data (DEMO_VIEW hand text)", /Venom bite that applies Poison\./],
   ["demo-taming API call (/demo-tame)", /\/demo-tame/],
+  ["set-level test tool (/test-level, D-DES-097)", /\/test-level/],
+  ["set-level test tool label", /Set level \(test\)/],
   ["demo-taming button label", /Demo tame/],
   ["test-build label (VS-1 TEST BUILD)", /VS-1 TEST BUILD/],
 ];

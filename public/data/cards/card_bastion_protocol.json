@@ -1,0 +1,28 @@
+{
+  "id": "card_bastion_protocol",
+  "name": "PH_Bastion Protocol",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_mecha",
+  "target": "all_allies",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_06",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_guard"
+    },
+    {
+      "type": "status",
+      "status": "status_empower",
+      "apply_to": "self"
+    }
+  ],
+  "effect_words": [
+    "Guard all allies",
+    "Empower self"
+  ],
+  "description": "Plates lock into a wall for the team; Scalewall powers up."
+}

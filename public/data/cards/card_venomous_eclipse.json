@@ -1,0 +1,23 @@
+{
+  "id": "card_venomous_eclipse",
+  "name": "PH_Venomous Eclipse",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_venom",
+  "target": "any",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_03",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_poison"
+    }
+  ],
+  "effect_words": [
+    "Hits any foe",
+    "Poison"
+  ],
+  "description": "A heavy venom strike on one chosen foe."
+}

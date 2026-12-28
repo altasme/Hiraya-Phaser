@@ -65,6 +65,8 @@ export class ApiClient {
   /** Demo-only taming (server switch DEMO_TAMING, never in production): tames a captured Beast without a purchase; it can never be harvested. */
   /** Test tools only (dev server, e2e build, vitest). In the production build TEST_TOOLS is false, so this call and its URL are removed from the bundle (tools/release_gate.ts). */
   demoTame(beastId: string) { if (!TEST_TOOLS) return Promise.resolve({ ok: false as const, status: 0, data: null, code: "demo_taming_disabled", message: "not available in this build", field: "" } as ApiResult<{ beast: Beast }>); return this.call<{ beast: Beast }>("POST", `/beasts/${beastId}/demo-tame`, null, true); }
+  /** Set-level test tool (D-DES-097; server switch TEST_TOOLS, never in production): sets a Beast's level and marks it test_leveled for good (never harvestable). Removed from the production bundle (release gate). */
+  testLevel(beastId: string, level: number) { if (!TEST_TOOLS) return Promise.resolve({ ok: false as const, status: 0, data: null, code: "test_tools_disabled", message: "not available in this build", field: "" } as ApiResult<{ beast: Beast }>); return this.call<{ beast: Beast }>("POST", `/beasts/${beastId}/test-level`, { level }, true); }
   createPurchase(skuId: string, targetId: string, idemKey: string) { return this.call("POST", "/purchases", { skuId, targetId, idemKey }, true); }
   /** Test builds only: plays the sandbox provider's 'paid' confirmation for your own purchase (404 on any server without the sandbox). */
   sandboxPay(purchaseId: string) { return this.call("POST", "/sandbox/pay", { purchaseId }, true); }

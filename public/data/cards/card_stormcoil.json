@@ -1,0 +1,23 @@
+{
+  "id": "card_stormcoil",
+  "name": "PH_Stormcoil",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_volt",
+  "target": "priority",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_05",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_stun"
+    }
+  ],
+  "effect_words": [
+    "Hits the front foe",
+    "Stun"
+  ],
+  "description": "A coiled bolt that stuns its target."
+}

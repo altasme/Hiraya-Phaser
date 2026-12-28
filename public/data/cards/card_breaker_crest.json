@@ -1,0 +1,23 @@
+{
+  "id": "card_breaker_crest",
+  "name": "PH_Breaker Crest",
+  "category": "elemental",
+  "type": "special",
+  "cost": 4,
+  "element": "elem_aqua",
+  "target": "all_enemies",
+  "cooldown": 2,
+  "unlock_level": 10,
+  "species_id": "beast_ph_04",
+  "effects": [
+    {
+      "type": "status",
+      "status": "status_slow"
+    }
+  ],
+  "effect_words": [
+    "Hits all enemies",
+    "Slow"
+  ],
+  "description": "A crashing wave that slows every foe."
+}

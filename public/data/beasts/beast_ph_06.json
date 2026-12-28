@@ -32,6 +32,10 @@
       "unlock_level": 5
     },
     {
+      "id": "card_bastion_protocol",
+      "unlock_level": 10
+    },
+    {
       "id": "card_echo_plate",
       "unlock_level": 12
     }
