@@ -1,0 +1,22 @@
+Head-centre check on the RUN frames (columns 6-13, 8 frames) built from the repo files docs/art/tamer/layers_v1/eng_run, compared with the LIVE walk frames of the same columns (docs/art/tamer/layers_v1/eng).
+Back view uses collar-based metric (px at 1x): head mass minus collar centre, ears-pair centre minus collar centre. Front view: collar is covered by the pumping arms in most frames, so the relative metric (ears centre minus tunic centre) is compared to the live walk instead.
+== male x1
+  RUN  BACK 8/8: mass +0.44..+0.50 ears +0.00..+0.00 | rel ears-tunic FRONT +0.50..+3.00 BACK -3.00..-3.00
+  walk BACK 8/8: mass +0.43..+0.50 ears +0.00..+0.00 | rel ears-tunic FRONT +0.50..+3.00 BACK -3.00..-3.00
+  non-run columns (idle 0-5, stop 14, start 15) changed px vs live walk sheet: 0 (byte-identical if 0)
+  right row = mirror of left row, px diff: 0
+== male x2
+  RUN  BACK 8/8: mass +0.17..+0.20 ears -0.25..-0.25 | rel ears-tunic FRONT +2.50..+2.75 BACK -3.25..-2.75
+  walk BACK 8/8: mass +0.17..+0.20 ears -0.25..-0.25 | rel ears-tunic FRONT +2.50..+2.75 BACK -3.25..-2.75
+  non-run columns (idle 0-5, stop 14, start 15) changed px vs live walk sheet: 0 (byte-identical if 0)
+  right row = mirror of left row, px diff: 0
+== female x1
+  RUN  BACK 8/8: mass +0.05..+0.06 ears +0.00..+0.00 | rel ears-tunic FRONT +2.50..+3.00 BACK -3.50..-3.00
+  walk BACK 8/8: mass +0.05..+0.06 ears +0.00..+0.00 | rel ears-tunic FRONT +3.00..+3.00 BACK -3.50..-2.50
+  non-run columns (idle 0-5, stop 14, start 15) changed px vs live walk sheet: 0 (byte-identical if 0)
+  right row = mirror of left row, px diff: 0
+== female x2
+  RUN  BACK 8/8: mass -0.22..-0.22 ears -0.25..-0.25 | rel ears-tunic FRONT +2.50..+3.25 BACK -3.75..-2.75
+  walk BACK 8/8: mass -0.22..-0.22 ears -0.25..-0.25 | rel ears-tunic FRONT +2.25..+3.00 BACK -3.50..-3.00
+  non-run columns (idle 0-5, stop 14, start 15) changed px vs live walk sheet: 0 (byte-identical if 0)
+  right row = mirror of left row, px diff: 0
