@@ -346,9 +346,9 @@ export class BattleScene extends Phaser.Scene {
   /** A card on cooldown shows the turns left (spec: the cooldown is visible, not just a grey card). */
   private cdBadge(obj: Phaser.GameObjects.Container, c: CardView, cw: number, ch: number): void {
     if (!c.cd || c.cd <= 0) return;
-    const r = Math.max(14, Math.min(cw, ch) * 0.26);
-    obj.add(this.add.circle(0, 0, r, 0x0d2428, 0.92).setStrokeStyle(2, 0xf3d98a, 1));
-    obj.add(this.add.text(0, 0, String(c.cd), { fontFamily: 'sans-serif', fontSize: Math.round(r * 1.3) + 'px', color: '#f3d98a', fontStyle: 'bold' }).setOrigin(0.5));
+    const r = Math.max(12, Math.min(cw, ch) * 0.2), x = cw / 2 - r - 3, y = -ch / 2 + r + 3;   // top-right corner: the card name stays readable
+    obj.add(this.add.circle(x, y, r, 0x0d2428, 0.95).setStrokeStyle(2, 0xf3d98a, 1));
+    obj.add(this.add.text(x, y, String(c.cd), { fontFamily: 'sans-serif', fontSize: Math.round(r * 1.3) + 'px', color: '#f3d98a', fontStyle: 'bold' }).setOrigin(0.5));
   }
 
   /** width of a dock button: the label is drawn at 0.4 x the button height, so give it room (never below 86 x scale) */
