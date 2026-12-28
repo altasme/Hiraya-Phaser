@@ -19,25 +19,52 @@ for i,v in enumerate(names):
     m=out[...,3]>0; sheet[m]=out[m]
     ys,xs=np.where(out[...,3]>0); info[v]={'top':int(ys.min()),'bottom':int(ys.max()),'height':int(ys.max()-ys.min()+1),'x0':int(xs.min()),'x1':int(xs.max()),'dx':round(float(dx),1),'dy':round(float(dy),1)}
 
+bi=info['back']; bd=sheet[...,3]>0; bd[:, :1024]=False
+fx0=info['front']['x0']; fr=np.where(sheet[:,fx0:fx0+8,3].any(1))[0]; r0,r1=fr.min()-3,fr.max()+3
+EW=32  # ear protrusion beyond the front dome edge (px)
 from PIL import Image, ImageDraw
-bi=info['back']; 
-bd=sheet[...,3]>0; bd[:, :1024]=False; ys_,xs_=np.where(bd)
-# outline colour: darkest 5% of back dome pixels
-px=sheet[bd][:,:3]; dk=px[np.argsort(px.astype(int).sum(1))[:max(30,len(px)//40)]]; oc=tuple(int(x) for x in np.median(dk,axis=0)[::-1])
-# skin colour: median of dome interior
 skc=tuple(int(x) for x in np.median(sheet[bd][:,:3],axis=0)[::-1])
-fx0=info['front']['x0']; fr=np.where(sheet[:,fx0:fx0+10,3].any(1))[0]; cy=int((fr.min()+fr.max())/2); k=4  # back ear level = placed front ear level
-W,H=1536*k,1024*k; im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
-rows=np.where(bd.any(1))[0]
+px=sheet[bd][:,:3]; dk=px[np.argsort(px.astype(int).sum(1))[:max(30,len(px)//40)]]; oc=tuple(int(x) for x in np.median(dk,axis=0)[::-1])
+# front ear outer contour: leftmost alpha per row in the ear rows (the real front-ear shape and line weight)
+cont=[]
+for y in range(r0,r1+1):
+    xs_=np.where(sheet[y,fx0:fx0+EW+2,3]>0)[0]
+    if len(xs_): cont.append((float(xs_.min()),float(y-r0)))
+cont=np.array(cont); 
+# smooth
+k5=np.ones(5)/5; cont[:,0]=np.convolve(np.pad(cont[:,0],2,mode='edge'),k5,'valid')
+# close the ear top/bottom with a short curve back into the skull (no flat cut edge)
+x_a,y_a=cont[0]; x_b,y_b=cont[-1]; ext=8
+top=[(x_a+(EW-x_a)*(1-np.cos(np.pi/2*j/ext))**1.0,y_a-j*0.9) for j in range(ext,0,-1)]
+bot=[(x_b+(EW-x_b)*(1-np.cos(np.pi/2*j/ext))**1.0,y_b+j*0.9) for j in range(1,ext+1)]
+cont=np.array(top+[tuple(p) for p in cont]+bot)
+cont[:,1]-=cont[:,1].min()
+ch=r1-r0; wid=np.array([(np.where(bd[y])[0].max()-np.where(bd[y])[0].min()) if bd[y].any() else 0 for y in range(1024)])
+yb=max(y for y in range(1024) if wid[y]>=wid.max()-9 and bd[y].any() and y>bi['top']+60)
+ytop=yb-(len(cont)); k=4; W,H=1536*k,1024*k
+im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
+dk2=tuple(max(0,int(v*0.8)) for v in skc)
 for side in (0,1):
-    # dome edge x at row cy
-    r=np.where(bd[cy])[0]; ex=r.min() if side==0 else r.max()
-    rx,ry=13,26; cx=ex+(-8 if side==0 else 8)
-    d.ellipse([(cx-rx)*k,(cy-ry)*k,(cx+rx)*k,(cy+ry)*k],fill=skc+(255,),outline=oc+(255,),width=int(2.6*k))
-    d.arc([(cx-rx+5)*k,(cy-ry+8)*k,(cx+rx-5)*k,(cy+ry-8)*k],200 if side==0 else 300,340 if side==0 else 440,fill=tuple(max(0,int(c*0.82)) for c in skc)+(255,),width=int(1.6*k))
-ear=np.array(im.resize((1536,1024),Image.LANCZOS))[...,[2,1,0,3]]
-# ears drawn OVER the dome edge, so no dome outline crosses them
-m=ear[...,3]>127; sheet[m]=ear[m]; sheet[m,3]=255
+    ex=np.where(bd[yb])[0].min() if side==0 else np.where(bd[yb])[0].max()
+    pts=[]
+    for (cx_,cy_) in cont:
+        x=(ex-EW+7+cx_) if side==0 else (ex+EW-7-cx_)
+        pts.append((x*k,(ytop+cy_)*k))
+    inner=ex+(10 if side==0 else -10)
+    poly=pts+[(inner*k,pts[-1][1]),(inner*k,pts[0][1])]
+    d.polygon(poly,fill=skc+(255,))
+    d.line(pts,fill=oc+(255,),width=int(3.4*k),joint='curve')
+    # inner rim (seen from behind): parallel line 5 px inside, middle part only
+    n=len(pts); sgn=1 if side==0 else -1
+    rim=[(x+sgn*5*k,y) for (x,y) in pts[int(n*0.2):int(n*0.8)]]
+    d.line(rim,fill=dk2+(255,),width=int(1.5*k),joint='curve')
+big=np.array(im).astype(np.float32); big[...,:3]*=big[...,3:4]/255
+sm=cv2.resize(big,(1536,1024),interpolation=cv2.INTER_AREA); a_=sm[...,3:4]
+sm[...,:3]=np.where(a_>1,sm[...,:3]/np.maximum(a_,1)*255,0); ear=np.clip(sm,0,255).astype(np.uint8)[...,[2,1,0,3]]
+ear[...,3]=np.where(ear[...,3]>100,255,0)
+dome_only=sheet.copy()
+m=(dome_only[...,3]==0)&(ear[...,3]>0)&(np.arange(1536)[None,:]>=1024)
+sheet[m]=ear[m]; sheet[m,3]=255
 for v in ('back',): ys2,xs2=np.where(sheet[:,1024:,3]>0); info[v].update({'top':int(ys2.min()),'bottom':int(ys2.max()),'x0':int(xs2.min()+1024),'x1':int(xs2.max()+1024),'height':int(ys2.max()-ys2.min()+1)})
 print(G,'scale',s,'dome top',T,'nose ref',nose); [print(' ',k,v) for k,v in info.items()]
 cv2.imwrite(f'fixed_{G}_v3.png',sheet); json.dump({'scale':s,'dome_top_y':T,'views':info},open(f'gate_{G}_v3.json','w'),indent=1)
