@@ -17,4 +17,9 @@ for (const mode of ["pending", "transition"]) {
 }
 { const r = await page.evaluate(async () => { const h = window.__hiraya, w = h.scene; h.services.ctl.locked = true; w.panelOpen = true; h.services.flow.phase = "active"; w.scene.sleep(); await new Promise((r) => setTimeout(r, 300)); window.__game.events.emit("battle-abort", "encounter_expired"); await new Promise((r) => setTimeout(r, 600)); return { awake: !w.scene.isSleeping(), active: w.scene.isActive(), locked: h.services.ctl.locked, panel: w.panelOpen, phase: h.services.flow.phase, status: h.services.ctl.status }; });
   step("live battle abort: World awake, unlocked, idle, back in the world", r.awake && r.active && !r.locked && !r.panel && r.phase === "idle", JSON.stringify(r)); }
+{ const r = await page.evaluate(async () => { const h = window.__hiraya, rt = h.services.rt, calls = []; const r0 = rt.resume.bind(rt), c0 = rt.cancelBattle.bind(rt); rt.resume = (...a) => { calls.push("resume"); }; rt.cancelBattle = (...a) => { calls.push("cancel"); };
+    h.services.flow.phase = "idle"; h.scene.panelOpen = false; rt.emit("serverError", "in_battle", "x", "step"); const afterErr = { status: h.services.ctl.status, calls: [...calls] };
+    rt.emit("battleState", { id: "ghost", status: "setup", kind: "wild", state: {}, setup: {} }); await new Promise((r) => setTimeout(r, 100));
+    const out = { afterErr, calls, panel: h.scene.panelOpen, locked: h.services.ctl.locked }; rt.resume = r0; rt.cancelBattle = c0; h.services.flow.phase = "idle"; return out; });
+  step("a step refused with in_battle and no local battle: no text, silent resume then cancel, no panel", r.afterErr.status === "" && r.calls[0] === "resume" && r.calls.includes("cancel") && !r.panel && !r.locked, JSON.stringify(r)); }
 console.log(`${ok}/${ok + bad} passed`); await b.close(); await server.close?.(); await stack.stop?.(); process.exit(bad ? 1 : 0);

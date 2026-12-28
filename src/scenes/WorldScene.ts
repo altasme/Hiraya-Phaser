@@ -338,14 +338,18 @@ export class WorldScene extends Phaser.Scene {
       rt.on('moveOk', () => { /* the Tamer is already walking to this tile (prediction); the controller keeps the server's position */ }),
       rt.on('moveReject', (_r, x, y) => { this.tamer.correct(x, y); this.route = []; }),
       rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
-      rt.on('serverError', (_c, _m, ref) => { if (['step', 'npc', 'poi'].includes(ref)) this.route = []; }),
+      rt.on('serverError', (c, _m, ref) => {
+        if (['step', 'npc', 'poi'].includes(ref)) this.route = [];
+        // Director: "as if nothing occurred". A step refused with in_battle while this client has no battle: the server still holds an encounter this client dropped. Clear it silently (resume, then cancel) instead of telling the player.
+        if (c === 'in_battle' && ref === 'step' && flow.phase === 'idle' && !this.panelOpen && !this.dropped) { ctl.status = ''; this.dropped = true; this.time.delayedCall(4000, () => { this.dropped = false; }); rt.resume('resume'); this.refreshHud(); }
+      }),
       rt.on('encounterStarted', () => { this.encLock = true; this.time.delayedCall(15000, () => { this.encLock = false; }); this.route = []; this.tamer.held = ''; this.tamer.clearQueue(); this.touchDir = ''; }),
       rt.on('reconnected', () => { rt.worldResume('world'); rt.resume('resume'); }),
       rt.on('closed', (c) => { if (c === 4001) toast(this, 'You signed in somewhere else.', 5000, 'error'); else { ctl.status = 'Connection lost. Reconnecting...'; this.refreshHud(); } }),
     );
     this.game.events.off('battle-abort', this.onBattleAbort); this.game.events.on('battle-abort', this.onBattleAbort); this.events.once('shutdown', () => this.game.events.off('battle-abort', this.onBattleAbort));
     flow.hooks = {
-      onSetup: (v, src) => { this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
+      onSetup: (v, src) => { if (this.dropped) { services.flow.cancel(); return; } this.panelOpen = true; services.ctl.locked = true; this.openEncounterSetup(v, src); },
       onActive: (v) => this.startBattle(v), onEvents: () => {}, onEnded: () => {},
       onLeft: (persisted) => {
         this.encLock = false;
