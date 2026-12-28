@@ -60,6 +60,7 @@ export class UIScene extends Phaser.Scene {
   private center?: RecoveryCenter; private wallet?: Wallet; private starters: Array<{ speciesId: string; rarity: string; element: string; maxHp: number; apMax: number }> = [];
   private harvestPv?: { eligible: boolean; reason: string | null; level: number; beMicro: number | null; phpReferenceCentavos: number | null; next: { levelsRemaining: number } | null };
   private resultLines: string[] = []; private resultTitle = '';
+  private resultCards: Array<{ speciesId: string; level: number; exp: number; expToNext: number | null; gained: number; up: boolean; fainted: boolean }> = [];
 
   constructor() { super('UI'); }
   init(d: Init): void { this.init0 = d; this.screenName = d.screen ?? 'login'; this.overlay = d.overlay ?? false; this.selected = d.beastId ?? ''; this.statusMsg = ''; this.fm = undefined; }
@@ -504,11 +505,41 @@ export class UIScene extends Phaser.Scene {
     if (r.outcome === 'captured' && r.captured) lines.push(`Captured ${nameOf(r.captured.speciesId)}! It must be tamed before it can join a battle.`);
     if (r.outcome === 'victory' && v.state.kind === 'npc' && this.init0.npcId === 'npc_ph_04') lines.push(str(d, 'ui.result.gate_opened', true) || 'The Cave Gate is open.');
     this.resultLines = lines.filter(Boolean);
+    // ART rev 3 (m_result / m_defeat): one card per party Beast, real data only (EXP gained from the server's result, level-up from the before/after levels)
+    this.resultCards = [];
+    const party = (v.state.party?.player ?? []).map((uid) => mine(uid)).filter((b): b is Beast => !!b);
+    if (r.outcome === 'victory' && r.rewards && r.rewards.expEach > 0) for (const id of r.rewards.recipients) { const b = mine(id); if (b) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: r.rewards.expEach, up: rd.beastsBefore[b.id] !== undefined && b.level > rd.beastsBefore[b.id]!, fainted: false });  }
+    else if (r.outcome === 'defeat') for (const b of party.slice(0, 3)) this.resultCards.push({ speciesId: b.speciesId, level: b.level, exp: b.exp, expToNext: b.expToNext ?? null, gained: 0, up: false, fainted: true });
   }
   s_result(W: number, H: number, k: number): void {
-    const w = Math.min(W * 0.92, 600 * k), h = Math.min(H * 0.9, 120 * k + 36 * k * Math.max(3, this.resultLines.length) + 100 * k), p = this.card(w, h, this.resultTitle, k);
-    this.resultLines.forEach((l, i) => p.add(text(this, 0, -h / 2 + 100 * k + i * 34 * k, l, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 60 * k } }).setOrigin(0.5).setName('result-line')));
-    p.add(button(this, 0, h / 2 - 70 * k, 'Continue', 220 * k, 48 * k, () => { this.game.events.emit('ui-result-continue'); }, 'primary').setName('continue'));
+    const cards = this.resultCards.slice(0, 3), defeat = this.resultTitle === 'Defeat';
+    if (!cards.length) {   // fled, captured, stalemate, or no EXP: the plain panel
+      const w = Math.min(W * 0.92, 600 * k), h = Math.min(H * 0.9, 120 * k + 36 * k * Math.max(3, this.resultLines.length) + 100 * k), p = this.card(w, h, this.resultTitle, k);
+      this.resultLines.forEach((l, i) => p.add(text(this, 0, -h / 2 + 100 * k + i * 34 * k, l, 18 * k, COL.cream, { align: 'center', wordWrap: { width: w - 60 * k } }).setOrigin(0.5).setName('result-line')));
+      p.add(button(this, 0, h / 2 - 70 * k, 'Continue', 220 * k, 48 * k, () => { this.game.events.emit('ui-result-continue'); }, 'primary').setName('continue'));
+      return;
+    }
+    // ART screen audit rev 3: VICTORY / Defeat title, one card per Beast (full-body art, name + level, EXP bar), Continue
+    this.root.add(this.add.rectangle(W / 2, H / 2, W, H, 0x050805, 0.9).setInteractive());
+    const bh = Math.max(44, 44 * k), titleY = 34 * k + 6, subY = titleY + 30 * k, top = subY + 26 * k, cb = H - 16 * k - bh / 2, bot = cb - bh / 2 - 14 * k, ch = Math.max(120, bot - top);
+    const gap = 12 * k, cw = Math.min(250 * k, (W - 48 * k - 2 * gap) / 3), x0 = W / 2 - ((cards.length - 1) * (cw + gap)) / 2;
+    this.root.add(text(this, W / 2, titleY, defeat ? 'Defeat' : 'Victory!', (defeat ? 30 : 36) * k, defeat ? '#f0907a' : '#ffc542', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5));
+    this.root.add(text(this, W / 2, subY, defeat ? this.resultLines.join(' ') : this.resultLines[0] ?? '', 13 * k, COL.dim, { align: 'center', wordWrap: { width: W - 60 * k } }).setOrigin(0.5).setName('result-line'));
+    cards.forEach((c, i) => {
+      const x = x0 + i * (cw + gap), cy = top + ch / 2, sp = services.data.species[c.speciesId], acc = accentOf(sp?.element ?? '');
+      const bg = this.add.rectangle(x, cy, cw, ch, defeat ? 0x13211f : 0x0f2a2f, 0.96).setStrokeStyle(2, defeat ? 0x3a4a48 : 0x2b5a5e, 1);
+      const art = bodyArt(this, c.speciesId, x, top + (ch - 62 * k) / 2 + 8 * k, cw - 20 * k, ch - 78 * k); if (c.fainted) art.setTint(0x55524f).setAlpha(0.85);
+      this.root.add([bg, ...(c.fainted ? [] : glow(this, x, top + (ch - 62 * k) / 2 + 8 * k, cw * 0.8, ch * 0.4, acc, 0.4)), art]);
+      const nm = text(this, 0, top + ch - 50 * k, nameOf(c.speciesId), 16 * k, '#f6f0dc', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0, 0.5), lv = text(this, 0, top + ch - 50 * k, `L${c.level}`, 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f6f0dc', padding: { x: 5, y: 1 } }).setOrigin(0, 0.5);
+      const tw = nm.width + 8 * k + lv.width; nm.x = x - tw / 2; lv.x = nm.x + nm.width + 8 * k; this.root.add([nm, lv]);
+      if (c.fainted) { this.root.add(text(this, x, top + ch - 22 * k, 'Fainted', 13 * k, '#f0907a', { fontStyle: 'bold' }).setOrigin(0.5)); return; }
+      const bx = x - cw / 2 + 12 * k, bw = cw - 24 * k, by = top + ch - 28 * k, ratio = c.expToNext ? Math.min(1, c.exp / c.expToNext) : 1;
+      this.root.add(this.add.rectangle(bx, by, bw, Math.max(8, 9 * k), 0x0b1c20, 1).setOrigin(0, 0.5));
+      const fill = this.add.rectangle(bx, by, 2, Math.max(8, 9 * k), 0xa782e0, 1).setOrigin(0, 0.5); this.root.add(fill); this.tweens.add({ targets: fill, width: Math.max(3, bw * ratio), duration: 300, ease: 'Sine.easeOut' });
+      this.root.add([text(this, bx, by + 14 * k, 'EXP', 12 * k, '#a9c4c4', { fontStyle: 'bold' }).setOrigin(0, 0.5), text(this, bx + bw, by + 14 * k, `+${c.gained}`, 13 * k, '#c9b2f0', { fontStyle: 'bold' }).setOrigin(1, 0.5).setName('result-exp')]);
+      if (c.up) this.root.add(text(this, x - cw / 2 + 18 * k, top + 2 * k, 'LEVEL UP!', 12 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 8, y: 3 } }).setOrigin(0, 0.5).setAngle(-6).setName('level-up'));
+    });
+    this.root.add(button(this, W / 2, cb, 'Continue', Math.min(320 * k, W * 0.5), bh, () => { this.game.events.emit('ui-result-continue'); }, 'amber').setName('continue'));
   }
   s_dialogue(W: number, H: number, k: number): void {
     // ART screen audit v1 (Director "Approve"): the NPC stands out of the box on the left (the game's own NPC sprite, enlarged: no portrait art exists yet), amber speaker tab, 16 px+ text, 44 px choices stacked on the right
