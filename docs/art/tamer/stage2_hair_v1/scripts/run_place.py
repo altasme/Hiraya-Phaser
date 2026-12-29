@@ -6,6 +6,35 @@ CH={'male':{'down':72,'up':72,'left':81,'right':81},'female':{'down':75,'up':76,
 GATE=[]
 _DY={'male':{'down':4,'up':4,'left':4,'right':2},'female':{'down':4,'up':1,'left':1,'right':1}}
 def OFF(g,d): return {'down':5,'up':6,'left':7,'right':7}[d]
+def close_notch(hp,body,d,ch):
+    """side views: fill the background notch between the lowest head/hair pixel and the collar top (per column) by extending the head's bottom colour down."""
+    if d not in ('left','right'): return hp
+    hp=hp.copy(); ha=hp[...,3]>20; ba=body[...,3]>20
+    for x in range(hp.shape[1]):
+        ys=np.where(ha[ch-14:ch+14,x])[0]
+        if len(ys)==0: continue
+        hb=ch-14+ys.max()
+        # collar/body top below the head in this column
+        yb=np.where(ba[hb+1:hb+10,x])[0]
+        if len(yb)==0: continue
+        ct=hb+1+yb.min()
+        if 0<ct-hb-1<=7:
+            src=hp[hb,x].copy()
+            if int(src[:3].max())<110:   # outline pixel: take the interior colour two rows up instead
+                src=hp[max(hb-2,0),x].copy()
+            for y in range(hb+1,ct): hp[y,x]=src; hp[y,x,3]=255
+    return hp
+def despeckle(comp,ch,d):
+    import cv2 as _c
+    if d not in ('left','right'): return comp
+    comp=comp.copy(); c=comp[...,:3].astype(np.uint8); V=_c.cvtColor(c,_c.COLOR_RGB2HSV)[...,2]/255.
+    dark=(V<0.30)&(comp[...,3]>20)
+    for y in range(ch-14,ch+10):
+        for x in range(1,comp.shape[1]-1):
+            if dark[y,x] and dark[y-1:y+2,x-1:x+2].sum()<=2:
+                nb=comp[y-1:y+2,x-1:x+2].reshape(-1,4); ok=nb[(nb[:,3]>20)&(~dark[y-1:y+2,x-1:x+2].reshape(-1))]
+                if len(ok)>=3: comp[y,x]=np.median(ok,axis=0).astype(np.uint8)
+    return comp
 def restore_collar(comp,body,d):
     import numpy as _np, cv2 as _cv
     if d=='up': return comp
@@ -62,7 +91,7 @@ if __name__=='__main__':
             hi=L(LY+h+'.png'); row=[]; hr={}
             for d in ROWS:
                 f=frames[d]; hp=hair_frame(hi,d,gender,(191-lm[d]['cx'] if d=='left' else lm[d]['cx']),vl,d=='left')
-                comp=over(over(f['body'],f['head']),hp)
+                hp=close_notch(hp,f['body'],d,CH[gender][d]); hh=close_notch(f['head'],f['body'],d,CH[gender][d]); comp=despeckle(over(over(f['body'],hh),hp),CH[gender][d],d)
                 b0=f['old'].copy(); b0[:CH[gender][d]+1,:,3]=0; c0=over(over(b0,f['head']),hp); df=(comp!=c0).any(2)
                 GATE.append((gender,h,d,int(df[:CH[gender][d]-10].sum()),int(df.sum())))
                 ys,xs=np.where(hp[...,3]>20)

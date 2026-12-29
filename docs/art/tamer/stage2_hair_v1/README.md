@@ -130,3 +130,9 @@ Weak / not verified: zoomed at 10x only on 01 left; others at 4x thumbnails (mal
 # Update 11: neck stub ERASED, 05 front moved down (QA on d345033)
 Side views: the neck-stub pixels behind the jaw (rows CH-10..CH+3) are erased to transparent instead of recoloured (Director: neck removed); no skin shelf. 05 one-piece front moved down 2 px (x2) so the hair/chin touches the V collar, no background gap (`zoom8x_after_stub_erase_01L_02R_05front.png`: 01 left, 02 right, 05 front at 8x). Gate: 0 pixels changed above row CH-10 (389 changed px at collar/stub).
 Weak: a few stray dark pixels remain behind the jaw next to the ear in 01 left at 8x; 8x zoom only on those three crops; other views at 4x; idle x2 only.
+
+---
+# Update 12: dots removed, notch closed, 04 on head+body (QA on c21881e)
+Side views: isolated dark pixels (rows CH-14..CH+10, V<0.3, <=1 dark neighbour) replaced by the median of their neighbours; the background notch between the lowest head/hair pixel and the collar top (gap <=7 px per column) is filled by extending the head's interior colour down (outline pixels are not copied). 7x check `zoom7x_notch_01LR_02LR.png`. Gate: 10 pixels changed above row CH-10 (the removed dots), 491 changed total.
+04 bob on the v6 head and the ENG body, all 4 directions: `check_04_on_head_body.png` (placement path).
+Weak: a few single orange/dark pixels remain at the outer ends of the collar and short thin ticks behind the jaw; 04 is hair-only: in the side views its face cut reads as a hard vertical edge/wedge in front of the hair (painting designed with a front face hole); 04 front passes, back passes; idle x2 only; no game check.

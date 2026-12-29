@@ -41,7 +41,7 @@ for name,fn,g in STY:
     for d in ROWS:
         mir=(d=='left'); cxt=(191-lm[d]['cx'] if mir else lm[d]['cx'])
         from run_place import OFF; hp=place_layer(rgba,d,SC,CH[g][d]+OFF(g,d)+(2 if (name.startswith('05') and d=='down') else 0),cxt,vl[d]['chin'],vl[d]['cx'],mir)
-        f=frames[d]; comp=over(f['body'],hp)
+        f=frames[d]; from run_place import close_notch, despeckle; hp=close_notch(hp,f['body'],d,CH[g][d]); comp=despeckle(over(f['body'],hp),CH[g][d],d)
         if not (hp[...,3]>20).any(): print('EMPTY',name,d,rgba[...,3].sum()//255); continue
         ys,xs=np.where(hp[...,3]>20); info[d]=dict(top=int(ys.min()),clipped_top=bool(ys.min()<=0),x0=int(xs.min()),x1=int(xs.max()),below_chin=int(max(0,ys.max()-lm[d]['chin'])))
         Image.fromarray(comp).save(OP+f'{name}_{d}_idle_x2.png')
