@@ -8,6 +8,7 @@ _DY={'male':{'down':4,'up':4,'left':4,'right':2},'female':{'down':4,'up':1,'left
 def OFF(g,d): return {'down':5,'up':6,'left':7,'right':7}[d]
 def close_notch(hp,body,d,ch):
     """side views: fill the background notch between the lowest head/hair pixel and the collar top (per column) by extending the head's bottom colour down."""
+    return hp   # notch fill REVERTED (made vertical stripes); state of c21881e + dot removal
     if d not in ('left','right'): return hp
     hp=hp.copy(); ha=hp[...,3]>20; ba=body[...,3]>20
     for x in range(hp.shape[1]):

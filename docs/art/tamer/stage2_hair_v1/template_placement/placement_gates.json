@@ -99,7 +99,7 @@
     "hair_x1": 129,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 3
+    "hair_below_chin": 1
    },
    "right": {
     "hair_top": 22,
@@ -107,7 +107,7 @@
     "hair_x1": 135,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 3
+    "hair_below_chin": 1
    }
   },
   "hair_05_unisex_long_loose": {
@@ -245,7 +245,7 @@
     "hair_x1": 126,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 3
+    "hair_below_chin": 0
    },
    "right": {
     "hair_top": 28,
@@ -253,7 +253,7 @@
     "hair_x1": 124,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 3
+    "hair_below_chin": 0
    }
   },
   "hair_04_female_bob_trimmed": {

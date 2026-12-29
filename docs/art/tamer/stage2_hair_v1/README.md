@@ -136,3 +136,7 @@ Weak: a few stray dark pixels remain behind the jaw next to the ear in 01 left a
 Side views: isolated dark pixels (rows CH-14..CH+10, V<0.3, <=1 dark neighbour) replaced by the median of their neighbours; the background notch between the lowest head/hair pixel and the collar top (gap <=7 px per column) is filled by extending the head's interior colour down (outline pixels are not copied). 7x check `zoom7x_notch_01LR_02LR.png`. Gate: 10 pixels changed above row CH-10 (the removed dots), 491 changed total.
 04 bob on the v6 head and the ENG body, all 4 directions: `check_04_on_head_body.png` (placement path).
 Weak: a few single orange/dark pixels remain at the outer ends of the collar and short thin ticks behind the jaw; 04 is hair-only: in the side views its face cut reads as a hard vertical edge/wedge in front of the hair (painting designed with a front face hole); 04 front passes, back passes; idle x2 only; no game check.
+
+---
+# Update 13: notch fill REVERTED (QA on 49f7169)
+The side-view notch fill made vertical stripes behind the jaw; reverted to the c21881e state (plain small notch between jaw/hair and collar top remains) and kept the dot removal. 7x check overwritten: `zoom7x_notch_01LR_02LR.png`. 04 side face wedge still open. Patching stopped; waiting for the Director's decision on styles.
