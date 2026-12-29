@@ -102,6 +102,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
   async show(s: ScreenName): Promise<void> {
+    if (s === 'collection') this.colPage = -1;   // open on the page of the selected Beast
     if (s === 'login' || s === 'register' || s === 'creation' || s === 'starter') menuMusic();   // ?audio=test only
     const ticket = ++this.building; if (this.screenName !== s) this.say('');   // QA: a toast from one screen ("Already in your party.") must not stay on into the next
     this.screenName = s; this.timers.forEach(t => t.remove()); this.timers = [];
@@ -271,7 +272,7 @@ export class UIScene extends Phaser.Scene {
     const lw = w * 0.4, x0 = -w / 2 + 28 * k + lw / 2, rowH = Math.max(58, 62 * k), maxRows = Math.max(2, Math.floor((h - 150 * k - (TEST_TOOLS ? 46 : 0)) / (rowH + 6 * k)));
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!this.beasts.length) { p.add(text(this, 0, 0, 'No Beasts yet.', 20 * k, COL.dim).setOrigin(0.5)); return; }
-    const idx = Math.max(0, this.beasts.findIndex(b => b.id === this.selected)), first = Math.min(Math.max(0, idx - maxRows + 1), Math.max(0, this.beasts.length - maxRows));
+    const idx = Math.max(0, this.beasts.findIndex(b => b.id === this.selected)), bPages = Math.max(1, Math.ceil(this.beasts.length / maxRows)); if (this.colPage < 0 || this.colPage >= bPages) this.colPage = Math.floor(idx / maxRows); const first = this.colPage * maxRows;
     this.beasts.slice(first, first + maxRows).forEach((b, i) => {
       const y = -h / 2 + 90 * k + i * (rowH + 6 * k), sel = b.id === this.selected, acc = accentOf(b.element);
       const r = this.add.rectangle(x0, y, lw, rowH, sel ? 0x33261a : COL.panel2).setStrokeStyle(sel ? 3 : 1, sel ? COL.goldHi : 0x5a4d38).setInteractive({ useHandCursor: true }); r.setName('beast-' + b.id);
@@ -282,7 +283,8 @@ export class UIScene extends Phaser.Scene {
       p.add(bar(this, x0 - lw / 2 + rowH + 10 * k, y + 22 * k, lw - rowH - 30 * k, 8 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
     });
     const cap = Number(services.data.params['collection_cap'] ?? 40);
-    const cnt = text(this, -w / 2 + 28 * k + 150 * k, -h / 2 + 34 * k, `${this.beasts.length} / ${cap}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 9, y: 3 } }).setOrigin(0, 0.5); p.add(cnt);   // ART: count badge next to the title
+    const cnt = text(this, -w / 2 + 28 * k + 150 * k, -h / 2 + 34 * k, `${this.beasts.length} / ${cap}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 9, y: 3 } }).setOrigin(0, 0.5); p.add(cnt);
+    this.pagerBtn(p, cnt.x + cnt.width + 10 * k, -h / 2 + 34 * k, this.colPage, bPages, k, (n) => { this.colPage = n; });   // ART: count badge next to the title
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
     if (TEST_TOOLS && b.state === 'tamed') {   // test builds only (D-DES-097): reach the level-10 signature quickly. Bottom of the LEFT column (free on short screens); the server refuses it unless its own switch is on, and the Beast can never be harvested afterwards.
       const lv = [5, 10, 12, 20, 30], lh = Math.max(30, Math.max(44, 44 * k) * 0.68), row = h / 2 - 22 * k - lh / 2 - 6, lx = x0 - lw / 2;
@@ -304,7 +306,7 @@ export class UIScene extends Phaser.Scene {
     rows.forEach((r, n) => { const parts = statBar(this, dx - colW / 2, y + n * st, bw2, r[0], 0, r[2], r[3], k, 54 * k); (parts[3] as Phaser.GameObjects.Text).setText(r[1]); p.add(parts); }); y += rows.length * st + 4 * k;
     const slots = Number(services.data.params['card_slots'] ?? 4);
     const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
-    p.add(text(this, dx - colW / 2, y, `Cards (${eq.size}/${slots} equipped)`, 13 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0, 0)); y += 17 * k;
+    const cardsHdr = text(this, dx - colW / 2, y, `Cards (${eq.size}/${slots} equipped)`, 13 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0, 0); p.add(cardsHdr); const cardsHdrY = y; y += 17 * k;
     const bh0 = Math.max(44, 44 * k), lvH = Math.max(30, bh0 * 0.68);
     // bottom-up priority on short screens: buttons, then at least two card lines, then the test level row, then the starter note
     const isTamed = b.state === 'tamed', btnTop0 = h / 2 - 34 * k - bh0, avail = btnTop0 - 8 * k - y, needCards = 2 * Math.max(16, 16 * k) + 2;
@@ -312,8 +314,10 @@ export class UIScene extends Phaser.Scene {
     if (avail - (useTest ? lvH + 4 * k : 0) - (useNote ? 20 * k : 0) < needCards) useNote = false;
     const reserve = isTamed ? 8 * k + (useTest ? lvH + 4 * k : 0) + (useNote ? 20 * k : 0) : 34 * k;
     const yMax = h / 2 - 34 * k - bh0 - reserve;   // never run into the level row, the note and the buttons below (short screens)
-    for (const c of sp?.cards ?? []) {
-      if (y + 16 * k > yMax) break;
+    const allCards = sp?.cards ?? [], perPage = Math.max(1, Math.floor((yMax - y) / Math.max(16, 16 * k))), cPages = Math.max(1, Math.ceil(allCards.length / perPage)); if (this.cardPage >= cPages) this.cardPage = 0;
+    this.pagerBtn(p, cardsHdr.x + cardsHdr.width + 8 * k, cardsHdrY + 8 * k, this.cardPage, cPages, k, (n) => { this.cardPage = n; }, 56);
+    for (const c of allCards.slice(this.cardPage * perPage, this.cardPage * perPage + perPage)) {
+      if (y + 16 * k > yMax + 16 * k) break;
       const locked = !b.unlockedCards.includes(c.id); const cd = services.data.cards[c.id]; const on = eq.has(c.id);
       const label = `${locked ? '[locked]' : on ? '[x]' : '[ ]'} ${nameOf(c.id)} · ${cd?.cost ?? '?'} AP${locked ? ` · Lv ${c.unlock_level}` : ''}`;
       const t = text(this, dx - colW / 2, y, label, 13 * k, locked ? COL.dim : COL.cream).setOrigin(0, 0).setName('card-' + c.id);
@@ -353,9 +357,11 @@ export class UIScene extends Phaser.Scene {
       if (b) { p.add([...glow(this, x, -h * 0.15, cellW * 0.9, h * 0.2, accentOf(services.data.species[b.speciesId]?.element ?? ''), 0.35), bodyArt(this, b.speciesId, x, -h * 0.15, cellW - 16 * k, h * 0.2)]); p.add(text(this, x, -h * 0.12 + h * 0.1, `${nameOf(b.speciesId)} L${b.level}\nHP ${b.hp}/${this.maxHp.get(b.id) ?? '?'}${this.odd(b) ? '\nTEST DATA' : ''}`, 13 * k, this.odd(b) ? COL.danger : COL.cream, { align: 'center' }).setOrigin(0.5, 0)); }
       else p.add([text(this, x, -h * 0.15, '+', 40 * k, '#45b6d8', { fontFamily: FONT, fontStyle: 'bold' }).setOrigin(0.5), text(this, x, -h * 0.12 + h * 0.08, '(empty)\nTap to place a Beast', 13 * k, COL.dim, { align: 'center' }).setOrigin(0.5)]);
     });
-    const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(pool.length, 1) - 8 * k);
+    const pool = [...m.reserve, ...m.unassigned()]; const py = h * 0.2; const chipW = Math.min(150 * k, (areaW - 20 * k) / Math.max(Math.min(pool.length, 8), 1) - 8 * k);
     p.add(text(this, cx0 - areaW / 2, py - 24 * k, `Reserve (${m.reserve.length}/3) and Beastiary`, 13 * k, COL.dim));
-    pool.slice(0, 8).forEach((id, i) => {
+    const pPages = Math.max(1, Math.ceil(pool.length / 8)); if (this.fmPage >= pPages) this.fmPage = 0;
+    this.pagerBtn(p, cx0 + areaW / 2 - Math.max(60, 76 * k), py - 24 * k, this.fmPage, pPages, k, (n) => { this.fmPage = n; });
+    pool.slice(this.fmPage * 8, this.fmPage * 8 + 8).forEach((id, i) => {
       const b = m.beasts.get(id)!; const x = cx0 - areaW / 2 + chipW / 2 + i * (chipW + 8 * k), inRes = m.reserve.includes(id);
       const chip = this.add.rectangle(x, py + 22 * k, chipW, 56 * k, id === sel ? 0x33261a : COL.panel2).setStrokeStyle(id === sel ? 3 : 1, id === sel ? COL.goldHi : inRes ? COL.gold : 0x5a4d38).setInteractive({ useHandCursor: true }); chip.setName('pool-' + id);
       chip.on('pointerup', () => { this.selected = id === sel ? '' : id; this.build(); });
@@ -384,6 +390,13 @@ export class UIScene extends Phaser.Scene {
   }
 
   private fmPage = 0;
+  private colPage = -1; private cardPage = 0; private tcPage = 0;   // list pages: a list longer than the screen is paged, never silently cut (QA: "3 Beasts, only 1 or 2 shown")
+  /** A page button ("1/2 ›") that cycles the pages of a list that does not fit; nothing is drawn when everything fits. */
+  private pagerBtn(p: Phaser.GameObjects.Container, x: number, y: number, page: number, pages: number, k: number, set: (n: number) => void, wide = 76): void {
+    if (pages <= 1) return;
+    const bw = Math.max(60, wide * k), bh = Math.max(32, 30 * k);
+    p.add(button(this, x + bw / 2, y, `${page + 1}/${pages} ›`, bw, bh, () => { set((page + 1) % pages); this.build(); }, 'ghost').setName('pager'));
+  }
   /** ART screen audit v1 (m_formation2): three slot cards on the left, the reserve list and the Beast-moving buttons on the right, Cancel / Save in their own bottom row. */
   private formationMenu(p: Phaser.GameObjects.Container, w: number, h: number, k: number, m: NonNullable<UIScene['fm']>): void {
     const sel = this.selected, bh = Math.max(44, 44 * k), pad = 28 * k, top = -h / 2 + 96 * k, bottomRow = h / 2 - 34 * k - bh / 2, bot = bottomRow - bh / 2 - 12 * k, ch = Math.max(120, bot - top);
@@ -425,13 +438,15 @@ export class UIScene extends Phaser.Scene {
     const w = Math.min(W * 0.96, 900 * k), h = Math.min(H * 0.94, 600 * k), p = this.card(w, h, 'Tamer Center', k), c = this.center;
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!c) { p.add(text(this, 0, 0, errorText('network'), 18 * k, COL.danger).setOrigin(0.5)); return; }
-    const bh = Math.max(44, 44 * k), rowH = Math.max(60, 62 * k), pitch = rowH + 8 * k;   // ART audit: 44 px targets with an 8 px gap, no overlapping buttons, 12 px+ text
+    const short = h < 420, bh = Math.max(44, 44 * k), rowH = short ? 52 : Math.max(60, 62 * k), pitch = rowH + (short ? 4 : 8 * k);   // short screens: compact rows and one inventory line, so more Beasts fit per page. ART audit: 44 px targets with an 8 px gap, no overlapping buttons, 12 px+ text
     p.add(button(this, 0, -h / 2 + 76 * k + bh / 2, 'Recover all', w - 60 * k, bh, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'amber').setName('rest-all'));
     const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     p.add(text(this, -w / 2 + 30 * k, -h / 2 + 76 * k + bh + 8 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 13 * k, COL.dim).setName('recovery-times'));
-    const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - 100 * k - 18 - top0) / pitch));
+    const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - (short ? 72 : 100 * k + 18) - top0) / pitch));
     const potion = c.items.find(i2 => i2.itemId === 'item_healing_potion');
-    c.beasts.slice(0, rows).forEach((b, i) => {
+    const tcPages = Math.max(1, Math.ceil(c.beasts.length / rows)); if (this.tcPage >= tcPages) this.tcPage = 0;
+    this.pagerBtn(p, -w / 2 + 28 * k, -h / 2 + 34 * k, this.tcPage, tcPages, k, (n) => { this.tcPage = n; });
+    c.beasts.slice(this.tcPage * rows, this.tcPage * rows + rows).forEach((b, i) => {
       const y = top0 + rowH / 2 + i * pitch, need = b.hp < b.maxHp, busy = b.state === 'recovering', left = -w / 2 + 30 * k, right = w / 2 - 48 * k, bw1 = 96 * k, bw2 = 138 * k;   // 12 px padding inside the row
       p.add(this.add.rectangle(0, y, w - 60 * k, rowH, 0x12363c).setStrokeStyle(1, 0x2b5a5e));
       p.add(this.add.image(left + 8 * k + rowH * 0.4, y, b.speciesId + '_p').setScale((rowH - 12 * k) / 512));
@@ -446,8 +461,8 @@ export class UIScene extends Phaser.Scene {
       p.add(button(this, right - bw2 / 2, y, `Use Potion (${potion?.qty ?? 0})`, bw2, bh, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (potion?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
     });
     const caps = c.items.find(i2 => i2.itemId === 'item_essence_capsule'), pot = c.items.find(i2 => i2.itemId === 'item_healing_potion'), candy = c.items.find(i2 => i2.itemId === 'item_beast_candy');
-    p.add(text(this, -w / 2 + 40 * k, h / 2 - 96 * k - 14, `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));
-    if (pot?.priceBc) p.add(button(this, w / 2 - 190 * k, h / 2 - 70 * k, `Buy Potion (${pot.priceBc} BC)`, 220 * k, 40 * k, async () => { const r = await services.api.buyHealingPotion(newIdemKey()); this.say(r.ok ? 'Bought.' : r.code === 'not_enough_bc' ? 'Not enough BC.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary').setName('buy-potion'));
+    p.add(text(this, -w / 2 + 40 * k, short ? h / 2 - 66 : h / 2 - 96 * k - 14, short ? `BC ${c.bc} · Essence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : ''}` : `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, short ? 13 : 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));
+    if (pot?.priceBc) p.add(button(this, w / 2 - 190 * k, short ? h / 2 - 52 : h / 2 - 70 * k, `Buy Potion (${pot.priceBc} BC)`, 220 * k, 40 * k, async () => { const r = await services.api.buyHealingPotion(newIdemKey()); this.say(r.ok ? 'Bought.' : r.code === 'not_enough_bc' ? 'Not enough BC.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary').setName('buy-potion'));
   }
 
   s_wallet(W: number, H: number, k: number): void {
