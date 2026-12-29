@@ -243,7 +243,9 @@ export class BattleScene extends Phaser.Scene {
       if (this.textures.exists(o.view.species + '_b')) { const im = this.add.image(x, y, o.view.species + '_b'); const s = (rr * 1.7) / Math.max(im.width, im.height); im.setScale(s); c.add(im); }
       x += 2 * r + gap + (isCur ? r * 0.4 : 0);
     }
-    label.setPosition(W / 2, this.scale.height < 520 ? this.stage.height - 24 : y + r * 1.3 + 4 * k); c.add(label);   // short (phone) screens: under the Beasts, clear of the nameplates
+    if (UI_TEST && this.scale.height < 520) label.setOrigin(0, 0.5).setPosition(W / 2 + total / 2 + r * 1.2, y).setFontSize(Math.round(13 * k));   // trading cards rise above the bar: the turn label goes to the right of the turn strip
+    else label.setPosition(W / 2, this.scale.height < 520 ? this.stage.height - 24 : y + r * 1.3 + 4 * k);
+    c.add(label);   // short (phone) screens: under the Beasts, clear of the nameplates
   }
 
   // ---- card dock -----------------------------------------------------------------------------------------------------------------------------------
@@ -275,6 +277,47 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** ?ui=test (direction A): a half-height card, cream paper with an element-coloured cost block; the name and the real power/category (data the game has). */
+  /** Trading-card face: AP circle top-left, name, framed picture (Specials: the approved painting; others: the holder's battler on a soft green gradient), type pill, effect text, Cooldown. Gold frame for Specials. */
+  private cardT(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
+    const ct = this.add.container(0, 0), g = this.add.graphics(), special = c.type === 'Special', accent = ACCENT[c.element] ?? ACCENT.none, ok = c.playable;
+    const frame = special ? 0xd9a82e : accent, r = Math.max(8, w * 0.07), u = w / 134, pad = 6 * u;
+    g.fillStyle(0x000000, 0.4).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, r);
+    g.fillStyle(frame, ok ? 1 : 0.6).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+    g.fillStyle(ok ? 0xf5ead0 : 0xaaa491, 1).fillRoundedRect(-w / 2 + 4 * u, -h / 2 + 4 * u, w - 8 * u, h - 8 * u, r * 0.7);
+    if (special) g.lineStyle(2, 0xfff0b0, 0.9).strokeRoundedRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, r);
+    ct.setData('size', [w, h]); ct.add(g);
+    const cr = Math.max(13, w * 0.135), cxp = -w / 2 + cr * 0.55, cyp = -h / 2 + cr * 0.55;
+    const nameL = cxp + cr + 3 * u, nameW = w / 2 - pad - nameL;   // the name sits to the right of the AP circle
+    const fit = (tx: Phaser.GameObjects.Text, maxW: number, maxH: number, min = 9): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while ((tx.width > maxW || tx.height > maxH) && s > min) { s -= 1; tx.setFontSize(s); } return tx; };
+    const name = fit(this.add.text(nameL + nameW / 2, cyp, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(13 * u * 1.1) + 'px', color: ok ? '#2a2018' : '#4a463c', fontStyle: 'bold', align: 'center', wordWrap: { width: nameW } }).setOrigin(0.5), nameW, cr * 1.7, 9);
+    // picture window
+    const wx = -w / 2 + pad + 2 * u, ww = w - 2 * (pad + 2 * u), wy = -h / 2 + cr * 1.3 + 3 * u, wh = h * 0.40, wcx = 0, wcy = wy + wh / 2;
+    g.fillGradientStyle(0xcfe8b0, 0xcfe8b0, 0x7fb86a, 0x7fb86a, ok ? 1 : 0.6).fillRect(wx, wy, ww, wh);
+    const key = c.art && this.textures.exists(artKey(c.art)) ? artKey(c.art) : (c.species && this.textures.exists(c.species + '_b') ? c.species + '_b' : '');
+    if (key) {
+      const tex = this.textures.get(key).getSourceImage() as { width: number; height: number }, iw = tex.width, ih = tex.height;
+      let rx = 0, ry = 0, rw = iw, rh = ih; const asp = ww / wh;
+      if (key === artKey(c.art ?? '')) { if (iw / ih > asp) { rw = ih * asp; rx = (iw - rw) / 2; } else { rh = iw / asp; ry = (ih - rh) / 2; } }
+      else { const b = beastBounds(c.species!).box; const bw = b[2] - b[0], bh = b[3] - b[1]; rw = Math.min(iw, bw * 1.05); rh = rw / asp; if (rh > bh * 1.05) { rh = Math.min(ih, bh * 1.05); rw = rh * asp; } rx = Phaser.Math.Clamp((b[0] + b[2]) / 2 - rw / 2, 0, iw - rw); ry = Phaser.Math.Clamp(b[1] - bh * 0.02, 0, ih - rh); }   // the Beast's upper body, centred in the window
+      const s = ww / rw, im = this.add.image(wcx + (iw / 2 - (rx + rw / 2)) * s, wcy + (ih / 2 - (ry + rh / 2)) * s, key).setScale(s).setCrop(rx, ry, rw, rh);
+      if (!ok) im.setAlpha(0.6);
+      ct.add(im);
+    }
+    const border = this.add.graphics(); border.lineStyle(Math.max(2, 2 * u), special ? 0xd9a82e : 0x6a4a24, 1).strokeRect(wx, wy, ww, wh); ct.add(border);
+    // type pill
+    const pillY = wy + wh + 9 * u, pillH = 15 * u, pill = this.add.graphics(); pill.fillStyle(special ? 0xd9a82e : accent, ok ? 1 : 0.6).fillRoundedRect(wx, pillY - pillH / 2, ww, pillH, pillH / 2); ct.add(pill);
+    ct.add(fit(this.add.text(0, pillY, `${special ? '★ ' : ''}${c.type} · ${c.elementLabel ?? ''}`, { fontFamily: 'sans-serif', fontSize: Math.round(10.5 * u) + 'px', color: special ? '#2a2018' : '#fff6dc', fontStyle: 'bold' }).setOrigin(0.5), ww - 6, pillH, 8));
+    // effect text + cooldown
+    const ey = pillY + pillH / 2 + 4 * u, room = h / 2 - 7 * u - ey, hasCd = (c.cooldown ?? 0) > 0;
+    const words = (c.words ?? []).join('. ') + ((c.words ?? []).length ? '.' : ''), eff = fit(this.add.text(0, ey, words || c.desc, { fontFamily: 'sans-serif', fontSize: Math.round(10.5 * u) + 'px', color: ok ? '#2a2018' : '#4f4c42', align: 'center', wordWrap: { width: ww }, lineSpacing: 0 }).setOrigin(0.5, 0), ww, room - (hasCd ? 12 * u : 0), 8);
+    ct.add(eff);
+    if (hasCd) ct.add(this.add.text(0, h / 2 - 8 * u, `Cooldown ${c.cooldown}`, { fontFamily: 'sans-serif', fontSize: Math.round(10 * u) + 'px', color: '#8a4a14', fontStyle: 'bold' }).setOrigin(0.5, 1));
+    // AP circle (protrudes past the card corner, like the mock) and the name
+    const gc = this.add.graphics(); gc.fillStyle(0x1a1410, 1).fillCircle(cxp, cyp, cr + 2); gc.fillStyle(ok ? 0xf0b92e : 0xb59a52, 1).fillCircle(cxp, cyp, cr); gc.lineStyle(2, 0x7a5410, 1).strokeCircle(cxp, cyp, cr - 1);
+    ct.add([gc, this.add.text(cxp, cyp, String(c.cost), { fontFamily: FONT, fontSize: Math.round(cr * 1.25) + 'px', color: '#fffaf0', fontStyle: 'bold', stroke: '#5a3a08', strokeThickness: 3 }).setOrigin(0.5), name]);
+    return ct;
+  }
+
   private cardA(c: CardView, w: number, h: number): Phaser.GameObjects.Container {
     const accent = ACCENT[c.element] ?? ACCENT.none, ct = this.add.container(0, 0), g = this.add.graphics(), r = Math.min(10, h * 0.2), bw = Math.min(h * 0.9, w * 0.32);
     g.fillStyle(0x000000, 0.4).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, r);
@@ -381,19 +424,23 @@ export class BattleScene extends Phaser.Scene {
   private renderDockA(W: number, dh: number): void {
     this.loadArt(this.view!.hand);
     const k = uiScale(this), top = this.stage.height, bar = this.add.rectangle(W / 2, top + dh / 2, W, dh, 0x0d2428, 0.72); this.dock.add(bar); this.dock.add(this.add.rectangle(W / 2, top, W, 2, 0x0a1c20, 0.9));
-    const ch = Math.max(44, dh - 12), cy = top + dh / 2, m = 8 * k, hand = this.view!.hand, n = hand.length;
-    const ab = Math.min(ch, Math.max(48, 60 * k));   // the action buttons keep their old size now that the dock is taller, so the cards get the room
+    const H = this.scale.height, m = 8 * k, hand = this.view!.hand, n = hand.length;
+    const ab = Math.min(Math.max(44, dh - 12), Math.max(48, 60 * k));   // the action buttons keep their old size
+    // Trading-card look (Director: "Approve this card look"): tall cards (about 5:7) that rise above the bar. 196 px high at 960x540 (134 wide), scaled with the screen height.
+    let ch = Phaser.Math.Clamp(H * 0.363, 116, 210), cy = H - ch / 2 - 6;
     const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ab, k, a.id) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ab, k, a.id) + 8 * k, m);
-    const areaL = left, areaR = W - right, cw = Math.min(170 * k, (areaR - areaL) / Math.max(n, 1) - 8), x0 = (areaL + areaR) / 2 - ((n - 1) * (cw + 8)) / 2;
+    const areaL = left, areaR = W - right, gap = 8 * k; let cw = ch * 0.684;
+    if (n * (cw + gap) - gap > areaR - areaL) { const s = Math.max(0.74, (areaR - areaL + gap) / (n * (cw + gap))); cw *= s; ch *= s; cy = H - ch / 2 - 6; }   // many cards: smaller first, overlapped only below 74 %
+    const step = n > 1 ? Math.min(cw + gap, (areaR - areaL - cw) / (n - 1)) : 0, x0 = (areaL + areaR) / 2 - ((n - 1) * step) / 2;
     this.dock.setData('areaA', [areaL, areaR]);
     hand.forEach((c, i) => {
-      const x = x0 + i * (cw + 8), obj = this.cardA(c, cw, ch).setPosition(x, cy).setDepth(520); this.cdBadge(obj, c, cw, ch);
+      const x = x0 + i * step, obj = this.cardT(c, cw, ch).setPosition(x, cy).setDepth(520 + i); this.cdBadge(obj, c, cw, ch);
       // Tap plays (on release); press-and-hold ~350 ms opens the full-description panel and never plays; release closes the panel (Director, D-DES-097).
       const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: c.playable }); obj.add(hit);
       let timer: Phaser.Time.TimerEvent | null = null, held = false, down = false;
       const lift = (up: boolean) => this.tweens.add({ targets: obj, y: up ? cy - 6 : cy, duration: 100 });
       hit.on('pointerover', () => { if (c.playable) lift(true); }); 
-      hit.on('pointerdown', () => { down = true; held = false; timer?.remove(); timer = this.time.delayedCall(350, () => { if (!down) return; held = true; this.showCardPanel(c, x, top); }); });
+      hit.on('pointerdown', () => { down = true; held = false; timer?.remove(); timer = this.time.delayedCall(350, () => { if (!down) return; held = true; this.showCardPanel(c, x, cy - ch / 2); }); });
       const release = (play: boolean) => { const was = down; down = false; timer?.remove(); timer = null; if (held) { held = false; this.hideCardPanel(); return; } if (was && play && c.playable) this.onCard?.(c); };
       hit.on('pointerup', () => release(true));
       hit.on('pointerout', () => { lift(false); release(false); });

@@ -45,6 +45,21 @@ try {
   step("the server runs this battle by the combo rules (state.rules = combo_p1, AP cap 4)", v?.state?.rules === "combo_p1" && v.state.units[v.state.current].maxAp === 4, JSON.stringify({ rules: v?.state?.rules }));
   step("the screen says COMBO TEST", !!(await whereXY(page, "combo-tag")));
   await page.screenshot({ path: `${OUT}/01_combo_battle.png` });
+  { // trading-card layout at several screen sizes, hands of 4-7 cards, a long name; cards must stay inside the screen and clear of the Beasts' feet (nameplates are above them)
+    const sizes = [[960, 540], [844, 390], [800, 360], [667, 375], [1280, 720], [1920, 1080]], cases = [];
+    for (const [W, H] of sizes) for (const n of [4, 7]) {
+      await page.setViewportSize({ width: W, height: H }); await sleep(500);
+      const r = await page.evaluate((n) => { const sc = window.__game.scene.getScene("Battle"); if (!sc.__hand0) sc.__hand0 = sc.view.hand; const base = sc.__hand0.slice(0, 4), hand = [];
+        for (let i = 0; i < n; i++) { const c = { ...base[i % base.length], id: "x" + i }; if (i === 2) c.name = "Extraordinarily Long Card Name"; hand.push(c); }
+        sc.view.hand = hand; sc.renderDock(); sc.renderActions();
+        const cards = sc.cardObjs.map((o) => { const [w, h] = o.getData("size"); return { l: o.x - w / 2, r: o.x + w / 2, t: o.y - h / 2, b: o.y + h / 2 }; });
+        const feet = [...sc.units.values()].map((u) => u.feet.y), W = sc.scale.width, H = sc.scale.height;
+        return { inside: cards.every((c) => c.l >= 0 && c.r <= W && c.t >= 0 && c.b <= H + 1), top: Math.round(Math.min(...cards.map((c) => c.t))), maxFeet: Math.round(Math.max(...feet)), w: Math.round(cards[0].r - cards[0].l), h: Math.round(cards[0].b - cards[0].t) }; }, n);
+      cases.push([W, H, n, r]); await page.screenshot({ path: `${OUT}/layout_${W}x${H}_${n}.png` });
+    }
+    step("trading cards stay on screen at 960x540, 844x390, 800x360, 667x375, 1280x720, 1920x1080 with 4 and 7 cards", cases.every((c) => c[3].inside), JSON.stringify(cases.map((c) => [c[0], c[2], c[3].w + "x" + c[3].h, "top " + c[3].top, "feet " + c[3].maxFeet])));
+    await page.setViewportSize({ width: 960, height: 540 }); await page.evaluate(() => { const sc = window.__game.scene.getScene("Battle"); sc.view.hand = sc.__hand0; sc.renderDock(); }); await sleep(600);
+  }
   { // approved painting on a Special: thumbnail on the card face, big picture in the hold panel, and the hold plays nothing
     const w0 = lastView(frames), sp = w0.legal.find((x) => x.type === "card" && x.cardId.startsWith("card_verdant")); const seqH = w0.state.seq;
     step("the level 12 Sprigdeer has its Special (Verdant Tempest) in hand", !!sp);

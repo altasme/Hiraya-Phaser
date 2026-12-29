@@ -4,7 +4,7 @@ export type Side = 'player' | 'enemy';
 export type Row = 'front' | 'mid' | 'back';
 export type StatusId = 'status_guard' | 'status_empower' | 'status_poison' | 'status_burn' | 'status_slow' | 'status_stun';
 export interface UnitView { id: string; side: Side; row: Row; species: string; name: string; level: number; element: string; hp: number; hpMax: number; statuses: { id: StatusId; turns: number }[]; defend?: boolean; down?: boolean }
-export interface CardView { id: string; name: string; element: string; category: string; cost: number; type: string; cd?: number; desc: string; words?: string[]; cooldown?: number; used?: boolean; short?: boolean; /** id of an approved painting for this card (Specials) */ art?: string; elementLabel?: string; playable: boolean }
+export interface CardView { id: string; name: string; element: string; category: string; cost: number; type: string; cd?: number; desc: string; words?: string[]; cooldown?: number; used?: boolean; short?: boolean; /** id of an approved painting for this card (Specials) */ art?: string; /** species of the Beast holding the card: its battler is the stand-in picture on non-Special cards */ species?: string; elementLabel?: string; playable: boolean }
 export interface BattleView { /** opt-in combo TEST battle: the screen says so */ combo?: boolean; units: UnitView[]; hand: CardView[]; ap: number; apMax: number; turn: number; background: string; banner?: string; /** unit whose turn it is */ current?: string; /** unit ids in this round's turn order (server order) */ order?: string[]; capsules?: number }
 export type BattleEvent =
   | { t: 'banner'; text: string }
