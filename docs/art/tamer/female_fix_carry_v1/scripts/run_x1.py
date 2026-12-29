@@ -21,19 +21,30 @@ if kind=='walk':
   sh2=shifts(SP+'fx2','female',True,192,288)
   offs={(r,c):((sh2[(r,c)][1],sh2[(r,c)][2]),(0,0)) for r in (1,2,3) for c in range(16)}
 else:
-  R=np.array(Image.open(D[0]+'/male_rest.png')).astype(int)
-  def body(r,c,dx,dy): return R[r*144+43+dy:r*144+65+dy, c*96+30+dx:c*96+68+dx,:3]
+  sys.path.insert(0,'/tmp/claude-0/s/831887272466/scratchpad/tv6/tools/art')
+  from tamer_layers_compose import compose_eng
+  Ms=np.array(compose_eng(D[0],'male',suffix=''))
+  def ccen(r,c):
+    p=Ms[r*144:r*144+70,c*96:(c+1)*96].astype(int); m=(p[...,0]>=190)&(p[...,1]>=170)&(p[...,2]>=120)&(p[...,3]>0); m[:28]=False
+    ys,xs=np.where(m); return (xs.mean(),ys.mean())
+  Em=np.array(Image.open(D[0]+'/male_eyes_ph_01.png')); Ef=np.array(Image.open(D[1]+'/female_eyes_ph_01.png'))
+  def ecen(E,r,c):
+    e=E[r*144:(r+1)*144,c*96:(c+1)*96,0].astype(float); e[e<10]=0
+    if e.sum()==0: return None
+    ys,xs=np.mgrid[0:144,0:96]; return ((e*xs).sum()/e.sum(),(e*ys).sum()/e.sum())
   offs={}
   for r in (1,2,3):
+    rr=2 if r==3 else r
+    c0=ccen(rr,0); e0=(ecen(Ef,rr,0),ecen(Em,rr,0))
     for c in range(16):
-      ref=body(r,0,0,0); best=None
-      for dy in range(-5,6):
-        for dx in range(-5,6):
-          e=np.abs(body(r,c,dx,dy)-ref).sum()
-          if best is None or e<best[0]: best=(e,dx,dy)
-      hx,hy=sh[(r,c)][1],sh[(r,c)][2]; bx=best[1]
-      offs[(r,c)]=((2*bx,2*hy),(2*(hx-bx),0))
+      cc=ccen(rr,c); bx=int(round(2*(cc[0]-c0[0]))); by=int(round(2*(cc[1]-c0[1])))
+      hx,hy=sh[(r,c)][1],sh[(r,c)][2]
+      ddx=ddy=0
+      if e0[0] is not None and ecen(Ef,rr,c) is not None:
+        ef,em=ecen(Ef,rr,c),ecen(Em,rr,c); ddx=int(round(2*((ef[0]-em[0])-(e0[0][0]-e0[1][0])))); ddy=int(round(2*((ef[1]-em[1])-(e0[0][1]-e0[1][1]))))
+      offs[(r,c)]=((bx,by),(2*hx-bx,2*hy-by),(5-ddx,2-ddy))
   print('run offsets row2',[offs[(2,c)] for c in range(16)])
+NAPE_A=float(os.environ.get('NA','1')); NAPE_OL=float(os.environ.get('OL','0.45')); NAPE_HV=float(os.environ.get('HV','1.15'))
 Fnew,log=run_sheet('.', None, offs)
 # downscale only changed 2x2 blocks into copies of the original x1 layers
 out=f'../out_x1_{kind}'; os.makedirs(out,exist_ok=True)

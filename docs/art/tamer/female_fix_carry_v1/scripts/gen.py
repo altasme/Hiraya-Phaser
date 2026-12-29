@@ -1,10 +1,14 @@
 # Carry QA's female fix (side.py/fx.py logic, unchanged) through every column / sheet.
 import sys,os,json,shutil
 sys.path.insert(0,'/tmp/claude-0/s/831887272466/scratchpad/lv')
-exec(open('fx.py').read()); exec(open('side.py').read())
+exec(open('fx.py').read())
+_s=open('side.py').read()
+_s=_s.replace("headline=np.where(x<94,84,83)","headline=np.where(x<94+NX,84+NY,83+NY)").replace("head&=(y<72)|near|(y<76)","head&=(y<72+NY)|near|(y<76+NY)").replace("col[...,-1]=outer","col[...,-1]=outer*NAPE_A").replace("col[...,0]=35*edge; col[...,1]=16*edge; col[...,2]=12*edge","col[...,0]=35*edge*NAPE_OL; col[...,1]=16*edge*NAPE_OL; col[...,2]=12*edge*NAPE_OL").replace("col[...,3+KEYS.index('hair')]=val*inner","col[...,3+KEYS.index('hair')]=val*inner*NAPE_HV")
+assert 'NX,84+NY' in _s and '72+NY' in _s
+OX=OY=0; NX=NY=0; NAPE_OL=1.0; NAPE_HV=1.0; NAPE_A=1.0
+exec(_s)
 from shifts import shifts
 SP='/tmp/claude-0/s/831887272466/scratchpad/'
-OX=OY=0; NX=NY=0
 def sxy(a,dx,dy):
   o=np.zeros_like(a); h,w=a.shape[:2]
   ys=slice(max(dy,0),h+min(dy,0)); yd=slice(max(-dy,0),h+min(-dy,0))
@@ -49,13 +53,15 @@ def write_back(Fnew,res,r,c):
     L_[...,3]=np.where(ch,R[...,3],L_[...,3])
   return int(ch.sum())
 def run_sheet(srcdir,outdir,offs,mirror_check=True):
-  global F,M,mm,fm,CUR_C,OX,OY,NX,NY
+  global F,M,mm,fm,CUR_C,OX,OY,NX,NY,DX,DY
   mm,M=load('male'); fm,F=load('female')
   Fnew={k:v.copy() for k,v in F.items()}
   log={}
   for c in range(16):
     for r in (2,1):
-      CUR_C=c; (OX,OY),(NX,NY)=offs[(r,c)]
+      CUR_C=c; (OX,OY),(NX,NY)=offs[(r,c)][:2]
+      DX,DY=offs[(r,c)][2] if len(offs[(r,c)])>2 else (5,2)
+      if os.environ.get('EVEN'): DX=2*int(np.ceil(DX/2)); DY=2*int(np.ceil(DY/2))
       res=result(2) if r==2 else back()
       log[(r,c)]=write_back(Fnew,res,r,c)
     # right = mirror of left (whole cell)
