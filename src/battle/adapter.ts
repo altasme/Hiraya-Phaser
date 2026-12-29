@@ -27,11 +27,12 @@ export function unitsOf(view: SView, d: GameData): UnitView[] {
 
 /** Cards the unit whose turn it is can use: exactly the server's legal list. A card the server did not list is shown dimmed (not playable), never hidden or invented. */
 const cap = (s: string): string => s.replace(/^./, (x) => x.toUpperCase());
+import { CARD_ART } from "./card_art";
 export function handOf(view: SView, d: GameData): CardView[] {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; if (!cur || cur.side !== "player") return [];
   const legal = new Map<string, LegalAction>(); for (const a of view.legal) if (a.type === "card") legal.set(a.cardId, a);
   const rules = view.cardRules, usedNow = cur.usedList ?? [];
-  return cur.cards.map((id) => { const c = d.cards[id]; const cost = rules?.[id]?.cost ?? c?.cost ?? 0; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.description ?? "", words: c?.effect_words ?? [], cooldown: rules?.[id]?.cooldown ?? c?.cooldown ?? 0, used: usedNow.includes(id), short: !!view.state.rules && !legal.has(id) && !usedNow.includes(id) && (cur.cooldowns?.[id] ?? 0) <= 0 && cur.ap < cost, elementLabel: cap(String(c?.element ?? "none").replace(/^elem_/, "")), playable: legal.has(id) }; });
+  return cur.cards.map((id) => { const c = d.cards[id]; const cost = rules?.[id]?.cost ?? c?.cost ?? 0; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.description ?? "", words: c?.effect_words ?? [], cooldown: rules?.[id]?.cooldown ?? c?.cooldown ?? 0, used: usedNow.includes(id), ...(CARD_ART.has(id) ? { art: id } : {}), short: !!view.state.rules && !legal.has(id) && !usedNow.includes(id) && (cur.cooldowns?.[id] ?? 0) <= 0 && cur.ap < cost, elementLabel: cap(String(c?.element ?? "none").replace(/^elem_/, "")), playable: legal.has(id) }; });
 }
 
 export function toPresentationView(view: SView, d: GameData): PView {

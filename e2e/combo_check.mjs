@@ -45,6 +45,14 @@ try {
   step("the server runs this battle by the combo rules (state.rules = combo_p1, AP cap 4)", v?.state?.rules === "combo_p1" && v.state.units[v.state.current].maxAp === 4, JSON.stringify({ rules: v?.state?.rules }));
   step("the screen says COMBO TEST", !!(await whereXY(page, "combo-tag")));
   await page.screenshot({ path: `${OUT}/01_combo_battle.png` });
+  { // approved painting on a Special: thumbnail on the card face, big picture in the hold panel, and the hold plays nothing
+    const w0 = lastView(frames), sp = w0.legal.find((x) => x.type === "card" && x.cardId.startsWith("card_verdant")); const seqH = w0.state.seq;
+    step("the level 12 Sprigdeer has its Special (Verdant Tempest) in hand", !!sp);
+    if (sp) { await sleep(1200); const pp = await whereXY(page, "card-" + sp.cardId); await page.mouse.move(pp.x, pp.y); await page.mouse.down(); await sleep(700);
+      const open = await page.evaluate(() => !!window.__game.scene.getScene("Battle").children.list.find((o) => o.name === "card-panel")); await page.screenshot({ path: `${OUT}/05_special_hold_panel_art.png` }); await page.mouse.up(); await sleep(300);
+      step("holding the Special opens its panel with the painting, and nothing is played", open && lastView(frames).state.seq === seqH, JSON.stringify({ open }));
+      const hasTex = await page.evaluate(() => window.__game.textures.exists("cardart_card_verdant_tempest")); step("the painting texture was loaded on demand", hasTex); }
+  }
   const cards = () => { const w = lastView(frames); const cur = w.state.units[w.state.current]; return { w, cur, legal: w.legal.filter((a) => a.type === "card") }; };
   let { cur, legal } = cards(); const uid = cur.uid; const seq0 = lastView(frames).state.seq;
   step("before a card: Wait is offered and End Turn is not", (await whereXY(page, "action-wait")) !== null && (await whereXY(page, "action-end_turn")) === null);

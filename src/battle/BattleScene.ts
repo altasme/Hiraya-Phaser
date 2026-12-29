@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONTS } from '../ui/tokens';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
 import { TEST_TOOLS } from "../test_tools";
+import { artKey, artUrl } from './card_art';
 import { UI_TEST } from '../ui/flag';
 import { glyph } from '../ui/glyphs';
 import { iconify } from '../ui/icons';
@@ -287,11 +288,18 @@ export class BattleScene extends Phaser.Scene {
     const ink = c.playable ? '#2a2018' : '#4a463c', sub2 = c.playable ? '#5a4a38' : '#585448';
     const name = fit(this.add.text(x0, -h * (tall ? 0.33 : 0.16), c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: fs + 'px', color: ink, fontStyle: 'bold' }).setOrigin(0, 0.5), tw, 10);
     const sub = fit(this.add.text(x0, h * (tall ? -0.12 : 0.2), tall ? `${c.type} · ${c.elementLabel ?? ''}` : c.type, { fontFamily: 'sans-serif', fontSize: Math.round(Math.max(10, fs * (tall ? 0.72 : 0.82))) + 'px', color: sub2 }).setOrigin(0, 0.5), tw, 9);
-    ct.setData('size', [w, h]); ct.add([g, cost, glyph(this, c.element, -w / 2 + bw / 2, h * (tall ? 0.24 : 0.22), h * 0.26), name, sub]);
+    ct.setData('size', [w, h]); ct.add([g, cost]);
+    const tx = -w / 2 + bw / 2, ty = h * (tall ? 0.24 : 0.22), th = Math.min(bw - 8, h * 0.34);
+    if (tall && c.art && this.textures.exists(artKey(c.art))) {   // approved painting of a Special: a square crop of the picture in the accent strip (the element glyph stays on the other cards)
+      const im = this.add.image(tx, ty, artKey(c.art)).setCrop(80, 0, 320, 320).setDisplaySize(th * 1.5, th); im.setCrop(80, 0, 320, 320);
+      ct.add([this.add.rectangle(tx, ty, th + 4, th + 4, 0x1a1410, 1), im, this.add.rectangle(tx, ty, th + 2, th + 2).setStrokeStyle(1.5, 0xfff6dc, 0.9)]);
+    } else ct.add(glyph(this, c.element, tx, ty, h * 0.26));
+    ct.add([name, sub]);
     if (tall) {
       const words = (c.words ?? []).slice(0, 2).join(' · ') || c.desc;
       const eff = this.add.text(x0, h * 0.04, words, { fontFamily: 'sans-serif', fontSize: '10px', color: c.playable ? '#245a2c' : '#4f5a4c', fontStyle: 'bold', wordWrap: { width: tw }, lineSpacing: 1 }).setOrigin(0, 0);
-      while (eff.height > h * 0.36 && parseInt(String(eff.style.fontSize), 10) > 9) eff.setFontSize(parseInt(String(eff.style.fontSize), 10) - 1);
+      while (eff.height > h * 0.27 && parseInt(String(eff.style.fontSize), 10) > 9) eff.setFontSize(parseInt(String(eff.style.fontSize), 10) - 1);
+      if (eff.height > h * 0.27 && (c.words ?? []).length > 1) eff.setText((c.words ?? [])[0]!);   // still too tall on a narrow card: the first effect only (the full list is in the hold panel)
       ct.add(eff);
       if (c.type === 'Special' && (c.cooldown ?? 0) > 0) ct.add(this.add.text(x0, h * 0.4, `Cooldown ${c.cooldown}`, { fontFamily: 'sans-serif', fontSize: '10px', color: sub2 }).setOrigin(0, 0.5));
     }
@@ -371,9 +379,11 @@ export class BattleScene extends Phaser.Scene {
 
   /** ?ui=test (direction A): one thin glass dock. Flee on the left, the cards in the middle, the other actions on the right, every control 44 px or more. */
   private renderDockA(W: number, dh: number): void {
+    this.loadArt(this.view!.hand);
     const k = uiScale(this), top = this.stage.height, bar = this.add.rectangle(W / 2, top + dh / 2, W, dh, 0x0d2428, 0.72); this.dock.add(bar); this.dock.add(this.add.rectangle(W / 2, top, W, 2, 0x0a1c20, 0.9));
     const ch = Math.max(44, dh - 12), cy = top + dh / 2, m = 8 * k, hand = this.view!.hand, n = hand.length;
-    const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k, a.id) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ch, k, a.id) + 8 * k, m);
+    const ab = Math.min(ch, Math.max(48, 60 * k));   // the action buttons keep their old size now that the dock is taller, so the cards get the room
+    const left = this.actions.filter((a) => /flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ab, k, a.id) + m, m), right = this.actions.filter((a) => !/flee/i.test(a.id)).reduce((s, a) => s + this.actW(a.label, ab, k, a.id) + 8 * k, m);
     const areaL = left, areaR = W - right, cw = Math.min(170 * k, (areaR - areaL) / Math.max(n, 1) - 8), x0 = (areaL + areaR) / 2 - ((n - 1) * (cw + 8)) / 2;
     this.dock.setData('areaA', [areaL, areaR]);
     hand.forEach((c, i) => {
@@ -598,7 +608,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.view) return;
     const { width: W, height: H } = this.scale, k = uiScale(this), dh = H - this.stage.height;
     if (UI_TEST) {   // direction A: Flee at the left of the dock, the rest at the right, one row
-      const bh = Math.max(44, dh - 12), cy = this.stage.height + dh / 2, m = 8 * k; let rx = W - m;
+      const bh = Math.min(Math.max(44, dh - 12), Math.max(48, 60 * k)), cy = this.stage.height + dh / 2, m = 8 * k; let rx = W - m;
       for (const a of [...this.actions].reverse()) { const flee = /flee/i.test(a.id), ic = flee ? 'flee' : /capsule/i.test(a.id) ? 'tame' : /^end/i.test(a.id) ? 'end' : '', bw = this.actW(a.label, bh, k, a.id), x = flee ? m + bw / 2 : rx - bw / 2; if (!flee) rx -= bw + 8 * k; const b = kitButton(this, x, cy, a.label, bw, bh, () => this.onAction?.(a.id), a.kind ?? 'secondary'); b.setDepth(530); b.setName('action-' + a.id); if (ic) iconify(this, b, ic, bh); this.actionObjs.push(b); }   // ART HUD rev 2 glyphs: the capsule (never a ball) for the capture action
       this.busyHint.setPosition(W / 2, cy).setOrigin(0.5); return;
     }
@@ -662,24 +672,40 @@ export class BattleScene extends Phaser.Scene {
   get presented(): BattleView { return this.view; }
   setTicker(s: string): void { this.ticker.setText(s); }
   /** After a command is sent the cards stay visible but cannot be pressed until the server answers. */
+  private artLoading = false;
+  /** Loads the approved paintings of the Special cards in the hand (once; a few dozen KB each) and redraws the dock when they have arrived. */
+  private loadArt(hand: CardView[]): void {
+    const need = hand.filter((c) => c.art && !this.textures.exists(artKey(c.art)));
+    if (!need.length || this.artLoading) return;
+    this.artLoading = true;
+    for (const c of need) this.load.image(artKey(c.art!), artUrl(c.art!));
+    this.load.once('complete', () => { this.artLoading = false; if (this.view) this.renderDock(); });
+    this.load.once('loaderror', () => { this.artLoading = false; });
+    this.load.start();
+  }
   private cardPanel: Phaser.GameObjects.Container | null = null;
   /** The full-description panel of a card (press and hold): name, AP, type, element, cooldown, the data description, effect chips. Sits above the dock, never changes game state. */
   private showCardPanel(c: CardView, x: number, top: number): void {
     this.hideCardPanel(); const { width: W } = this.scale, k = uiScale(this);
     const pw = Math.min(W - 16, 330 * k), pad = 12 * k, ct = this.add.container(0, 0).setDepth(900); this.cardPanel = ct;
-    const title = this.add.text(0, 0, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(20 * k) + 'px', color: '#2a2018', fontStyle: 'bold' });
+    const hasArt = !!c.art && this.textures.exists(artKey(c.art)), aw = hasArt ? Math.min(150 * k, pw * 0.42) : 0, ah = aw * 2 / 3, tx0 = pad + (hasArt ? aw + 10 * k : 0);
+    const title = this.add.text(0, 0, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(20 * k) + 'px', color: '#2a2018', fontStyle: 'bold', wordWrap: { width: pw - tx0 - pad - 52 * k } });
     const ap = this.add.text(0, 0, `${c.cost} AP`, { fontFamily: FONT, fontSize: Math.round(16 * k) + 'px', color: '#9a6a10', fontStyle: 'bold' });
     const meta = this.add.text(0, 0, [c.type, c.elementLabel, (c.cooldown ?? 0) > 0 ? `Cooldown ${c.cooldown} turns` : ''].filter(Boolean).join(' · '), { fontFamily: 'sans-serif', fontSize: Math.round(12 * k) + 'px', color: '#5a4a38' });
     const body = this.add.text(0, 0, c.desc || '', { fontFamily: 'sans-serif', fontSize: Math.round(12.5 * k) + 'px', color: '#2a2018', wordWrap: { width: pw - pad * 2 }, lineSpacing: 2 });
     const chips: Phaser.GameObjects.GameObject[] = []; let cx = 0, cy = 0; const chipH = 20 * k, rowW = pw - pad * 2;
     const chipObjs = (c.words ?? []).map((w) => { const t = this.add.text(0, 0, w, { fontFamily: 'sans-serif', fontSize: Math.round(11 * k) + 'px', color: '#fff6dc', fontStyle: 'bold' }); return { t, w: t.width + 14 * k }; });
-    let y = pad; title.setPosition(pad, y); ap.setPosition(pw - pad - ap.width, y + 3 * k); y += title.height + 2 * k; meta.setPosition(pad, y); y += meta.height + 6 * k; body.setPosition(pad, y); y += body.height + 8 * k;
+    let y = pad; title.setPosition(tx0, y); ap.setPosition(pw - pad - ap.width, y + 3 * k); y += title.height + 2 * k; meta.setStyle({ wordWrap: { width: pw - tx0 - pad } }); meta.setPosition(tx0, y); y += meta.height + 6 * k;
+    if (hasArt) y = Math.max(y, pad + ah + 8 * k);
+    body.setPosition(pad, y); y += body.height + 8 * k;
     const g = this.add.graphics(); const chipY0 = y;
     for (const o of chipObjs) { if (cx + o.w > rowW) { cx = 0; cy += chipH + 4 * k; } const good = /Heal|Guard|Empower/i.test(o.t.text); g.fillStyle(good ? 0x2f8a46 : 0xb23a32, 1).fillRoundedRect(pad + cx, chipY0 + cy, o.w, chipH, chipH / 2); o.t.setPosition(pad + cx + 7 * k, chipY0 + cy + (chipH - o.t.height) / 2); chips.push(o.t); cx += o.w + 6 * k; }
     const ph = chipY0 + (chipObjs.length ? cy + chipH : 0) + pad;
     const px = Phaser.Math.Clamp(x - pw / 2, 8, W - pw - 8), py = top - ph - 10 * k;
     const bg = this.add.graphics(); bg.fillStyle(0xf6ecd0, 1).fillRoundedRect(0, 0, pw, ph, 12).lineStyle(3, 0xe0b030, 1).strokeRoundedRect(0, 0, pw, ph, 12);
-    ct.add([bg, g, title, ap, meta, body, ...chips]); ct.setPosition(px, Math.max(4, py)); ct.setName('card-panel');
+    ct.add([bg, g, title, ap, meta, body, ...chips]);
+    if (hasArt) { const im = this.add.image(pad + aw / 2, pad + ah / 2, artKey(c.art!)).setDisplaySize(aw, ah); ct.add([im, this.add.rectangle(pad + aw / 2, pad + ah / 2, aw, ah).setStrokeStyle(2, 0x2a2018, 1)]); }
+    ct.setPosition(px, Math.max(4, py)); ct.setName('card-panel');
   }
   private hideCardPanel(): void { this.cardPanel?.destroy(); this.cardPanel = null; }
   /** Strong / Resisted badge on the card that was just played (shown after the target is picked). */
