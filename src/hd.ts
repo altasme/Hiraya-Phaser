@@ -7,8 +7,10 @@ import { TEST_TOOLS } from './test_tools';
 export const HD_TEST: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('hd') !== '0';
 export const HD_MAX_DPR = 2;
 let capped = false;   // set by the speed guard below
-export const hdRatio = (dpr: number): number => (capped ? 1 : Math.max(1, Math.min(HD_MAX_DPR, dpr || 1)));
 const KEY = 'hiraya_hd_off', FORCED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hd') === '1';   // ?hd=1 ignores the saved "too slow" flag
+/** Director: "Use standard graphics on phones". A phone (screen short side under 600 CSS px, any orientation) draws at 1x; tablets and desktop keep HD; ?hd=1 forces it on anywhere. */
+const isPhone = (): boolean => typeof window !== 'undefined' && Math.min(window.screen?.width || 9999, window.screen?.height || 9999) < 600;
+export const hdRatio = (dpr: number): number => (capped || (isPhone() && !FORCED) ? 1 : Math.max(1, Math.min(HD_MAX_DPR, dpr || 1)));
 
 export function installHD(game: Phaser.Game): void {
   if (!HD_TEST) return;
