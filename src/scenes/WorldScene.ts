@@ -26,8 +26,8 @@ import { inferProgress, objectiveKey } from '../world/objective';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
 
 const T = 64;
-/** ?tcroom=1 (test build): the Tamer Center is a walkable single-player room (client-only; the server keeps the Tamer on the town door). Default: the old Enter screen. */
-const TC_ROOM: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tcroom') === '1';
+/** The Tamer Center is a walkable single-player room (client-only; the server keeps the Tamer on the town door). DEFAULT ON in the test build (Director: release to all testers); ?tcroom=0 = the old Enter screen (rollback). */
+const TC_ROOM: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tcroom') !== '0';
 const TC_BASE = (import.meta.env.BASE_URL ?? '/') + 'assets/world/tamercenter/';
 const WATER_FPS = 5;
 // Town v2 constants, ported 1:1 from the approved Godot TownArt (frozen baseline).

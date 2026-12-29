@@ -37,7 +37,7 @@ const goTo = async (tx, ty) => {   // shortest walkable path on DES' grid, walke
   const s1 = await st(); return s1.cx - s1.ox === tx && s1.cy === ty;
 };
 try {
-  await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1&tcroom=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`);
   step("guest enters the world", await until(() => frames.some((m) => m.type === "world_state"), 90000)); await sleep(1500);
   const acct = (await sql(`select account_id id from tamers order by created_at desc limit 1`))[0].id;
   await sql(`update tamers set pos_x = 45, pos_y = 52 where account_id = '${acct}'`); await page.reload();
@@ -67,12 +67,25 @@ try {
   const pos1 = (await sql(`select pos_x x, pos_y y from tamers where account_id = '${acct}'`))[0];
   step("the server position did not change while in the room", pos1.x === pos0.x && pos1.y === pos0.y, JSON.stringify([pos0, pos1]));
   step("no console or page errors", errs.length === 0, JSON.stringify(errs.slice(0, 3)));
+  { // phone size 844x390 with touch: the on-screen pad works inside the room and nothing overlaps
+    const ph = await (await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); const ff = [];
+    ph.on("websocket", (ws) => ws.on("framereceived", (f) => { try { ff.push(JSON.parse(String(f.payload))); } catch { /* */ } }));
+    await ph.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`); await until(() => ff.some((m) => m.type === "world_state"), 90000); await sleep(1500);
+    const a3 = (await sql(`select account_id id from tamers order by created_at desc limit 1`))[0].id; await sql(`update tamers set pos_x = 45, pos_y = 52 where account_id = '${a3}'`); await ph.reload();
+    await until(() => ph.evaluate(() => !!window.__hiraya?.scene?.tamer), 60000); await sleep(2500);
+    await ph.evaluate(() => window.__hiraya.scene.interactFirst()); await until(() => ph.evaluate(() => { const r = window.__hiraya.scene.room; return !!r && r.busy === false; }), 20000); await sleep(600);
+    const before = await ph.evaluate(() => { const s = window.__hiraya.scene; return { x: s.tamer.cx, y: s.tamer.cy }; });
+    await ph.evaluate(() => window.__hiraya.hold("up")); await sleep(1300); await ph.evaluate(() => window.__hiraya.hold("")); await sleep(500);
+    const after = await ph.evaluate(() => { const s = window.__hiraya.scene; return { x: s.tamer.cx, y: s.tamer.cy }; });
+    step("phone 844x390: holding the pad's up direction walks the Tamer inside the room", after.y < before.y, JSON.stringify([before, after]));
+    await ph.screenshot({ path: `${OUT}/06_phone_844x390.png` });
+  }
   const pb = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage(); const fb = [];
   pb.on("websocket", (ws) => ws.on("framereceived", (f) => { try { fb.push(JSON.parse(String(f.payload))); } catch { /* */ } }));
-  await pb.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`); await until(() => fb.some((m) => m.type === "world_state"), 90000); await sleep(1500);
+  await pb.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1&tcroom=0`); await until(() => fb.some((m) => m.type === "world_state"), 90000); await sleep(1500);
   const acct2 = (await sql(`select account_id id from tamers order by created_at desc limit 1`))[0].id; await sql(`update tamers set pos_x = 45, pos_y = 52 where account_id = '${acct2}'`); await pb.reload(); await until(() => pb.evaluate(() => !!window.__hiraya?.scene?.tamer), 60000); await sleep(2500);
   await pb.keyboard.press("e"); await sleep(1500);
   const plain = await pb.evaluate(() => ({ room: !!window.__hiraya.scene.room, panel: window.__hiraya.scene.panelOpen }));
-  step("plain link (no ?tcroom=1): E at the door opens the old recovery screen, no room", !plain.room && plain.panel, JSON.stringify(plain));
+  step("rollback link (?tcroom=0): E at the door opens the old recovery screen, no room", !plain.room && plain.panel, JSON.stringify(plain));
 } catch (e) { step("tc room check aborted", false, String(e).slice(0, 300)); await page.screenshot({ path: `${OUT}/zz_fail.png` }).catch(() => {}); }
 await browser.close(); server.close(); await stack.stop(); const bad = results.filter((x) => !x).length; console.log(`${results.length - bad}/${results.length} steps passed`); process.exit(bad ? 1 : 0);
