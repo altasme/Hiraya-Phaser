@@ -314,7 +314,7 @@ export class BattleScene extends Phaser.Scene {
     if (hasCd) ct.add(this.add.text(0, h / 2 - 8 * u, `Cooldown ${c.cooldown}`, { fontFamily: 'sans-serif', fontSize: Math.round(10 * u) + 'px', color: '#8a4a14', fontStyle: 'bold' }).setOrigin(0.5, 1));
     // AP circle (protrudes past the card corner, like the mock) and the name
     const gc = this.add.graphics(); gc.fillStyle(0x1a1410, 1).fillCircle(cxp, cyp, cr + 2); gc.fillStyle(ok ? 0xf0b92e : 0xb59a52, 1).fillCircle(cxp, cyp, cr); gc.lineStyle(2, 0x7a5410, 1).strokeCircle(cxp, cyp, cr - 1);
-    ct.add([gc, this.add.text(cxp, cyp, String(c.cost), { fontFamily: FONT, fontSize: Math.round(cr * 1.25) + 'px', color: '#fffaf0', fontStyle: 'bold', stroke: '#5a3a08', strokeThickness: 3 }).setOrigin(0.5), name]);
+    ct.add([gc, this.add.text(cxp, cyp, String(c.cost), { fontFamily: FONT, fontSize: Math.round(cr * 1.25) + 'px', color: '#fffaf0', fontStyle: 'bold', stroke: '#5a3a08', strokeThickness: 3 }).setOrigin(0.5).setData('ap', true), name]);   // the AP circle is meant to stick out past the card corner
     return ct;
   }
 
@@ -705,7 +705,7 @@ export class BattleScene extends Phaser.Scene {
   /** Geometry of the drawn dock for tests: each card's rectangle and the bounds of every text on it, plus the action buttons and the stage/dock boundary (screen pixels). */
   dockAudit(): { screen: [number, number]; stageBottom: number; cards: Array<{ id: string; rect: number[]; texts: Array<{ t: string; b: number[] }> }>; actions: number[][] } {
     const bb = (b: Phaser.Geom.Rectangle): number[] => [Math.round(b.x), Math.round(b.y), Math.round(b.right), Math.round(b.bottom)];
-    const cards = this.cardObjs.map(c => { const g = c.list[0] as Phaser.GameObjects.Graphics; void g; const texts = c.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text).map(o => ({ t: o.text, b: bb(o.getBounds()) }));
+    const cards = this.cardObjs.map(c => { const g = c.list[0] as Phaser.GameObjects.Graphics; void g; const texts = c.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text && !o.getData('ap')).map(o => ({ t: o.text, b: bb(o.getBounds()) }));
       const [cw, ch] = c.getData('size') as [number, number]; const r = [Math.round(c.x - cw / 2), Math.round(c.y - ch / 2), Math.round(c.x + cw / 2), Math.round(c.y + ch / 2)];
       return { id: c.name.replace('card-', ''), rect: r, texts }; });
     return { screen: [this.scale.width, this.scale.height], stageBottom: Math.round(this.stage.height), cards, actions: this.actionObjs.map(a => bb(a.getBounds())) };
