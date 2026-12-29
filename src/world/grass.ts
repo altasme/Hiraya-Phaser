@@ -43,7 +43,7 @@ export class TallGrass {
       const set = new Set<string>(); for (const p of data.patches) for (const [x, y] of p.tiles) if (!skip.has(x + ',' + y)) set.add(x + ',' + y);
       const mask = (x: number, y: number): number => (set.has(x + ',' + (y - 1)) ? 0 : 1) | (set.has(x + 1 + ',' + y) ? 0 : 2) | (set.has(x + ',' + (y + 1)) ? 0 : 4) | (set.has(x - 1 + ',' + y) ? 0 : 8);   // N,E,S,W bit = that side has NO neighbour (ART)
       for (const k of set) { const [x, y] = k.split(',').map(Number) as [number, number]; this.cells.set(k, { x, y, v: y % 2, m: mask(x, y) }); }
-      (window as unknown as Record<string, unknown>)['__' + this.fam] = { count: () => this.cells.size, resident: () => this.live.size, baked: () => [...this.live.values()].filter((l) => l.baked).length, calm: () => TallGrass.calm, near: () => [...this.live.values()].filter((l) => l.near).length, loadAll: () => this.loadAll(), check: () => this.checkAll(), probe: (x: number, y: number) => this.probe(x, y), ready: () => this.ready, has: (x: number, y: number) => this.cells.has(x + ',' + y) };
+      (window as unknown as Record<string, unknown>)['__' + this.fam] = { liveKeys: () => [...this.live.keys()], frameAt: (x: number, y: number) => this.live.get(x + ',' + y)?.back.frame.name, enter: (rx: number, ry: number) => this.update(performance.now(), { rx, ry }), reset: () => { this.lastTile = ''; }, count: () => this.cells.size, resident: () => this.live.size, baked: () => [...this.live.values()].filter((l) => l.baked).length, calm: () => TallGrass.calm, near: () => [...this.live.values()].filter((l) => l.near).length, loadAll: () => this.loadAll(), check: () => this.checkAll(), probe: (x: number, y: number) => this.probe(x, y), ready: () => this.ready, has: (x: number, y: number) => this.cells.has(x + ',' + y) };
     } catch { /* decoration only: no grass if the layout cannot be fetched */ }
   }
 
@@ -74,8 +74,9 @@ export class TallGrass {
     if (tamer) {
       const tx = Math.round(tamer.rx), ty = Math.round(tamer.ry), key = tx + ',' + ty;
       if (key !== this.lastTile) {
-        // Director: reeds and tall grass stand still and only move when a Tamer comes close. Clumps within 2 tiles bend away from the Tamer for a moment, then settle back to rest.
-        this.lastTile = key; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const l = this.live.get(tx + dx + ',' + (ty + dy)); if (l) { l.rustleUntil = now + 800; l.side = dx < 0 ? -1 : 1; } }
+        // Director: reeds and tall grass stand still; ONLY the clump on the tile the Tamer steps onto moves (the neighbours stay at rest), then it settles back.
+        const px = this.lastTile ? Number(this.lastTile.split(',')[0]) : tx; this.lastTile = key;
+        const l = this.live.get(key); if (l) { l.rustleUntil = now + 800; l.side = tx < px ? -1 : 1; }
       }
     }
     if (this.t0 < 0) this.t0 = now;

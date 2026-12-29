@@ -26,6 +26,13 @@ try {
   step("grass covers the forest zone (minus bare tiles near NPCs/discovery points)", g.n > gTotal * 0.85 && g.n <= gTotal, `${g.n} of ${gTotal}`);
   step("only tiles near the camera are built (not the whole zone)", g.resident > 0 && g.resident < g.n * 0.6, `${g.resident} resident, ${g.baked} baked, of ${g.n}`);
   step("front grass overlaps no prop behind its row, on EVERY forest tile", g.chk.overlapPixels === 0 && g.chk.preOverlapPixels > 0, JSON.stringify(g.chk));
+  { // Director: when the Tamer steps onto a tile only THAT clump moves; the neighbours stay at rest
+    const r = await page.evaluate(async () => { const gs = window.__grass, keys = new Set(gs.liveKeys()); let pick = null; const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [2, 0]];
+      for (const k of keys) { const [x, y] = k.split(",").map(Number); if (NB.every(([dx, dy]) => keys.has((x + dx) + "," + (y + dy)))) { pick = { x, y }; break; } }
+      if (!pick) return { pick: null };
+      gs.reset(); gs.enter(pick.x - 1, pick.y); await new Promise((res) => setTimeout(res, 1200)); gs.enter(pick.x, pick.y); await new Promise((res) => setTimeout(res, 60));
+      return { pick, here: gs.frameAt(pick.x, pick.y), others: NB.map(([dx, dy]) => gs.frameAt(pick.x + dx, pick.y + dy)) }; });
+    step("stepping onto a grass tile moves only that clump; every neighbour within 2 tiles stays at rest", r.pick !== null && r.here !== "0" && r.others.every((f) => f === "0"), JSON.stringify(r)); }
   const probes = await page.evaluate(() => { const sc = window.__hiraya.scene, T = 64, out = []; for (const im of sc.canopy) { if (out.length >= 12) break; if (im.depth > 1500 && im.depth < 4400 && im.x < 1400 && im.displayHeight > 90) out.push(window.__grass.probe(Math.floor(im.x / T), Math.floor(im.depth / T) + 1)); } return out; });
   step("probe strips at real trunks: grass would overlap before the bake and never after", probes.length > 0 && probes.every((p) => p.post === 0) && probes.some((p) => p.pre > 0), JSON.stringify(probes.slice(0, 4)));
   const bare = await page.evaluate(() => { const c = window.__hiraya.ctl, out = []; for (const o of [...c.npcs, ...c.pois]) for (const f of [window.__grass, window.__reeds]) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (f.has(o.x + dx, o.y + dy)) out.push([o.id, o.x + dx, o.y + dy]); return out; });
