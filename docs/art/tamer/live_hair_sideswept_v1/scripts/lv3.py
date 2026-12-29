@@ -10,7 +10,10 @@ for f in os.listdir(LIVE):
 rest=lv2.rest.copy(); hair=lv2.hair.copy(); skin=lv2.skin.copy()
 res={}
 for nm in ('down','up','right'):
-    LC,NC,(Rn,Hn,Kn),st=lv2.process(nm); res[nm]=(Rn,Hn,Kn)
+    LC,NC,(Rn,Hn,Kn),st=lv2.process(nm)
+    blk=(NC[...,:3].max(2)<12)&(NC[...,3]>128)&~((LC[...,:3].max(2)<12)&(LC[...,3]>128))
+    Rn[blk,:3]=np.array([35,16,12],np.uint8)
+    res[nm]=(Rn,Hn,Kn)
 res['left']=tuple(a[:,::-1].copy() for a in res['right'])
 ROWI={'down':0,'up':1,'left':2,'right':3}
 for nm,(Rn,Hn,Kn) in res.items():
