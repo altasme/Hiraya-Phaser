@@ -12,31 +12,31 @@
     "cx_diff": -0.5
    },
    "up": {
-    "head_top": 23,
-    "head_chin": 80,
+    "head_top": 21,
+    "head_chin": 78,
     "old_top": 12,
     "old_chin": 72,
-    "chin_diff": 8,
+    "chin_diff": 6,
     "head_w": 60,
     "old_w": 71,
     "cx_diff": -0.5
    },
    "left": {
-    "head_top": 32,
-    "head_chin": 87,
+    "head_top": 33,
+    "head_chin": 88,
     "old_top": 21,
     "old_chin": 81,
-    "chin_diff": 6,
+    "chin_diff": 7,
     "head_w": 54,
     "old_w": 65,
     "cx_diff": 0.5
    },
    "right": {
-    "head_top": 30,
-    "head_chin": 85,
+    "head_top": 33,
+    "head_chin": 88,
     "old_top": 21,
     "old_chin": 81,
-    "chin_diff": 4,
+    "chin_diff": 7,
     "head_w": 54,
     "old_w": 65,
     "cx_diff": -0.5
@@ -52,15 +52,15 @@
     "hair_below_chin": 0
    },
    "up": {
-    "hair_top": 17,
+    "hair_top": 15,
     "hair_x0": 69,
     "hair_x1": 124,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 5
+    "hair_below_chin": 3
    },
    "left": {
-    "hair_top": 24,
+    "hair_top": 25,
     "hair_x0": 66,
     "hair_x1": 125,
     "clipped_top": false,
@@ -68,7 +68,7 @@
     "hair_below_chin": 0
    },
    "right": {
-    "hair_top": 22,
+    "hair_top": 25,
     "hair_x0": 66,
     "hair_x1": 125,
     "clipped_top": false,
@@ -86,28 +86,28 @@
     "hair_below_chin": 0
    },
    "up": {
-    "hair_top": 11,
+    "hair_top": 9,
     "hair_x0": 64,
     "hair_x1": 133,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 7
+    "hair_below_chin": 5
    },
    "left": {
-    "hair_top": 21,
+    "hair_top": 22,
     "hair_x0": 56,
     "hair_x1": 129,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 0
+    "hair_below_chin": 1
    },
    "right": {
-    "hair_top": 19,
+    "hair_top": 22,
     "hair_x0": 62,
     "hair_x1": 135,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 0
+    "hair_below_chin": 1
    }
   },
   "hair_05_unisex_long_loose": {
@@ -120,28 +120,28 @@
     "hair_below_chin": 6
    },
    "up": {
-    "hair_top": 15,
+    "hair_top": 13,
     "hair_x0": 67,
     "hair_x1": 123,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 10
+    "hair_below_chin": 8
    },
    "left": {
-    "hair_top": 24,
+    "hair_top": 25,
     "hair_x0": 71,
     "hair_x1": 129,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 10
+    "hair_below_chin": 11
    },
    "right": {
-    "hair_top": 22,
+    "hair_top": 25,
     "hair_x0": 62,
     "hair_x1": 120,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 8
+    "hair_below_chin": 11
    }
   }
  },
@@ -158,31 +158,31 @@
     "cx_diff": -0.5
    },
    "up": {
-    "head_top": 27,
-    "head_chin": 81,
+    "head_top": 28,
+    "head_chin": 82,
     "old_top": 15,
     "old_chin": 76,
-    "chin_diff": 5,
+    "chin_diff": 6,
     "head_w": 59,
     "old_w": 65,
     "cx_diff": -0.5
    },
    "left": {
-    "head_top": 34,
-    "head_chin": 86,
+    "head_top": 38,
+    "head_chin": 90,
     "old_top": 23,
     "old_chin": 83,
-    "chin_diff": 3,
+    "chin_diff": 7,
     "head_w": 52,
     "old_w": 69,
     "cx_diff": 0.5
    },
    "right": {
-    "head_top": 34,
-    "head_chin": 86,
+    "head_top": 38,
+    "head_chin": 90,
     "old_top": 23,
     "old_chin": 83,
-    "chin_diff": 3,
+    "chin_diff": 7,
     "head_w": 52,
     "old_w": 69,
     "cx_diff": -0.5
@@ -198,28 +198,28 @@
     "hair_below_chin": 0
    },
    "up": {
-    "hair_top": 7,
+    "hair_top": 8,
     "hair_x0": 72,
     "hair_x1": 127,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 20
+    "hair_below_chin": 21
    },
    "left": {
-    "hair_top": 12,
+    "hair_top": 16,
     "hair_x0": 62,
     "hair_x1": 138,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 7
+    "hair_below_chin": 11
    },
    "right": {
-    "hair_top": 12,
+    "hair_top": 16,
     "hair_x0": 53,
     "hair_x1": 129,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 7
+    "hair_below_chin": 11
    }
   },
   "hair_03b_female_ponytail_APPROVED_colour_ref": {
@@ -232,15 +232,15 @@
     "hair_below_chin": 1
    },
    "up": {
-    "hair_top": 17,
+    "hair_top": 18,
     "hair_x0": 75,
     "hair_x1": 131,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 8
+    "hair_below_chin": 9
    },
    "left": {
-    "hair_top": 24,
+    "hair_top": 28,
     "hair_x0": 67,
     "hair_x1": 126,
     "clipped_top": false,
@@ -248,7 +248,7 @@
     "hair_below_chin": 0
    },
    "right": {
-    "hair_top": 24,
+    "hair_top": 28,
     "hair_x0": 65,
     "hair_x1": 124,
     "clipped_top": false,
@@ -266,62 +266,28 @@
     "hair_below_chin": 2
    },
    "up": {
-    "hair_top": 20,
+    "hair_top": 21,
     "hair_x0": 63,
     "hair_x1": 131,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 5
+    "hair_below_chin": 6
    },
    "left": {
-    "hair_top": 26,
+    "hair_top": 30,
     "hair_x0": 64,
     "hair_x1": 131,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 3
+    "hair_below_chin": 7
    },
    "right": {
-    "hair_top": 26,
+    "hair_top": 30,
     "hair_x0": 60,
     "hair_x1": 127,
     "clipped_top": false,
     "clipped_side": false,
-    "hair_below_chin": 3
-   }
-  },
-  "hair_05_unisex_long_loose": {
-   "down": {
-    "hair_top": 18,
-    "hair_x0": 60,
-    "hair_x1": 123,
-    "clipped_top": false,
-    "clipped_side": false,
-    "hair_below_chin": 9
-   },
-   "up": {
-    "hair_top": 20,
-    "hair_x0": 71,
-    "hair_x1": 127,
-    "clipped_top": false,
-    "clipped_side": false,
-    "hair_below_chin": 11
-   },
-   "left": {
-    "hair_top": 26,
-    "hair_x0": 76,
-    "hair_x1": 133,
-    "clipped_top": false,
-    "clipped_side": false,
-    "hair_below_chin": 11
-   },
-   "right": {
-    "hair_top": 26,
-    "hair_x0": 58,
-    "hair_x1": 115,
-    "clipped_top": false,
-    "clipped_side": false,
-    "hair_below_chin": 11
+    "hair_below_chin": 7
    }
   }
  }

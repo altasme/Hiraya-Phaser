@@ -8,25 +8,25 @@
    "below_chin": 4
   },
   "up": {
-   "top": 16,
+   "top": 14,
    "clipped_top": false,
    "x0": 67,
    "x1": 127,
-   "below_chin": 7
+   "below_chin": 5
   },
   "left": {
-   "top": 24,
+   "top": 25,
    "clipped_top": false,
    "x0": 65,
    "x1": 125,
-   "below_chin": 5
+   "below_chin": 6
   },
   "right": {
-   "top": 22,
+   "top": 25,
    "clipped_top": false,
    "x0": 66,
    "x1": 126,
-   "below_chin": 3
+   "below_chin": 6
   }
  },
  "02_male_messy_sideswept": {
@@ -38,25 +38,25 @@
    "below_chin": 4
   },
   "up": {
-   "top": 10,
+   "top": 8,
    "clipped_top": false,
    "x0": 63,
    "x1": 134,
-   "below_chin": 8
+   "below_chin": 6
   },
   "left": {
-   "top": 20,
+   "top": 21,
    "clipped_top": false,
    "x0": 55,
    "x1": 130,
-   "below_chin": 6
+   "below_chin": 7
   },
   "right": {
-   "top": 18,
+   "top": 21,
    "clipped_top": false,
    "x0": 61,
    "x1": 136,
-   "below_chin": 4
+   "below_chin": 7
   }
  },
  "04_female_bob_longfringe": {
@@ -68,25 +68,25 @@
    "below_chin": 4
   },
   "up": {
-   "top": 19,
+   "top": 20,
    "clipped_top": false,
    "x0": 62,
    "x1": 132,
-   "below_chin": 6
+   "below_chin": 7
   },
   "left": {
-   "top": 25,
+   "top": 30,
    "clipped_top": false,
    "x0": 63,
    "x1": 132,
-   "below_chin": 4
+   "below_chin": 9
   },
   "right": {
-   "top": 25,
+   "top": 30,
    "clipped_top": false,
    "x0": 59,
    "x1": 128,
-   "below_chin": 4
+   "below_chin": 9
   }
  },
  "05_long_loose_on_male_head": {
@@ -98,55 +98,25 @@
    "below_chin": 6
   },
   "up": {
-   "top": 16,
+   "top": 14,
    "clipped_top": false,
    "x0": 63,
    "x1": 128,
-   "below_chin": 10
+   "below_chin": 8
   },
   "left": {
-   "top": 25,
+   "top": 26,
    "clipped_top": false,
    "x0": 69,
    "x1": 129,
-   "below_chin": 10
+   "below_chin": 11
   },
   "right": {
-   "top": 23,
+   "top": 26,
    "clipped_top": false,
    "x0": 62,
    "x1": 122,
-   "below_chin": 8
-  }
- },
- "05f_long_loose_first_gen_female_head": {
-  "down": {
-   "top": 18,
-   "clipped_top": false,
-   "x0": 60,
-   "x1": 123,
-   "below_chin": 13
-  },
-  "up": {
-   "top": 19,
-   "clipped_top": false,
-   "x0": 66,
-   "x1": 128,
-   "below_chin": 14
-  },
-  "left": {
-   "top": 25,
-   "clipped_top": false,
-   "x0": 71,
-   "x1": 127,
-   "below_chin": 13
-  },
-  "right": {
-   "top": 25,
-   "clipped_top": false,
-   "x0": 64,
-   "x1": 120,
-   "below_chin": 13
+   "below_chin": 11
   }
  },
  "05_long_loose_on_male_head_FEMALE_BODY": {
@@ -158,25 +128,25 @@
    "below_chin": 9
   },
   "up": {
-   "top": 20,
+   "top": 21,
    "clipped_top": false,
    "x0": 67,
    "x1": 131,
-   "below_chin": 11
+   "below_chin": 12
   },
   "left": {
-   "top": 26,
+   "top": 31,
    "clipped_top": false,
    "x0": 73,
    "x1": 133,
-   "below_chin": 10
+   "below_chin": 15
   },
   "right": {
-   "top": 26,
+   "top": 31,
    "clipped_top": false,
    "x0": 58,
    "x1": 118,
-   "below_chin": 10
+   "below_chin": 15
   }
  }
 }

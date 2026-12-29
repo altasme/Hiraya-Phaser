@@ -5,7 +5,7 @@ OUT=S2+'template_placement/'; import os; os.makedirs(OUT,exist_ok=True)
 CH={'male':{'down':72,'up':72,'left':81,'right':81},'female':{'down':75,'up':76,'left':83,'right':83}}
 GATE=[]
 _DY={'male':{'down':4,'up':4,'left':4,'right':2},'female':{'down':4,'up':1,'left':1,'right':1}}
-def OFF(g,d): return _DY[g][d]+1+(3 if d=='up' else 0)+(1 if d in ('left','right') else 0)
+def OFF(g,d): return {'down':5,'up':6,'left':7,'right':7}[d]
 def restore_collar(comp,body,d):
     import numpy as _np, cv2 as _cv
     if d=='up': return comp
@@ -36,6 +36,14 @@ def build(gender,sub,heads,hairs):
         cxt=lm[dname]['cx']; mir=(dname=='left')
         ph=place_layer(head,dname,SC,CH[gender][dname]+OFF(gender,dname),(191-cxt if mir else cxt),vl[dname]['chin'],vl[dname]['cx'],mir)
         # re-centre: mirrored left uses mirrored centre
+        if dname in ('left','right'):   # neck stub behind the jaw: recolour body neck skin / specks in the stub band with the new head's skin colour
+            import cv2 as _c
+            cxx=(191-cxt if mir else cxt); chn=CH[gender][dname]
+            sel=(ph[...,3]>20); sel[:chn-14]=False; sel[chn-4:]=False; sk_med=np.median(ph[sel][:,:3][ (ph[sel][:,0]>200) ],axis=0) if sel.any() else np.array([240,170,120])
+            hsv=_c.cvtColor(body[...,:3].astype(np.uint8),_c.COLOR_RGB2HSV).astype(float); Hh=hsv[...,0]*2; Ss=hsv[...,1]/255; Vv=hsv[...,2]/255
+            band=np.zeros(body.shape[:2],bool); band[chn-10:chn+4,max(0,int(cxx)-24):int(cxx)+24]=True
+            stub=band&(body[...,3]>20)&(((Hh>6)&(Hh<45)&(Ss>0.2)&(Vv>0.5))|(Vv<0.28))
+            body[stub,:3]=sk_med.astype(np.uint8); body[stub,3]=255
         frames[dname]=dict(body=body,head=ph,old=fr)
         # gates on bald head
         a=ph[...,3]>20; ys,xs=np.where(a)
@@ -46,7 +54,7 @@ def hair_frame(hairimg,d,gender,cxt,vl,mir):
     return place_layer(hairimg,d,SC,CH[gender][d]+OFF(gender,d),cxt,vl[d]['chin'],vl[d]['cx'],mir)
 if __name__=='__main__':
     allres={}
-    for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept','hair_05_unisex_long_loose']),('female','female_skirt',['hair_03_female_ponytail_new','hair_03b_female_ponytail_APPROVED_colour_ref','hair_04_female_bob_trimmed','hair_05_unisex_long_loose'])):
+    for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept','hair_05_unisex_long_loose']),('female','female_skirt',['hair_03_female_ponytail_new','hair_03b_female_ponytail_APPROVED_colour_ref','hair_04_female_bob_trimmed'])):
         sheet,frames,res=build(gender,sub,None,None); lm=landmarks(sheet,gender); head=L(LY+f'head_{gender}_v6.png'); vl=v6lm(head)
         allres[gender]={'bald_head':res}
         rows=[]
@@ -54,7 +62,7 @@ if __name__=='__main__':
             hi=L(LY+h+'.png'); row=[]; hr={}
             for d in ROWS:
                 f=frames[d]; hp=hair_frame(hi,d,gender,(191-lm[d]['cx'] if d=='left' else lm[d]['cx']),vl,d=='left')
-                comp=restore_collar(over(over(f['body'],f['head']),hp),f['body'],d)
+                comp=over(over(f['body'],f['head']),hp)
                 b0=f['old'].copy(); b0[:CH[gender][d]+1,:,3]=0; c0=over(over(b0,f['head']),hp); df=(comp!=c0).any(2)
                 GATE.append((gender,h,d,int(df[:CH[gender][d]-10].sum()),int(df.sum())))
                 ys,xs=np.where(hp[...,3]>20)
