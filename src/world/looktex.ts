@@ -12,13 +12,15 @@ export const CREATOR_TEST: boolean = TEST_TOOLS && typeof location !== 'undefine
 export type Scale = 1 | 2;
 const ROOT = (import.meta.env.BASE_URL ?? '/') + 'assets/world/placeholder/';
 const BASE = ROOT + 'tamer_layers/', BASE_RUN = ROOT + 'tamer_layers_run/';   // run v2 (ART be3edcd): the same layers with the 8 run frames in columns 6-13; columns 0-5, 14 and 15 are identical to the walk sheet
+/** Cache version of the layer files: bump it whenever ART's layers change under the same file names (female fix, ART art/tamer-female-fix-v1 49f4ee0). */
+const LAYERS_V = 'fem49f4ee0';
 interface Loaded { man: Manifest; set: LayerSet }
 const loaded = new Map<string, Loaded>(), loading = new Map<string, Promise<void>>();
 export type Variant = 'walk' | 'run';
 const idOf = (g: Gender, s: Scale, v: Variant = 'walk'): string => `${g}@${s}${v === 'run' ? 'run' : ''}`;
 async function load(g: Gender, s: Scale, v: Variant): Promise<void> {
-  const base = v === 'run' ? BASE_RUN : BASE, sfx = s === 2 ? '_x2' : '', man = await (await fetch(`${base}${g}_manifest${sfx}.json`)).json() as Manifest;
-  const px = async (file: string): Promise<Uint8Array> => { const r = await fetch(base + file); if (!r.ok) throw new Error(`tamer layer ${file}: HTTP ${r.status}`); return (await decodePng(new Uint8Array(await r.arrayBuffer()))).data; };
+  const base = v === 'run' ? BASE_RUN : BASE, sfx = s === 2 ? '_x2' : '', man = await (await fetch(`${base}${g}_manifest${sfx}.json?v=${LAYERS_V}`)).json() as Manifest;
+  const px = async (file: string): Promise<Uint8Array> => { const r = await fetch(`${base}${file}?v=${LAYERS_V}`); if (!r.ok) throw new Error(`tamer layer ${file}: HTTP ${r.status}`); return (await decodePng(new Uint8Array(await r.arrayBuffer()))).data; };
   const [rest, ...ls] = await Promise.all([px(man.rest.file), ...SLOTS.map((slot) => px(man.layers.find((l) => l.slot === slot)!.file))]);
   const grey = {} as Record<Slot, Uint8Array>;
   SLOTS.forEach((slot, i) => { const a = ls[i]!, one = new Uint8Array(a.length / 4); for (let p = 0; p < one.length; p++) one[p] = a[p * 4]!; grey[slot] = one; });   // the layers are neutral grey: one byte per pixel is enough
