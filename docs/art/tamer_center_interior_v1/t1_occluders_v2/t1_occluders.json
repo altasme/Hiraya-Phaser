@@ -1,0 +1,340 @@
+{
+ "source": "rp3.png = bg_painted_2304x1280_counter_rect_v3 plus small wedge fix (paint_v3 dir)",
+ "size": [
+  2304,
+  1280
+ ],
+ "objects": [
+  {
+   "id": "banner_stand",
+   "file": "occluders/banner_stand.png",
+   "x": 1709,
+   "y": 351,
+   "w": 75,
+   "h": 189,
+   "base_y": 540,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "bench_planter",
+   "file": "occluders/bench_planter.png",
+   "x": 1720,
+   "y": 649,
+   "w": 257,
+   "h": 126,
+   "base_y": 775,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "bookshelf_ll",
+   "file": "occluders/bookshelf_ll.png",
+   "x": 45,
+   "y": 846,
+   "w": 162,
+   "h": 151,
+   "base_y": 997,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "bookshelf_ul",
+   "file": "occluders/bookshelf_ul.png",
+   "x": 102,
+   "y": 399,
+   "w": 146,
+   "h": 182,
+   "base_y": 578,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "crystal_case",
+   "file": "occluders/crystal_case.png",
+   "x": 277,
+   "y": 884,
+   "w": 266,
+   "h": 151,
+   "base_y": 1035,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "fountain",
+   "file": "occluders/fountain.png",
+   "x": 1557,
+   "y": 353,
+   "w": 187,
+   "h": 189,
+   "base_y": 542,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "kiosk",
+   "file": "occluders/kiosk.png",
+   "x": 504,
+   "y": 397,
+   "w": 95,
+   "h": 137,
+   "base_y": 534,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "lantern_bl_a",
+   "file": "occluders/lantern_bl_a.png",
+   "x": 726,
+   "y": 890,
+   "w": 97,
+   "h": 154,
+   "base_y": 1050,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "lantern_bl_b",
+   "file": "occluders/lantern_bl_b.png",
+   "x": 839,
+   "y": 1040,
+   "w": 75,
+   "h": 122,
+   "base_y": 1160,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "lantern_br_a",
+   "file": "occluders/lantern_br_a.png",
+   "x": 1489,
+   "y": 887,
+   "w": 92,
+   "h": 163,
+   "base_y": 1050,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "lantern_br_b",
+   "file": "occluders/lantern_br_b.png",
+   "x": 1395,
+   "y": 1041,
+   "w": 77,
+   "h": 121,
+   "base_y": 1160,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "lantern_pedestal_r",
+   "file": "occluders/lantern_pedestal_r.png",
+   "x": 2181,
+   "y": 663,
+   "w": 69,
+   "h": 129,
+   "base_y": 792,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "lounge_table",
+   "file": "occluders/lounge_table.png",
+   "x": 276,
+   "y": 629,
+   "w": 140,
+   "h": 132,
+   "base_y": 760,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "notice_board",
+   "file": "occluders/notice_board.png",
+   "x": 1784,
+   "y": 803,
+   "w": 336,
+   "h": 228,
+   "base_y": 1031,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_back_left",
+   "file": "occluders/plant_back_left.png",
+   "x": 790,
+   "y": 8,
+   "w": 115,
+   "h": 276,
+   "base_y": 282,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_back_right",
+   "file": "occluders/plant_back_right.png",
+   "x": 1417,
+   "y": 101,
+   "w": 97,
+   "h": 181,
+   "base_y": 280,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_counter_left",
+   "file": "occluders/plant_counter_left.png",
+   "x": 820,
+   "y": 432,
+   "w": 62,
+   "h": 118,
+   "base_y": 550,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_counter_right",
+   "file": "occluders/plant_counter_right.png",
+   "x": 1432,
+   "y": 432,
+   "w": 62,
+   "h": 118,
+   "base_y": 550,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_left_wall",
+   "file": "occluders/plant_left_wall.png",
+   "x": 23,
+   "y": 454,
+   "w": 97,
+   "h": 168,
+   "base_y": 622,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_right_upper",
+   "file": "occluders/plant_right_upper.png",
+   "x": 2091,
+   "y": 168,
+   "w": 120,
+   "h": 153,
+   "base_y": 321,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_right_wall",
+   "file": "occluders/plant_right_wall.png",
+   "x": 2192,
+   "y": 791,
+   "w": 82,
+   "h": 209,
+   "base_y": 1000,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "plant_stairs",
+   "file": "occluders/plant_stairs.png",
+   "x": 1714,
+   "y": 180,
+   "w": 82,
+   "h": 120,
+   "base_y": 300,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "planter_bl",
+   "file": "occluders/planter_bl.png",
+   "x": 657,
+   "y": 966,
+   "w": 179,
+   "h": 192,
+   "base_y": 1156,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "planter_br",
+   "file": "occluders/planter_br.png",
+   "x": 1474,
+   "y": 965,
+   "w": 180,
+   "h": 195,
+   "base_y": 1158,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "planter_lounge_left",
+   "file": "occluders/planter_lounge_left.png",
+   "x": 78,
+   "y": 721,
+   "w": 96,
+   "h": 121,
+   "base_y": 842,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "planter_lounge_right",
+   "file": "occluders/planter_lounge_right.png",
+   "x": 503,
+   "y": 660,
+   "w": 93,
+   "h": 139,
+   "base_y": 799,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "planter_lounge_top",
+   "file": "occluders/planter_lounge_top.png",
+   "x": 244,
+   "y": 516,
+   "w": 100,
+   "h": 106,
+   "base_y": 622,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "sofa_back",
+   "file": "occluders/sofa_back.png",
+   "x": 192,
+   "y": 621,
+   "w": 288,
+   "h": 39,
+   "base_y": 658,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "sofa_left",
+   "file": "occluders/sofa_left.png",
+   "x": 183,
+   "y": 621,
+   "w": 67,
+   "h": 178,
+   "base_y": 799,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "sofa_right",
+   "file": "occluders/sofa_right.png",
+   "x": 426,
+   "y": 628,
+   "w": 54,
+   "h": 170,
+   "base_y": 798,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "stairs_rail_right",
+   "file": "occluders/stairs_rail_right.png",
+   "x": 1929,
+   "y": 264,
+   "w": 121,
+   "h": 223,
+   "base_y": 487,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "stall",
+   "file": "occluders/stall.png",
+   "x": 1939,
+   "y": 333,
+   "w": 325,
+   "h": 391,
+   "base_y": 724,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  },
+  {
+   "id": "stall_lantern_hang",
+   "file": "occluders/stall_lantern_hang.png",
+   "x": 1971,
+   "y": 448,
+   "w": 35,
+   "h": 61,
+   "base_y": 509,
+   "note": "transparent silhouette cut from bg v3 (counter v3 7a0d2e9); draw over the Tamer when Tamer feet y < base_y"
+  }
+ ],
+ "not_cut": "window planters and wall plants against the window wall (y<470, not walkable behind), counter (collision), stairs left rail, door frame/lintel"
+}
