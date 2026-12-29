@@ -26,7 +26,7 @@ def hair_frame(hairimg,d,gender,cxt,vl,mir):
     return place_layer(hairimg,d,SC,CH[gender][d],cxt,vl[d]['chin'],vl[d]['cx'],mir)
 if __name__=='__main__':
     allres={}
-    for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept']),('female','female_skirt',['hair_03_female_ponytail_new','hair_03b_female_ponytail_APPROVED_colour_ref','hair_04_female_bob_trimmed'])):
+    for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept','hair_05_unisex_long_loose']),('female','female_skirt',['hair_03_female_ponytail_new','hair_03b_female_ponytail_APPROVED_colour_ref','hair_04_female_bob_trimmed','hair_05_unisex_long_loose'])):
         sheet,frames,res=build(gender,sub,None,None); lm=landmarks(sheet,gender); head=L(LY+f'head_{gender}_v6.png'); vl=v6lm(head)
         allres[gender]={'bald_head':res}
         rows=[]

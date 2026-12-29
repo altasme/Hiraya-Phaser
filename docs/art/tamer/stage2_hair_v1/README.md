@@ -70,3 +70,19 @@ Method: body = ENG x2 sheet idle frame (male, female_skirt) with the old head cu
 - No facing/eye/colour project gates, no `?creator=test` game check, no ENG wiring, eyes are absent (Stage 4).
 - 05 long loose not placed (outside QA's pass list).
 - The approved ponytail 03b nape and 05 ear ends are the two QA fails pending the Director decision.
+
+---
+# Update 5: REPAINT (Director typed "approve tamer hair repaint: 03b back and 05, cap 4 credits")
+Spent: 2 credits (job A 03b, job B 05), cap 4, 2 unused, no retry. Ledger `repaint_raw/ledger.json`; raw outputs, reference images, prompt script and keying script in `repaint_raw/`.
+- Job A: reference = my 03b fit on the v6 female heads (flat magenta); one sentence: repaint ONLY the back view so the hair covers the whole back of the head down to the nape. Back third keyed and pasted into `hair_03b_*_colour_ref.png` and `_grey.png` (front and side unchanged; the procedural versions are kept as `*_v3_proc_back.png`).
+- Job B: reference = bald v6 MALE heads (to avoid the pointed face of the first 05); long loose centre-parted hair behind both ears, round face kept. Keyed by difference to the reference + colour; ONE layer now used for both genders: `layers/hair_05_unisex_long_loose.png` (the procedural ones are kept as `*_v3_proc*`).
+- Re-ran placement and tint: `template_placement/` now includes 05 on both genders. Preview `fit_preview_repaint.png`.
+## Results (by eye + numbers)
+- 03b back: covers the dome and nape, ponytail falls down the middle. No procedural nape block. 
+- 05: ears visible, hair tucked behind them, round face, no hard cut ends above the ears; no clipping in the frame; hair hangs 4-8 px (x2) below the chin row so it touches the collar line; headroom OK.
+- Tint test on all five styles: mean hair colour within 4.6 percent of target (05 is the largest, pale colours).
+## Weak / NOT done
+- Idle frame only, x2 only, no walk sheet, no project gates, no game check, nothing wired. Head scale 0.238 decision still open.
+- 05 on the female head: the raw was painted on the male head, so the hair ends about 14 px (v6) below her chin and the ear hole sits where the male ear is (looks right by eye, not measured).
+- 03b: the raw back painter kept the front/side from my procedural fit, so the front/side are still the earlier fix, not repainted; the side view still has a thin ear/jaw seam.
+- Keyed edges: small dark fringe pixels possible at 4x; the ear outline ring is doubled in 05 side view.

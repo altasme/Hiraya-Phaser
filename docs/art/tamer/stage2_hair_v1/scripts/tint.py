@@ -9,7 +9,7 @@ def grey_layer(hp):
 def tinted(G,a,c):
     out=np.zeros(G.shape+(4,),np.uint8); v=np.clip(G[...,None]/255*GAIN*rgb(c),0,255); out[...,:3]=v; out[...,3]=a*255; return out
 report={}; sheets=[]
-for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept']),('female','female_skirt',['hair_03b_female_ponytail_APPROVED_grey','hair_04_female_bob_trimmed'])):
+for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept','hair_05_unisex_long_loose']),('female','female_skirt',['hair_03b_female_ponytail_APPROVED_grey','hair_04_female_bob_trimmed','hair_05_unisex_long_loose'])):
     sheet,frames,res=build(gender,sub,None,None); lm=landmarks(sheet,gender); vl=v6lm(L(LY+f'head_{gender}_v6.png'))
     for h in hairs:
         hi=L(LY+h+'.png'); rep={}
