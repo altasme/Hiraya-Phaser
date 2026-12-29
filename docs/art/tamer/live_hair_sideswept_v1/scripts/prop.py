@@ -16,6 +16,7 @@ def run(live,new0,out,x2,fw,fh,chin,win):
         if f.startswith('male_'): shutil.copy(f'{live}/{f}',f'{out}/{f}')
     R=L(live,'rest',x2).copy(); H=L(live,'hair_ph_01',x2).copy(); K=L(live,'skin_ph_01',x2).copy(); E=L(live,'eyes_ph_01',x2)
     R0,H0,K0=R.copy(),H.copy(),K.copy()
+    T0=L(live,'top_ph_01',x2)[...,0]; P0s=L(live,'pants_ph_01',x2)[...,0]; S0s=L(live,'shoes_ph_01',x2)[...,0]
     sh=shifts(live,'male',x2,fw,fh)
     x0,x1=win; stats={}
     for r in range(4):
@@ -38,13 +39,30 @@ def run(live,new0,out,x2,fw,fh,chin,win):
             lowa=((Rf[...,3]>0)&(Rf[...,3]<60)&(Ef<=10)&(np.arange(fw)[None,:]>=x0)&(np.arange(fw)[None,:]<x1))|((Rf[...,3]>0)&(Rf[...,3]<200)&~inS&(Ef<=10))
             zone=((Z|shift(P0,dx,dy))&~prot)|(lowa&~FACE)
             zone[ch+1:]=False
+            ext=np.zeros_like(zone)
+            if dy>0:   # per-frame chin row (chin+dy): old dark hair/outline-ring pixels over non-skin, non-clothes only, cleared (never painted)
+                oldh=live_hair|(ring&(Rf[...,:3].max(2)<90))
+                ext[ch+1:ch+1+dy+1]=(oldh&~prot&(Kf<=20)&(T0[fs]==0)&(P0s[fs]==0)&(S0s[fs]==0))[ch+1:ch+1+dy+1]
             inS=shift(S0,dx,dy)
             take=zone&inS; clear=zone&~inS
+            hair_only=ext&(Rf[...,:3].max(2)>=90)   # collar/skin-coloured rest under old hair: keep the rest pixel, drop only the hair tint
+            take|=ext&~hair_only&inS; clear|=ext&~hair_only&~inS   # where the shifted new head covers old nape hair: new hair; elsewhere: clear
+            # small dark stray bits outside the new head silhouette (old outline dots) near the nape
+            cand=(Rf[...,3]>0)&(Rf[...,:3].max(2)<90)&~(cv2.dilate(inS.astype(np.uint8),np.ones((3,3),np.uint8))>0)&(Kf<=20)&(T0[fs]==0)&(P0s[fs]==0)&(S0s[fs]==0)&~prot
+            cand[ch+1+max(dy,0)+1:]=False; cand[:max(ch-12,0)]=False
+            nC,lC,stC,_=cv2.connectedComponentsWithStats(cand.astype(np.uint8),connectivity=8)
+            body=((Rf[...,3]>0)&~cand)
+            for i in range(1,nC):
+                if stC[i,4]<=4:
+                    m=lC==i; ring8=cv2.dilate(m.astype(np.uint8),np.ones((3,3),np.uint8))>0
+                    nbh=ring8&~m&body
+                    if nbh.sum()<=3 and not (nbh&(Rf[...,:3].max(2)>=90)).any(): clear|=m
             sR,sH,sK=shift(pR,dx,dy),shift(pH,dx,dy),shift(pK,dx,dy)
             Rn,Hn,Kn=R[fs],H[fs],K[fs]
             Rn[take]=sR[take]; Hn[take,0]=sH[take]; Hn[take,1]=sH[take]; Hn[take,2]=sH[take]; Hn[take,3]=255
             Kn[take,0]=sK[take]; Kn[take,1]=sK[take]; Kn[take,2]=sK[take]
             Rn[clear]=0; Hn[clear,:3]=0; Kn[clear,:3]=0
+            Hn[hair_only,:3]=0
             R[fs]=Rn; H[fs]=Hn; K[fs]=Kn
     sfx='_x2' if x2 else ''
     Image.fromarray(R).save(f'{out}/male_rest{sfx}.png'); Image.fromarray(H).save(f'{out}/male_hair_ph_01{sfx}.png'); Image.fromarray(K).save(f'{out}/male_skin_ph_01{sfx}.png')

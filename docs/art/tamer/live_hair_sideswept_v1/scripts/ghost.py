@@ -12,7 +12,7 @@ def clean(d,x2,fw,fh,chin,thr=30):
             ch=chin[r]
             for i in range(1,n):
                 top,h=st[i,1],st[i,3]
-                if top+h-1<=ch+0 and st[i,4]<2500:   # entirely above/at chin row and detached from everything below
+                if top+h-1<=ch+0 and st[i,4]<40:   # entirely above/at chin row and detached from everything below
                     mm=(l==i); R[fs][mm]=0; H[fs][mm,:3]=0; K[fs][mm,:3]=0; tot+=int(mm.sum()); per.append((r,c,int(st[i,4])))
     Image.fromarray(R).save(f'{d}/male_rest{s}.png'); Image.fromarray(H).save(f'{d}/male_hair_ph_01{s}.png'); Image.fromarray(K).save(f'{d}/male_skin_ph_01{s}.png')
     return tot,per
