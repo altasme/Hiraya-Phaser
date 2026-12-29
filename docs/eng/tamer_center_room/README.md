@@ -2,10 +2,14 @@
 
 Director feedback (via QA): "a lot of things that can't be walked through even though it doesn't make sense", "must be able to access that computer-like thing", entrance visual bug, Tamer too small.
 
-- `collision_over_art.jpg`: the NEW grid over `bg.webp` (red = solid, green = door row, blue squares = interaction points, 64 px tiles, tile numbers on the edges).
+- `collision_over_art.jpg`: the NEW grid over the approved straight-counter background (ART 7a0d2e9 paint_v3), `bg.webp` (red = solid, green = door row, blue squares = interaction points, 64 px tiles, tile numbers on the edges).
 - `collision_old_over_art.jpg`: the previous DES grid over the same art, for comparison.
 - Solid now: outer walls and the upper wall band, the banner door, the reception counter (rows 0-9, straight rectangle so it also fits the future straight counter), the fountain, stairs foot, shop stall, the planter bench, notice board, crystal case, bookshelves, the kiosk (terminal), lounge sofas/table/chairs/plant pedestals, the entrance planters and lantern pedestals. Rugs, open floor and the lounge rug are walkable.
 - The terminal now offers "Use computer" and opens the Beastiary (Close returns to the menu, where Formation is).
 - Leaving: press down on the threshold tile (17,17); the Tamer never steps onto the door row.
 - Tamer drawn 1.35x in the room only (2x walk sheet at 0.675, feet anchored; the run sheet exists only at 1x so it is scaled 1.35x).
 - Generated from `src/world/tcroom.ts`; client-only, server positions untouched.
+
+## Update (QA + Director approval)
+- Background replaced by ART's straight-counter version (art/tamer-center-counter-rect-v3 7a0d2e9, `paint_v3/bg_painted_2304x1280_counter_rect_v3.png`), converted PNG to WebP q92 (the previous bg.webp was lossy WebP too). Only pixels in x862-1446, y466-641 differ from the previous art; no occluder touches that box (checked all 11), so none were re-cut.
+- QA's two openings: row 8 x10-12 (floor in front of the banner door) and row 9 x6-7 (rug above the sofa back) are walkable.

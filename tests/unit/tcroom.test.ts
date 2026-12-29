@@ -10,7 +10,7 @@ describe('Tamer Center room grid (DES interior_v2)', () => {
     expect(tcWalkable(0, 5)).toBe(false); expect(tcWalkable(-1, 5)).toBe(false); expect(tcWalkable(TC_SIZE.w, 5)).toBe(false);
     expect(tcIsDoor(17, 18)).toBe(true); expect(tcIsDoor(17, 17)).toBe(false); expect(tcLeavesDown(17, 17)).toBe(true); expect(tcLeavesDown(14, 17)).toBe(false); expect(tcWalkable(17, 17)).toBe(true); expect(tcWalkable(14, 17)).toBe(false);
     for (const [x, y] of [[18, 9], [8, 7], [26, 6], [32, 8], [6, 14], [30, 14]] as const) expect(tcWalkable(x, y), `solid object tile ${x},${y}`).toBe(false);   // counter, kiosk, fountain, shop, case, board
-    for (const [x, y] of [[18, 12], [16, 10], [24, 10], [5, 12], [10, 9], [18, 16]] as const) expect(tcWalkable(x, y), `open floor/rug tile ${x},${y}`).toBe(true);
+    for (const [x, y] of [[18, 12], [16, 10], [24, 10], [5, 12], [10, 8], [11, 8], [12, 8], [6, 9], [7, 9], [18, 16]] as const) expect(tcWalkable(x, y), `open floor/rug tile ${x},${y}`).toBe(true);   // incl. QA's two openings: floor in front of the banner door (row 8, x10-12) and the rug above the sofa back (row 9, x6-7)
   });
   it('the entrance connects to the doors and to reception by walking', () => {
     const seen = new Set<string>(), q: Array<[number, number]> = [[TC_ENTRANCE.x, TC_ENTRANCE.y]]; seen.add(`${TC_ENTRANCE.x},${TC_ENTRANCE.y}`);
