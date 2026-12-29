@@ -433,12 +433,17 @@ export class BattleScene extends Phaser.Scene {
     if (n * (cw + gap) - gap > areaR - areaL) { const s = Math.max(0.74, (areaR - areaL + gap) / (n * (cw + gap))); cw *= s; ch *= s; cy = H - ch / 2 - 6; }   // many cards: smaller first, overlapped only below 74 %
     const step = n > 1 ? Math.min(cw + gap, (areaR - areaL - cw) / (n - 1)) : 0, x0 = (areaL + areaR) / 2 - ((n - 1) * step) / 2;
     this.dock.setData('areaA', [areaL, areaR]);
-    hand.forEach((c, i) => {
-      const x = x0 + i * step, obj = this.cardT(c, cw, ch).setPosition(x, cy).setDepth(520 + i); this.cdBadge(obj, c, cw, ch);
+    hand.forEach((c0, i) => {
+      const c = this.comboCard(c0), qn = this.combo ? this.combo.order.indexOf(c0.id) + 1 : 0;
+      const x = x0 + i * step, obj = this.cardT(c, cw, ch).setPosition(x, cy - (qn ? 8 : 0)).setDepth(520 + i); this.cdBadge(obj, c, cw, ch);
+      if (qn) {   // queued: green frame and its place in the combo (1, 2, ...)
+        const g = this.add.graphics().lineStyle(4, 0x58d070, 1).strokeRoundedRect(-cw / 2 - 2, -ch / 2 - 2, cw + 4, ch + 4, Math.max(8, cw * 0.07)); const r = Math.max(12, cw * 0.12);
+        obj.add([g, this.add.circle(cw / 2 - r * 0.6, ch / 2 - r * 0.6, r, 0x1f8a3c, 1).setStrokeStyle(3, 0xeaffea, 1), this.add.text(cw / 2 - r * 0.6, ch / 2 - r * 0.6, String(qn), { fontFamily: FONT, fontSize: Math.round(r * 1.3) + 'px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5)]);
+      }
       // Tap plays (on release); press-and-hold ~350 ms opens the full-description panel and never plays; release closes the panel (Director, D-DES-097).
       const hit = this.add.rectangle(0, 0, cw, ch, 0xffffff, 0.001).setInteractive({ useHandCursor: c.playable }); obj.add(hit);
       let timer: Phaser.Time.TimerEvent | null = null, held = false, down = false;
-      const lift = (up: boolean) => this.tweens.add({ targets: obj, y: up ? cy - 6 : cy, duration: 100 });
+      const lift = (up: boolean) => this.tweens.add({ targets: obj, y: (qn ? cy - 8 : cy) - (up ? 6 : 0), duration: 100 });
       hit.on('pointerover', () => { if (c.playable) lift(true); }); 
       hit.on('pointerdown', () => { down = true; held = false; timer?.remove(); timer = this.time.delayedCall(350, () => { if (!down) return; held = true; this.showCardPanel(c, x, cy - ch / 2); }); });
       const release = (play: boolean) => { const was = down; down = false; timer?.remove(); timer = null; if (held) { held = false; this.hideCardPanel(); return; } if (was && play && c.playable) this.onCard?.(c); };
@@ -669,6 +674,30 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Let the player click one of the given units. Resolves with its id, or null when cancelled. */
+  // ---- combo queue display (the queue itself lives in LiveBattle; the scene only draws it) -------------------------------------------------------------
+  private combo: { order: string[]; fit: Set<string>; cost: number; ap: number } | null = null;
+  private comboTargets: Phaser.GameObjects.Container | null = null; private comboHud?: Phaser.GameObjects.Text;
+  /** A card in the dock as the combo sees it: queued cards stay tappable (to remove them), cards that no longer fit are dimmed and cannot be tapped. */
+  private comboCard(c: CardView): CardView { return this.combo ? { ...c, playable: this.combo.order.includes(c.id) || (c.playable && this.combo.fit.has(c.id)) } : c; }
+  setCombo(s: { order: string[]; fit: string[]; cost: number; ap: number } | null): void {
+    this.combo = s && s.order.length > 0 ? { order: s.order, fit: new Set(s.fit), cost: s.cost, ap: s.ap } : null;
+    this.comboHud?.destroy(); this.comboHud = undefined;
+    if (this.combo) { const k = uiScale(this); this.comboHud = this.add.text(10, 70 * k, `Queued ${this.combo.cost} AP · ${Math.max(0, this.combo.ap - this.combo.cost)} left`, { fontFamily: 'sans-serif', fontSize: Math.round(13 * k) + 'px', color: '#eaffea', fontStyle: 'bold', backgroundColor: '#1f6a34', padding: { x: 6, y: 3 } }).setDepth(900); this.comboHud.setName('combo-hud'); }
+    if (this.view) this.renderDock();
+  }
+  /** Persistent target rings (not a modal): the foes (or allies) every queued card can hit; tapping one picks it for the whole combo. chosen = solid green. */
+  setComboTargets(candidates: string[], chosen: string | null, onPick: (id: string) => void): void {
+    this.comboTargets?.destroy(); this.comboTargets = null; if (candidates.length === 0) return;
+    const layer = this.add.container(0, 0).setDepth(855); this.comboTargets = layer; const k = uiScale(this);
+    layer.add(this.add.text(this.scale.width / 2, this.stage.height * 0.08, chosen ? 'Target chosen: tap Confirm' : 'Tap a target', { fontFamily: FONT, fontSize: Math.round(20 * k) + 'px', color: '#f6e7b4', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5));
+    for (const id of candidates) {
+      const u = this.units.get(id); if (!u) continue;
+      const on = id === chosen, w = Math.max(120, u.img.displayWidth * 0.8), h = u.img.displayHeight + 20, col = on ? 0x58d070 : 0xf0c84a;
+      const ring = this.add.rectangle(u.feet.x, u.feet.y - h / 2, w, h, col, on ? 0.28 : 0.12).setStrokeStyle(on ? 5 : 3, col, 0.95).setInteractive({ useHandCursor: true }); ring.setName('combo-target-' + id);
+      ring.on('pointerup', () => onPick(id)); layer.add(ring);
+      if (!on) this.tweens.add({ targets: ring, alpha: 0.6, duration: 450, yoyo: true, repeat: -1 });
+    }
+  }
   pickTarget(candidates: string[], prompt: string, marks: Record<string, "strong" | "resisted" | "neutral"> = {}): Promise<string | null> {
     return new Promise(res => {
       this.targetLayer?.destroy();

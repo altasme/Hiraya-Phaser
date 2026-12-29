@@ -71,14 +71,28 @@ try {
   const cards = () => { const w = lastView(frames); const cur = w.state.units[w.state.current]; return { w, cur, legal: w.legal.filter((a) => a.type === "card") }; };
   let { cur, legal } = cards(); const uid = cur.uid; const seq0 = lastView(frames).state.seq;
   step("before a card: Wait is offered and End Turn is not", (await whereXY(page, "action-wait")) !== null && (await whereXY(page, "action-end_turn")) === null);
-  const first = legal[0].cardId; const p1 = await whereXY(page, "card-" + first); await page.mouse.click(p1.x, p1.y);
-  // a card with several targets opens the picker
-  for (let i = 0; i < 20; i++) { const t = await page.evaluate(() => { const g = window.__game; const out = []; const walk = (l) => { for (const o of l) { if (o.name?.startsWith("target-")) out.push(o.name); if (o.list) walk(o.list); } }; for (const sc of g.scene.getScenes(true)) walk(sc.children.list); return out; }); if (t.length) { const q = await whereXY(page, t[0]); await page.mouse.click(q.x, q.y); break; } await sleep(100); }
-  step("after one card the same Beast is still up (several cards per turn)", await until(() => { const w = lastView(frames); return w.state.seq > seq0 && w.state.current === uid; }, 20000));
+  // the combo flow (Director): tap card 1, tap card 2, tap the target if one is needed, Confirm; nothing is sent before Confirm
+  const cr = lastView(frames).cardRules ?? {}; const byCost = [...legal].sort((x, y) => (cr[x.cardId]?.cost ?? 9) - (cr[y.cardId]?.cost ?? 9));
+  const first = byCost[0].cardId, second = byCost[1].cardId; const seqQ = lastView(frames).state.seq; const nQ = frames.length;
+  const p1 = await whereXY(page, "card-" + first); await page.mouse.click(p1.x, p1.y); await sleep(500);
+  const p2 = await whereXY(page, "card-" + second); await page.mouse.click(p2.x, p2.y); await sleep(500);
+  step("two cards queued: the combo HUD shows the queued AP and Confirm / Cancel replace Wait", (await whereXY(page, "combo-hud")) !== null && (await whereXY(page, "action-confirm")) !== null && (await whereXY(page, "action-cancel")) !== null && (await whereXY(page, "action-wait")) === null);
+  await page.screenshot({ path: `${OUT}/02a_queued.png` });
+  const ring = await page.evaluate(() => { const out = []; const walk = (l) => { for (const o of l) { if (o.name?.startsWith("combo-target-")) out.push(o.name); if (o.list) walk(o.list); } }; for (const sc of window.__game.scene.getScenes(true)) walk(sc.children.list); return out; });
+  if (ring.length > 1) { const q = await whereXY(page, ring[0]); await page.mouse.click(q.x, q.y); await sleep(400); }
+  await page.screenshot({ path: `${OUT}/02b_target_chosen.png` });
+  step("nothing was sent to the server before Confirm", lastView(frames).state.seq === seqQ && !frames.slice(nQ).some((m) => (m.events ?? []).length), `target rings: ${ring.length}`);
+  { // target rings (a card that offers several foes): drawn on the foes, tapping one marks it, tapping again elsewhere moves the mark
+    const r = await page.evaluate(() => new Promise((res) => { const sc = window.__game.scene.getScene("Battle"), foes = [...sc.units.values()].filter((u) => u.view.side === "enemy").map((u) => u.view.id); let picked = null; sc.setComboTargets(foes, null, (id) => { picked = id; });
+      const o = sc.children.list.flatMap((c) => c.list ?? []).find((x) => x.name === "combo-target-" + foes[0]); if (!o) { res({ rings: 0 }); return; } o.emit("pointerup"); res({ rings: foes.length, picked, first: foes[0] }); }));
+    step("target rings appear on the foes and a tap picks one", r.rings >= 1 && r.picked === r.first, JSON.stringify(r)); await page.evaluate(() => window.__game.scene.getScene("Battle").setComboTargets([], null, () => {}));
+  }
+  const pc = await whereXY(page, "action-confirm"); await page.mouse.click(pc.x, pc.y);
+  step("Confirm sends both cards in order; the same Beast is still up", await until(() => { const w = lastView(frames); const u = w.state.units[uid]; return w.state.current === uid && (u.usedList ?? []).length === 2 && u.usedList[0] === first && u.usedList[1] === second; }, 25000), JSON.stringify(lastView(frames).state.units[uid].usedList));
   await sleep(1500); await page.screenshot({ path: `${OUT}/02_after_first_card.png` });
   step("End Turn replaces Wait after a card", (await whereXY(page, "action-end_turn")) !== null && (await whereXY(page, "action-wait")) === null);
   ({ cur, legal } = cards());
-  step("the played card cannot be played again this turn (not legal) and is marked used", !legal.some((a) => a.cardId === first) && (cur.usedList ?? []).includes(first));
+  step("the played cards cannot be played again this turn (not legal) and are marked used", !legal.some((a) => a.cardId === first || a.cardId === second) && (cur.usedList ?? []).includes(first) && (cur.usedList ?? []).includes(second));
   const seq1 = lastView(frames).state.seq; const p2e = await whereXY(page, "action-end_turn"); await page.mouse.click(p2e.x, p2e.y);
   step("End Turn ends the turn: the server logs an end_turn event, the enemy acts, and the Beast starts a fresh turn (no cards used)", await until(() => { const w = lastView(frames); return w.state.seq > seq1 && frames.some((m) => (m.events ?? []).some((e) => e.type === "end_turn")) && ((w.state.units[uid].usedList ?? []).length === 0); }, 20000));
   await sleep(2500); await page.screenshot({ path: `${OUT}/04_next_turn.png` });
