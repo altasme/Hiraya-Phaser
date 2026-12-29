@@ -21,6 +21,9 @@ const game = new Phaser.Game({
   scene: [BootScene, WorldScene, BattleScene, UIScene],
 });
 
+// Safe-area insets / browser bars can change the size of #game without a window resize event: make Phaser re-measure whenever the box changes (QA: clipped screens on a phone)
+if (typeof ResizeObserver !== 'undefined') { const box = document.getElementById('game'); if (box) new ResizeObserver(() => game.scale.refresh()).observe(box); }
+
 installHD(game);   // test build only: canvas drawn at device pixels (max 2x), layout stays in CSS pixels; ?hd=0 turns it off
 showTestBuildLabel();   // only in the labelled VS-1 test build (VITE_TEST_TOOLS=1); compiled out of the production build
 

@@ -14,7 +14,9 @@
 <title>Hiraya Wildlands</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0b1410; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
-  #game { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }   /* notch / rounded corners in the installed app */
+  :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+  /* The canvas is exactly the SAFE box (not padded): Phaser sizes itself to the parent's full size including padding, which cut the right and bottom insets off the screen (QA). Tests override the --sa* variables to simulate notches. */
+  #game { position: fixed; top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); }
   canvas { display: block; }
   #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0b1410; color: #e8dcb0; font: 600 22px Georgia, serif; text-align: center; align-items: center; justify-content: center; flex-direction: column; gap: 18px; }
   #rotate span { font-size: 64px; }

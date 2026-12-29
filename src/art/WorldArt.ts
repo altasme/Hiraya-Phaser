@@ -40,7 +40,7 @@ export class WorldArt {
     this.buildAmbient();
     this.buildOverBand();
     sc.cameras.main.setBounds(-T * 4, -T * 4, mw * T + T * 8, mh * T + T * 8);
-    sc.scale.on('resize', () => this.fit());
+    { const onR = (): void => this.fit(); sc.scale.on('resize', onR); sc.events.once('shutdown', () => sc.scale.off('resize', onR)); }
     this.fit();
     sc.time.addEvent({ delay: 1000 / WATER_FPS, loop: true, callback: () => this.stepWater() });
     this.setGate(opts.gateOpen);

@@ -106,7 +106,7 @@ export class WorldScene extends Phaser.Scene {
     if (!hideHud) this.buildHud();
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,M,ESC,SHIFT') as Record<string, Phaser.Input.Keyboard.Key>;
     this.attachLive();
-    this.scale.on('resize', () => this.fit());
+    { const onR = (): void => this.fit(); this.scale.on('resize', onR); this.events.once('shutdown', () => this.scale.off('resize', onR)); }
     this.fit();
     this.time.addEvent({ delay: 1000 / WATER_FPS, loop: true, callback: () => this.stepWater() });
     // Test/QA hook: READ-ONLY views of what is drawn plus the controller (the server stays the only authority; nothing here moves the Tamer).

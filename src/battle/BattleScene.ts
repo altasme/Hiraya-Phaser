@@ -71,7 +71,7 @@ export class BattleScene extends Phaser.Scene {
     this.ticker = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '18px', color: '#f4ead0', stroke: '#000', strokeThickness: 4, align: 'center' }).setOrigin(0.5, 0).setDepth(880);
     this.roundText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '20px', color: '#f0dca0', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(880);
     this.busyHint = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#b9ad90' }).setOrigin(1, 0.5).setDepth(520);
-    this.scale.on('resize', () => this.layout());
+    { const onR = (): void => this.layout(); this.scale.on('resize', onR); this.events.once('shutdown', () => this.scale.off('resize', onR)); }
     if (this.pending) this.setView(this.pending);
     if (this.liveData) { this.live = new LiveBattle(this, this.liveData.view, this.liveData.done); this.input.keyboard?.on('keydown-D', () => void this.live?.action('wait')); }
     if (this.demo) { const d = this.demo; this.time.delayedCall(d.delay, () => { void this.play(d.events); }); }
@@ -289,7 +289,8 @@ export class BattleScene extends Phaser.Scene {
     const cr = Math.max(13, w * 0.135), cxp = -w / 2 + cr * 0.55, cyp = -h / 2 + cr * 0.55;
     const nameL = cxp + cr + 3 * u, nameW = w / 2 - pad - nameL;   // the name sits to the right of the AP circle
     const fit = (tx: Phaser.GameObjects.Text, maxW: number, maxH: number, min = 9): Phaser.GameObjects.Text => { let s = parseInt(String(tx.style.fontSize), 10); while ((tx.width > maxW || tx.height > maxH) && s > min) { s -= 1; tx.setFontSize(s); } return tx; };
-    const name = fit(this.add.text(nameL + nameW / 2, cyp, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(13 * u * 1.1) + 'px', color: ok ? '#2a2018' : '#4a463c', fontStyle: 'bold', align: 'center', wordWrap: { width: nameW } }).setOrigin(0.5), nameW, cr * 1.7, 9);
+    const name = fit(this.add.text(nameL + nameW / 2, cyp, c.name.replace(/^PH_/, ''), { fontFamily: FONT, fontSize: Math.round(13 * u * 1.1) + 'px', color: ok ? '#2a2018' : '#4a463c', fontStyle: 'bold', align: 'center', wordWrap: { width: nameW } }).setOrigin(0.5), nameW, cr * 1.7, 8);
+    { const full = name.text; let n = full.length; while (name.height > cr * 1.85 && n > 4) { n -= 1; name.setText(full.slice(0, n).trimEnd() + '…'); } }   // a very long name is cut with an ellipsis instead of spilling above the card (full name is in the hold panel)
     // picture window
     const wx = -w / 2 + pad + 2 * u, ww = w - 2 * (pad + 2 * u), wy = -h / 2 + cr * 1.3 + 3 * u, wh = h * 0.40, wcx = 0, wcy = wy + wh / 2;
     g.fillGradientStyle(0xcfe8b0, 0xcfe8b0, 0x7fb86a, 0x7fb86a, ok ? 1 : 0.6).fillRect(wx, wy, ww, wh);

@@ -83,8 +83,9 @@ export class UIScene extends Phaser.Scene {
   create(): void {
     this.makePlaceholderPortraits();
     readBeastBoxes(this);
-    this.scale.on('resize', () => this.build(), this);
-    this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', undefined, this); this.timers.forEach(t => t.remove()); });
+    const onResize = (): void => this.build();   // keep the handler: off('resize') without a function removes EVERY resize listener (the world, the battle, the art), so after the first closed panel the game stopped re-laying out on rotation (QA phone bug)
+    this.scale.on('resize', onResize, this);
+    this.events.once('shutdown', () => { clearFields(this); this.scale.off('resize', onResize, this); this.timers.forEach(t => t.remove()); });
     this.input.keyboard?.on('keydown-ESC', () => { if (this.overlay && !this.init0.setup && this.screenName !== 'result') this.close(); });
     (window as unknown as { __hirayaUI?: unknown }).__hirayaUI = { scene: this, toast: (m: string, k: "info" | "ok" | "error") => toast(this, m, 3000, k), screen: () => this.screenName, status: () => this.statusMsg, texts: () => this.texts(), overlay: () => this.overlay };
     void this.show(this.screenName);
@@ -144,7 +145,7 @@ export class UIScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const p = panel(this, w, h); p.setPosition(W / 2, H / 2);
     p.add(heading(this, 0, -h / 2 + 34 * k, title, 30 * k));
-    this.statusObj = text(this, 0, h / 2 - 14 * k, this.statusMsg, 14 * k, COL.dim, { align: 'center', wordWrap: { width: w - 40 * k } }).setOrigin(0.5, 1); p.add(this.statusObj);
+    this.statusObj = text(this, 0, h / 2 - Math.max(12, 14 * k), this.statusMsg, Math.max(12, 14 * k), COL.dim, { align: 'center', wordWrap: { width: w - 40 * k } }).setOrigin(0.5, 1); p.add(this.statusObj);
     this.root.add(p);
     if (UI_TEST && this.animFor !== this.screenName) { this.animFor = this.screenName; p.setAlpha(0).setScale(0.96); this.tweens.add({ targets: p, alpha: 1, scaleX: 1, scaleY: 1, duration: 150, ease: 'Sine.easeOut' }); }   // short transition when a NEW screen opens (not on a refresh of the same one)
     return p;
@@ -267,7 +268,7 @@ export class UIScene extends Phaser.Scene {
   // ---- beasts ---------------------------------------------------------------------------------------------------------------------------------------------------
   s_collection(W: number, H: number, k: number): void {
     const w = Math.min(W * 0.97, 1100 * k), h = Math.min(H * 0.94, 640 * k), p = this.card(w, h, 'Beastiary', k);
-    const lw = w * 0.4, x0 = -w / 2 + 28 * k + lw / 2, rowH = Math.max(58, 62 * k), maxRows = Math.max(3, Math.floor((h - 150 * k) / (rowH + 6 * k)));
+    const lw = w * 0.4, x0 = -w / 2 + 28 * k + lw / 2, rowH = Math.max(58, 62 * k), maxRows = Math.max(2, Math.floor((h - 150 * k - (TEST_TOOLS ? 46 : 0)) / (rowH + 6 * k)));
     this.closeBtn(p, w, h, k, 'Close', () => this.back());
     if (!this.beasts.length) { p.add(text(this, 0, 0, 'No Beasts yet.', 20 * k, COL.dim).setOrigin(0.5)); return; }
     const idx = Math.max(0, this.beasts.findIndex(b => b.id === this.selected)), first = Math.min(Math.max(0, idx - maxRows + 1), Math.max(0, this.beasts.length - maxRows));
@@ -283,6 +284,11 @@ export class UIScene extends Phaser.Scene {
     const cap = Number(services.data.params['collection_cap'] ?? 40);
     const cnt = text(this, -w / 2 + 28 * k + 150 * k, -h / 2 + 34 * k, `${this.beasts.length} / ${cap}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 9, y: 3 } }).setOrigin(0, 0.5); p.add(cnt);   // ART: count badge next to the title
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
+    if (TEST_TOOLS && b.state === 'tamed') {   // test builds only (D-DES-097): reach the level-10 signature quickly. Bottom of the LEFT column (free on short screens); the server refuses it unless its own switch is on, and the Beast can never be harvested afterwards.
+      const lv = [5, 10, 12, 20, 30], lblW = 100 * k, cw = Math.max(26, Math.min(54 * k, (lw - lblW - 16 * k) / 5)), lh = Math.max(30, Math.max(44, 44 * k) * 0.68), row = h / 2 - 22 * k - lh / 2 - 6, lx = x0 - lw / 2;
+      p.add(text(this, lx, row, 'Set level (test)', Math.max(10, 11 * k), COL.dim).setOrigin(0, 0.5));
+      lv.forEach((n, i) => p.add(button(this, lx + lblW + cw * (i + 0.5) + 4 * k * i, row, String(n), cw, lh, async () => { const r = await services.api.testLevel(b.id, n); if (r.ok) { toast(this, `Level ${n}. This Beast can no longer be harvested.`, 2600, 'info'); await this.show('collection'); } else this.say(r.code === 'test_tools_disabled' ? 'Not available on this server.' : fail(r), 'error'); }, 'secondary').setName('test-level-' + n)));
+    }
     const acc = accentOf(b.element), aTop = -h / 2 + 76 * k, aBot = h / 2 - 22 * k, colW = w * 0.3, dx = w / 2 - 26 * k - colW / 2, aw = w * 0.2, ax = dx - colW / 2 - 12 * k - aw / 2, sp = services.data.species[b.speciesId];
     // full-body art on an element glow (ART audit rule 5)
     p.add([this.add.rectangle(ax, (aTop + aBot) / 2, aw, aBot - aTop, 0x0e2a2e, 1).setStrokeStyle(2, 0x2b5a5e, 1), ...glow(this, ax, (aTop + aBot) / 2, aw * 0.9, (aBot - aTop) * 0.55, acc, 0.45), bodyArt(this, b.speciesId, ax, (aTop + aBot) / 2, aw - 16 * k, aBot - aTop - 16 * k)]);
@@ -298,7 +304,13 @@ export class UIScene extends Phaser.Scene {
     const slots = Number(services.data.params['card_slots'] ?? 4);
     const eq = new Set(b.equippedCards.length ? b.equippedCards : b.unlockedCards.slice(0, slots));
     p.add(text(this, dx - colW / 2, y, `Cards (${eq.size}/${slots} equipped)`, 13 * k, '#f0dca0', { fontStyle: 'bold' }).setOrigin(0, 0)); y += 17 * k;
-    const yMax = h / 2 - 34 * k - Math.max(44, 44 * k) - 34 * k;   // never run into the note and buttons below (short screens)
+    const bh0 = Math.max(44, 44 * k), lvH = Math.max(30, bh0 * 0.68);
+    // bottom-up priority on short screens: buttons, then at least two card lines, then the test level row, then the starter note
+    const isTamed = b.state === 'tamed', btnTop0 = h / 2 - 34 * k - bh0, avail = btnTop0 - 8 * k - y, needCards = 2 * Math.max(16, 16 * k) + 2;
+    const useTest = false; let useNote = isTamed && b.obtainedVia === 'starter';
+    if (avail - (useTest ? lvH + 4 * k : 0) - (useNote ? 20 * k : 0) < needCards) useNote = false;
+    const reserve = isTamed ? 8 * k + (useTest ? lvH + 4 * k : 0) + (useNote ? 20 * k : 0) : 34 * k;
+    const yMax = h / 2 - 34 * k - bh0 - reserve;   // never run into the level row, the note and the buttons below (short screens)
     for (const c of sp?.cards ?? []) {
       if (y + 16 * k > yMax) break;
       const locked = !b.unlockedCards.includes(c.id); const cd = services.data.cards[c.id]; const on = eq.has(c.id);
@@ -317,14 +329,10 @@ export class UIScene extends Phaser.Scene {
       p.add(button(this, dx - bw / 2 - 4 * k, by, 'Tame', bw, bh, async () => { const r = await services.api.createPurchase('sku_tame', b.id, newIdemKey()); this.say(r.ok ? 'Purchase started. Complete the payment to finish taming.' : r.code === 'payments_disabled' ? 'Payments are not switched on yet.' : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('tame-purchase'));
       if (TEST_TOOLS) p.add(button(this, dx + bw / 2 + 4 * k, by, 'Demo tame', bw, bh, async () => { const r = await services.api.demoTame(b.id); if (r.ok) { toast(this, 'Tamed.', 1800, 'ok'); await this.show('collection'); } else this.say(r.code === 'demo_taming_disabled' ? 'Not available in this build.' : fail(r), 'error'); }, 'secondary').setName('demo-tame'));
     } else if (b.state === 'tamed') {
-      if (TEST_TOOLS) {   // test builds only (D-DES-097): reach the level-10 signature quickly. The server refuses it unless its own switch is on, and the Beast can never be harvested afterwards.
-        const lv = [5, 10, 12, 20, 30]; const cw = Math.min(54 * k, (colW - 8 * k) / 6); const row = by - bh / 2 - 18 * k; p.add(text(this, dx - colW / 2, row, 'Set level (test)', 11 * k, COL.dim).setOrigin(0, 0.5));
-        lv.forEach((n, i) => p.add(button(this, dx - colW / 2 + 112 * k + cw * (i + 0.5) + 4 * k * i, row, String(n), cw, Math.max(44, 44 * k) * 0.8, async () => { const r = await services.api.testLevel(b.id, n); if (r.ok) { toast(this, `Level ${n}. This Beast can no longer be harvested.`, 2600, 'info'); await this.show('collection'); } else this.say(r.code === 'test_tools_disabled' ? 'Not available on this server.' : fail(r), 'error'); }, 'secondary').setName('test-level-' + n)));
-      }
       p.add(button(this, dx - bw / 2 - 4 * k, by, 'Add to party', bw, bh, async () => { const r = await services.api.addToParty(b.id); this.say(r.ok ? (r.data!.added ? 'Added to your party.' : 'Already in your party.') : fail(r), r.ok ? 'ok' : 'error'); }, 'primary').setName('add-party'));
       const starter = b.obtainedVia === 'starter';
       p.add(button(this, dx + bw / 2 + 4 * k, by, 'Harvest', bw, bh, () => { this.selected = b.id; void this.show('harvest'); }, 'danger', !starter).setName('harvest'));
-      if (starter) p.add(text(this, dx, by - bh / 2 - 14 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
+      if (starter && useNote) p.add(text(this, dx, by - bh / 2 - 6 * k - (useTest ? lvH + 4 * k : 0) - 9 * k, str(services.data, 'ui.beast.starter_badge', true) || "Starter Beast: can't be harvested.", 13 * k, COL.dim).setOrigin(0.5));
     }
   }
 
@@ -420,7 +428,7 @@ export class UIScene extends Phaser.Scene {
     p.add(button(this, 0, -h / 2 + 76 * k + bh / 2, 'Recover all', w - 60 * k, bh, async () => { const r = await services.api.startRecovery([], true); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'amber').setName('rest-all'));
     const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     p.add(text(this, -w / 2 + 30 * k, -h / 2 + 76 * k + bh + 8 * k, `Recovery takes ${fmt(c.times.damagedSeconds)} for a damaged Beast and ${fmt(c.times.faintedSeconds)} for a fainted one. It is free.`, 13 * k, COL.dim).setName('recovery-times'));
-    const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - 100 * k - top0) / pitch));
+    const top0 = -h / 2 + 76 * k + bh + 34 * k, rows = Math.max(1, Math.floor((h / 2 - 100 * k - 18 - top0) / pitch));
     const potion = c.items.find(i2 => i2.itemId === 'item_healing_potion');
     c.beasts.slice(0, rows).forEach((b, i) => {
       const y = top0 + rowH / 2 + i * pitch, need = b.hp < b.maxHp, busy = b.state === 'recovering', left = -w / 2 + 30 * k, right = w / 2 - 48 * k, bw1 = 96 * k, bw2 = 138 * k;   // 12 px padding inside the row
@@ -432,12 +440,12 @@ export class UIScene extends Phaser.Scene {
       const barW = btnX - bw1 / 2 - 14 * k - tx - 70 * k;
       p.add(bar(this, tx, y + rowH / 2 - 14 * k, Math.max(60, barW), 9 * k, b.maxHp ? Math.min(1, b.hp / b.maxHp) : 0, b.hp / b.maxHp > 0.5 ? 0x6fc25a : 0xd9b13b));
       p.add(text(this, tx + Math.max(60, barW) + 8 * k, y + rowH / 2 - 14 * k, `${b.hp} / ${b.maxHp}`, 13 * k, '#f6f0dc', { fontStyle: 'bold' }).setOrigin(0, 0.5));
-      p.add(text(this, tx + Math.max(60, barW) + 8 * k, y - rowH / 2 + 10 * k, st, 13 * k, stCol).setOrigin(0, 0));
+      p.add(text(this, btnX - bw1 / 2 - 12 * k, y - rowH / 2 + 8 * k, st, Math.max(12, 13 * k), stCol).setOrigin(1, 0));
       p.add(button(this, btnX, y, 'Recover', bw1, bh, async () => { const r = await services.api.startRecovery([b.beastId]); this.say(r.ok ? 'Recovery started.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary', need && !busy).setName('rest-' + b.beastId));
       p.add(button(this, right - bw2 / 2, y, `Use Potion (${potion?.qty ?? 0})`, bw2, bh, async () => { const r = await services.api.useItem(b.beastId, 'item_healing_potion'); this.say(r.ok ? 'Used.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'secondary', need && !busy && (potion?.qty ?? 0) > 0).setName('use-potion-' + b.beastId));
     });
     const caps = c.items.find(i2 => i2.itemId === 'item_essence_capsule'), pot = c.items.find(i2 => i2.itemId === 'item_healing_potion'), candy = c.items.find(i2 => i2.itemId === 'item_beast_candy');
-    p.add(text(this, -w / 2 + 40 * k, h / 2 - 96 * k, `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));
+    p.add(text(this, -w / 2 + 40 * k, h / 2 - 96 * k - 14, `BC ${c.bc}\nEssence Capsules: ${caps?.qty ?? 0} · Healing Potions: ${pot?.qty ?? 0}${candy && candy.qty > 0 ? ` · Beast Candy: ${candy.qty}` : '\nBeast Candy: purchases are not available yet.'}`, 14 * k, COL.dim, { lineSpacing: 4 }).setName('inventory'));
     if (pot?.priceBc) p.add(button(this, w / 2 - 190 * k, h / 2 - 70 * k, `Buy Potion (${pot.priceBc} BC)`, 220 * k, 40 * k, async () => { const r = await services.api.buyHealingPotion(newIdemKey()); this.say(r.ok ? 'Bought.' : r.code === 'not_enough_bc' ? 'Not enough BC.' : fail(r), r.ok ? 'ok' : 'error'); await this.show('tamercenter'); }, 'primary').setName('buy-potion'));
   }
 
