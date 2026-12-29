@@ -99,3 +99,11 @@ Free, 0 credits. Folder `onepiece/`, scripts `scripts/onepiece.py buildone.py ma
 - 05 first generation on the female head (`out5`): FAILS (front ears/hole), kept only as a record.
 ## Not done
 Idle frame only, x2 only, no walk sheet, no project gates, no game check. 03b needs a repaint of front+side on bald v6 heads (1 retry inside the typed cap, 2 credits unused) or a decision to drop it. Colour tint of one-piece layers (skin mask vs hair) not yet re-run.
+
+---
+# Update 7: collar fix (QA: head floated above body, gap between chin and collar)
+Free. Head/hair now placed so the chin row sits on the first collar/body row of the ENG idle frame (+1 px overlap; back view +3 px more because the back collar notch is lower). Offsets x2 px: male down/up/left/right 5/8/5/3, female 5/5/2/2. Applied to both paths: `onepiece/*` (rebuilt, `onepiece_template_4x_overview.png` shows back views) and `template_placement/*` (re-run, old v6-head+hair layers, incl. 04 on the v6 head).
+## Still open
+- 04 bob orange specks on the inner fringe edge NOT fixed (layer unchanged); 05 on female body uses the male head painting; approved female v6 head with 05 needs a hair-only painting (not available).
+- Back view short hair (01) still shows a ~2 px skin notch between collar tips (body neck art).
+- Idle x2 only, no walk sheet/gates/game check.

@@ -3,6 +3,8 @@ from place import *
 SC=0.238
 OUT=S2+'template_placement/'; import os; os.makedirs(OUT,exist_ok=True)
 CH={'male':{'down':72,'up':72,'left':81,'right':81},'female':{'down':75,'up':76,'left':83,'right':83}}
+_DY={'male':{'down':4,'up':4,'left':4,'right':2},'female':{'down':4,'up':1,'left':1,'right':1}}
+def OFF(g,d): return _DY[g][d]+1+(3 if d=='up' else 0)
 def frame_of(sheet,d): r=ROWS[d]; return np.asarray(sheet)[r*288:(r+1)*288,0:192].copy()
 def over(bg,fg):
     a=fg[...,3:4]/255.0; b=bg[...,3:4]/255.0; oa=a+b*(1-a)
@@ -14,7 +16,7 @@ def build(gender,sub,heads,hairs):
     for dname in ROWS:
         fr=frame_of(sheet,dname); body=fr.copy(); body[:CH[gender][dname]+1,:,3]=0     # remove old head (rows above the chin)
         cxt=lm[dname]['cx']; mir=(dname=='left')
-        ph=place_layer(head,dname,SC,CH[gender][dname],(191-cxt if mir else cxt),vl[dname]['chin'],vl[dname]['cx'],mir)
+        ph=place_layer(head,dname,SC,CH[gender][dname]+OFF(gender,dname),(191-cxt if mir else cxt),vl[dname]['chin'],vl[dname]['cx'],mir)
         # re-centre: mirrored left uses mirrored centre
         frames[dname]=dict(body=body,head=ph,old=fr)
         # gates on bald head
@@ -23,7 +25,7 @@ def build(gender,sub,heads,hairs):
             head_w=int(xs.max()-xs.min()+1),old_w=lm[dname]['maxw'],cx_diff=float((xs.min()+xs.max())/2-lm[dname]['cx']))
     return sheet,frames,res
 def hair_frame(hairimg,d,gender,cxt,vl,mir):
-    return place_layer(hairimg,d,SC,CH[gender][d],cxt,vl[d]['chin'],vl[d]['cx'],mir)
+    return place_layer(hairimg,d,SC,CH[gender][d]+OFF(gender,d),cxt,vl[d]['chin'],vl[d]['cx'],mir)
 if __name__=='__main__':
     allres={}
     for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept','hair_05_unisex_long_loose']),('female','female_skirt',['hair_03_female_ponytail_new','hair_03b_female_ponytail_APPROVED_colour_ref','hair_04_female_bob_trimmed','hair_05_unisex_long_loose'])):
@@ -47,3 +49,4 @@ if __name__=='__main__':
         Image.fromarray(sheetimg).convert('RGB').save(OUT+f'{gender}_placement_x2_idle.png')
     json.dump(allres,open(OUT+'placement_gates.json','w'),indent=1)
     print(json.dumps(allres,indent=0)[:3500])
+
