@@ -44,3 +44,13 @@ Preview now `fit_preview_v2.png` (rows: 01, 02, 03 new ponytail, 03b approved co
 - 03b back view: a small frayed lock below the right ear remains; grey is flatter than the other styles.
 - 05: ear-gap fills are inpainted and look slightly messy at 4x; male front still has small skin patches at the temples and the opening is a hand cut, not painted.
 - 04 and 05 outlines on cut edges are a flat colour, not painted line work.
+
+---
+# Update 3 (QA review of fit_preview_v2, free work, 0 credits)
+Preview now `fit_preview_v3.png`. Scripts: `scripts/fix7.py` (nape + ear continuation), `scripts/pony2.py`.
+- 03b approved ponytail BACK (colour_ref and grey): the tied-up hair now continues from the dome down to the nape with a soft wavy edge and outline (hair tone sampled from the dome, vertical streak texture); the frayed lock under the right ear was removed.
+- 05 (female and male fit): ear patches replaced. Hair now continues straight down behind each ear from the curtain to the ear top (column continuation of the hair's own colours), so no skin slivers; the earlier inpaint was removed.
+## Still weak
+- Nape fill is a procedural continuation, not painted strands; a faint arc of the dome outline stays visible across it. 
+- 05 ear continuation ends in a hard horizontal edge at the ear top; the male front opening is still a hand cut.
+- Still by eye only: no pixel gates, no template placement, no tint test, no game check.
