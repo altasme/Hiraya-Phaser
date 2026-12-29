@@ -140,3 +140,9 @@ Weak: a few single orange/dark pixels remain at the outer ends of the collar and
 ---
 # Update 13: notch fill REVERTED (QA on 49f7169)
 The side-view notch fill made vertical stripes behind the jaw; reverted to the c21881e state (plain small notch between jaw/hair and collar top remains) and kept the dot removal. 7x check overwritten: `zoom7x_notch_01LR_02LR.png`. 04 side face wedge still open. Patching stopped; waiting for the Director's decision on styles.
+
+---
+# Update 14: v6-HEAD PLACEMENTS DISCARDED (Director via QA)
+The on-body placements in `template_placement/`, `onepiece/*_template_4x.png`, `fit_preview*` and `collar_*` were built on the v6 bald heads. The Director's basis was always the live neckless male Tamer. These placements are DISCARDED and must not be shipped or integrated. Kept in the repo only as a record of the attempts.
+New BASIS: `origin/recovery/vs1-integrated` 6695ec2, `public/assets/world/placeholder/tamer_layers/male_*_x2.png` composed with `male_manifest_x2.json` (rest + additive skin/eyes/hair/... layers, 192x288 frames, 16x4 sheet). Rules: head size, face, eyes, chin line, head position, collar and body exactly as live; only hair changes; pixel diff from the chin down = 0. Hair outline/shape is in `male_rest`, hair colour in the additive hair layer, so a new style needs rest + hair + skin edits inside the hair area.
+Live head facts (x2, idle frame): hair layer rows 9..75 (down), 13..75 (up), 21..84 (left), 21..84 (right); rest alpha starts at row 8.
