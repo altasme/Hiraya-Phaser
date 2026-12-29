@@ -4,7 +4,14 @@ SC=0.238
 OUT=S2+'template_placement/'; import os; os.makedirs(OUT,exist_ok=True)
 CH={'male':{'down':72,'up':72,'left':81,'right':81},'female':{'down':75,'up':76,'left':83,'right':83}}
 _DY={'male':{'down':4,'up':4,'left':4,'right':2},'female':{'down':4,'up':1,'left':1,'right':1}}
-def OFF(g,d): return _DY[g][d]+1+(3 if d=='up' else 0)
+def OFF(g,d): return _DY[g][d]+1+(3 if d=='up' else 0)+(1 if d in ('left','right') else 0)
+def restore_collar(comp,body,d):
+    import numpy as _np, cv2 as _cv
+    if d=='up': return comp
+    b=body[...,:3].astype(int); cream=(body[...,3]>20)&(b[...,0]>200)&(b[...,1]>190)&(b[...,2]>150)
+    c=comp[...,:3].astype(_np.uint8); hsv=_cv.cvtColor(c,_cv.COLOR_RGB2HSV).astype(float); H=hsv[...,0]*2; S=hsv[...,1]/255
+    sk=(H>8)&(H<40)&(S>0.3)
+    m=cream&sk; comp=comp.copy(); comp[m]=body[m]; return comp
 def frame_of(sheet,d): r=ROWS[d]; return np.asarray(sheet)[r*288:(r+1)*288,0:192].copy()
 def over(bg,fg):
     a=fg[...,3:4]/255.0; b=bg[...,3:4]/255.0; oa=a+b*(1-a)
@@ -15,6 +22,11 @@ def build(gender,sub,heads,hairs):
     frames={}
     for dname in ROWS:
         fr=frame_of(sheet,dname); body=fr.copy(); body[:CH[gender][dname]+1,:,3]=0     # remove old head (rows above the chin)
+        if dname!='up':   # keep the collar rise that sits above the chin row (collar overlaps the jaw in the in-game head)
+            import cv2 as _c
+            rr=fr[...,:3].astype(int); cr=((fr[...,3]>20)&(rr[...,0]>200)&(rr[...,1]>190)&(rr[...,2]>150)).astype(np.uint8); cr[CH[gender][dname]+1:]=0; cr[:CH[gender][dname]-10]=0
+            ring=(_c.dilate(cr,np.ones((3,3),np.uint8))>0)&(fr[...,3]>20)&(rr.sum(2)<330); ring[CH[gender][dname]+1:]=0; ring[:CH[gender][dname]-10]=0
+            keep=(cr>0)|ring; body[keep,3]=fr[keep,3]
         cxt=lm[dname]['cx']; mir=(dname=='left')
         ph=place_layer(head,dname,SC,CH[gender][dname]+OFF(gender,dname),(191-cxt if mir else cxt),vl[dname]['chin'],vl[dname]['cx'],mir)
         # re-centre: mirrored left uses mirrored centre
@@ -36,7 +48,7 @@ if __name__=='__main__':
             hi=L(LY+h+'.png'); row=[]; hr={}
             for d in ROWS:
                 f=frames[d]; hp=hair_frame(hi,d,gender,(191-lm[d]['cx'] if d=='left' else lm[d]['cx']),vl,d=='left')
-                comp=over(over(f['body'],f['head']),hp)
+                comp=restore_collar(over(over(f['body'],f['head']),hp),f['body'],d)
                 ys,xs=np.where(hp[...,3]>20)
                 hr[d]=dict(hair_top=int(ys.min()),hair_x0=int(xs.min()),hair_x1=int(xs.max()),clipped_top=bool(ys.min()<=0),clipped_side=bool(xs.min()<=0 or xs.max()>=191),
                            hair_below_chin=int(max(0,ys.max()-lm[d]['chin'])))

@@ -107,3 +107,8 @@ Free. Head/hair now placed so the chin row sits on the first collar/body row of 
 - 04 bob orange specks on the inner fringe edge NOT fixed (layer unchanged); 05 on female body uses the male head painting; approved female v6 head with 05 needs a hair-only painting (not available).
 - Back view short hair (01) still shows a ~2 px skin notch between collar tips (body neck art).
 - Idle x2 only, no walk sheet/gates/game check.
+
+---
+# Update 8: collar match to the in-game head (QA: side views only touched the collar at one point)
+Free. Old head (row 1) has the collar rise behind the jaw and the jaw sits on/against it. Fix: (a) the collar pixels above the chin row (rows CH-10..CH, cream + 1 px outline) are kept from the old frame instead of being cut with the old head; (b) side views drop +1 px more than the front; (c) collar cream pixels are drawn back over skin-coloured pixels of the new head (down/left/right). `collar_compare_female_oldrow_vs_03b_vs_05_x2.png` = rows: old in-game head, 03b, 05, 2x of the x2 frame. Both paths re-rendered (template_placement, onepiece).
+Not done: 04 specks, checked mainly female; male side compared less closely; front V collar slightly clipped next to long hair (05 front); idle x2 only.

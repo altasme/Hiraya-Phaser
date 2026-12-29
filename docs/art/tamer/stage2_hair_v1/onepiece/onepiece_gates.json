@@ -15,18 +15,18 @@
    "below_chin": 7
   },
   "left": {
-   "top": 23,
+   "top": 24,
    "clipped_top": false,
    "x0": 65,
    "x1": 125,
-   "below_chin": 4
+   "below_chin": 5
   },
   "right": {
-   "top": 21,
+   "top": 22,
    "clipped_top": false,
    "x0": 66,
    "x1": 126,
-   "below_chin": 2
+   "below_chin": 3
   }
  },
  "02_male_messy_sideswept": {
@@ -45,18 +45,18 @@
    "below_chin": 8
   },
   "left": {
-   "top": 19,
+   "top": 20,
    "clipped_top": false,
    "x0": 55,
    "x1": 130,
-   "below_chin": 5
+   "below_chin": 6
   },
   "right": {
-   "top": 17,
+   "top": 18,
    "clipped_top": false,
    "x0": 61,
    "x1": 136,
-   "below_chin": 3
+   "below_chin": 4
   }
  },
  "04_female_bob_longfringe": {
@@ -105,18 +105,18 @@
    "below_chin": 10
   },
   "left": {
-   "top": 24,
+   "top": 25,
    "clipped_top": false,
    "x0": 69,
    "x1": 129,
-   "below_chin": 9
+   "below_chin": 10
   },
   "right": {
-   "top": 22,
+   "top": 23,
    "clipped_top": false,
    "x0": 62,
    "x1": 122,
-   "below_chin": 7
+   "below_chin": 8
   }
  },
  "05f_long_loose_first_gen_female_head": {

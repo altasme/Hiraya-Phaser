@@ -40,8 +40,8 @@ for name,fn,g in STY:
     cells=[]; info={}
     for d in ROWS:
         mir=(d=='left'); cxt=(191-lm[d]['cx'] if mir else lm[d]['cx'])
-        dy=collar_dy(frames[d],cxt,CH[g][d]); hp=place_layer(rgba,d,SC,CH[g][d]+dy+1+(3 if d=='up' else 0),cxt,vl[d]['chin'],vl[d]['cx'],mir)
-        f=frames[d]; comp=over(f['body'],hp)
+        dy=collar_dy(frames[d],cxt,CH[g][d]); hp=place_layer(rgba,d,SC,CH[g][d]+dy+1+(3 if d=='up' else 0)+(1 if d in ('left','right') else 0),cxt,vl[d]['chin'],vl[d]['cx'],mir)
+        f=frames[d]; from run_place import restore_collar; comp=restore_collar(over(f['body'],hp),f['body'],d)
         if not (hp[...,3]>20).any(): print('EMPTY',name,d,rgba[...,3].sum()//255); continue
         ys,xs=np.where(hp[...,3]>20); info[d]=dict(top=int(ys.min()),clipped_top=bool(ys.min()<=0),x0=int(xs.min()),x1=int(xs.max()),below_chin=int(max(0,ys.max()-lm[d]['chin'])))
         Image.fromarray(comp).save(OP+f'{name}_{d}_idle_x2.png')
