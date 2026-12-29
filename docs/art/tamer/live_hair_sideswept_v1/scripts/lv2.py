@@ -28,6 +28,9 @@ def process(name):
     ring=(cv2.dilate(live_hair.astype(np.uint8),np.ones((5,5),np.uint8))>0)&(K<=20)&(E<=10)&(R[...,3]>0)&(~live_hair)
     ring[CHIN+1:]=False
     live_hair=live_hair|ring          # old hair outline ring (lives in rest) counts as old hair
+    _er=np.where((E>10).any(1))[0]; _ER=int(_er.max())+1 if len(_er) else 999
+    FACE=(K>20)&(np.arange(96)[:,None]>=_ER)   # skin-layer pixels at/below the brow line = face (mouth, cheeks): live, untouched
+    live_hair&=~FACE
     live_hair[CHIN+1:]=False          # rows below the chin row are never touched
     live_nonbg=R[...,3]>0
     keep=(~live_hair)&live_nonbg&(np.abs(o-LC[...,:3].astype(np.float32)).max(2)<55)&(~bg)
@@ -43,7 +46,10 @@ def process(name):
     touch&=~((~live_hair)&live_nonbg&(~hairish))
     prot=cv2.dilate((E>10).astype(np.uint8),np.ones((5,5),np.uint8))>0
     touch&=~prot
+    touch&=~FACE
     touch[CHIN+1:]=False
+    eyerows=np.where((E>10).any(1))[0]; ER=int(eyerows.min())-4 if len(eyerows) else 50
+    touch&=~((~live_hair)&live_nonbg&(np.arange(96)[:,None]>=ER))   # face below the brow line is live, never touched
     # background
     t_bg=touch&bg; Rn[t_bg]=0
     # hair mass / outline
@@ -61,7 +67,10 @@ def process(name):
     inv=(~N).astype(np.uint8); n2,l2,s2,_=cv2.connectedComponentsWithStats(inv,connectivity=4)
     for i in range(1,n2):
         if s2[i,4]<30: N|=(l2==i)
-    N&=touch|N   # stay inside editable zone
+    N=cv2.GaussianBlur(N.astype(np.float32),(0,0),1.0)>0.5   # smooth stair-steps
+    N&=touch|(~live_nonbg)|live_hair
+    N&=~((~live_hair)&live_nonbg&(np.arange(96)[:,None]>=ER))
+    N&=~FACE
     N&=~prot; N[CHIN+1:]=False
     touch|=N
     # smooth 1 px outline in the live hair outline colour (live edge median 35,16,12)

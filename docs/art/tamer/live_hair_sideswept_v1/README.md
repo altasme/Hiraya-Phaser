@@ -23,3 +23,6 @@ Remaining: a very small dark notch (a few px) at the temple end of the fringe in
 
 ## Update 3 (QA on cff0c8d: pure-black pixels)
 Cause: pixels with alpha>0 where rest=0, hair grey=0, skin=0 composed to pure black. Fix: every composed pixel with max RGB<12 and alpha>128 that was not black in live is set in rest to the outline colour (35,16,12). Gate (max RGB<12, alpha>128, head rows, idle col 0), live vs new: down 7/7, up 1/0, left 4/4, right 4/4 (before fix new was 20/21/46/46). Below-chin diff still 0.
+
+## Update 4 (QA on 5eccd1b: faint smile, stair-stepped outline, side smudge)
+(1) Smile: cause = the live hair layer also holds the mouth pixels, so they counted as old hair and were repainted. Fix: skin-layer pixels below the eye rows (front/sides) are face and never touched; mouth region diff vs live now 1 px (was ~8). (2) Outline: hair mask smoothed (gaussian 1.0, threshold 0.5) before the 1 px outline ring is built; still pixel-stepped, softer than before but not equal to live's hand edge. (3) Side smudge: face pixels at/below the brow line (eyes top - 4) are never touched; the smudge is much reduced, a few dark specks remain at the fringe/brow edge. Gates unchanged: pure-black px 7/0/4/4 (live 7/1/4/4), below chin diff 0.
