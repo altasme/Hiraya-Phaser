@@ -1,10 +1,11 @@
+// @ts-nocheck (pixel-loop test reading the shipped layer files)
 // Male side-swept hair (unit test, reads the shipped layer files; also writes e2e/out_hair2/*.png for a look)
 // Male side-swept hair (hair style 2, ART 135b810): composes style 1 and style 2 from the shipped layer files for walk x1, walk x2 and run x1 and checks the files are drop-in: same sheet size, only the head differs, nothing below the torso line changes, every frame of every direction changed. Writes e2e/out_hair2/*.png for a look. Run: node e2e/hair2_check.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { decodePng } from "../../src/world/png";
-import { composeSheet, SLOTS } from "../../src/world/compose";
+import { composeSheet, SLOTS, type LayerSet, type Slot } from "../../src/world/compose";
 const OUT = "e2e/out_hair2"; mkdirSync(OUT, { recursive: true });
 const R = "public/assets/world/placeholder/"; const step = (n, ok, d = "") => { expect(ok, n + (d ? " - " + d : "")).toBe(true); };
 const png = (w, h, rgba) => { const crcT = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; }); const crc = (b) => { let c = -1; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
@@ -17,9 +18,9 @@ describe("male hair style 2 (side-swept) layer files", () => { for (const [name,
   const man = JSON.parse(readFileSync(`${R}${dir}male_manifest${sfx}.json`, "utf8")); const [W, H] = man.sheet, [fw, fh] = man.frame, cols = man.columns;
   const lay = (slot) => man.layers.find((l) => l.slot === slot).file;
   const rest1 = await px(R + dir + man.rest.file), rest2 = await px(R + dir + "hair2/" + man.rest.file);
-  const g1 = {}, g2 = {}; for (const s of SLOTS) { const a = grey1(await px(R + dir + lay(s))); g1[s] = a; g2[s] = (s === "hair" || s === "skin") ? grey1(await px(R + dir + "hair2/" + lay(s))) : a; }
+  const g1 = {} as Record<Slot, Uint8Array>, g2 = {} as Record<Slot, Uint8Array>; for (const s of SLOTS) { const a = grey1(await px(R + dir + lay(s))); g1[s] = a; g2[s] = (s === "hair" || s === "skin") ? grey1(await px(R + dir + "hair2/" + lay(s))) : a; }
   const look = { gender: "male", skin: 1, hairStyle: 1, hairColor: 1, eyeStyle: 1, eyeColor: 1, facialHair: 0, top: 1, pants: 1, shoes: 1 };
-  const a = composeSheet({ rest: rest1, grey: g1 }, man, look), b = composeSheet({ rest: rest2, grey: g2 }, man, { ...look, hairStyle: 2 });
+  const a = composeSheet({ rest: rest1, grey: g1 } as LayerSet, man, look), b = composeSheet({ rest: rest2, grey: g2 } as LayerSet, man, { ...look, hairStyle: 2 });
   step(`${name}: style 2 files are the same size as style 1 (${W}x${H}, frame ${fw}x${fh})`, rest2.length === rest1.length && a.length === b.length);
   let below = 0, headChanged = 0, frames = 0, framesChanged = 0, minFrame = 1e9; const bandTop = Math.round(fh * 0.62);
   for (let f = 0; f < cols * (H / fh); f++) { const ox = (f % cols) * fw, oy = Math.floor(f / cols) * fh; let ch = 0;
