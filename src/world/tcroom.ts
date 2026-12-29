@@ -4,63 +4,63 @@
 export const TC_SIZE = { w: 36, h: 20 } as const, TC_TILE = 64;
 export const TC_ENTRANCE = { x: 17, y: 17 } as const;
 /** [x, y, w, h] in tiles; 1 = solid */
-export const TC_BLOCKED: ReadonlyArray<readonly [number, number, number, number]> = [[0, 0, 36, 1], [0, 0, 1, 20], [35, 0, 1, 20], [0, 0, 13, 6], [4, 6, 6, 1], [10, 0, 3, 9], [13, 0, 11, 11], [24, 0, 12, 2], [24, 2, 3, 4], [24, 6, 5, 3], [27, 2, 6, 7], [31, 1, 3, 2], [30, 5, 6, 6], [33, 2, 2, 3], [26, 11, 4, 1], [8, 7, 2, 3], [1, 7, 3, 3], [3, 10, 6, 4], [1, 11, 1, 3], [9, 11, 1, 1], [4, 14, 6, 2], [1, 14, 3, 3], [10, 15, 3, 2], [14, 16, 1, 1], [22, 16, 1, 1], [23, 15, 3, 2], [28, 13, 6, 3], [34, 12, 1, 5], [0, 18, 15, 2], [21, 18, 15, 2]];
-export const TC_DOORS: ReadonlyArray<readonly [number, number]> = [[15, 18], [16, 18], [17, 18], [18, 18], [19, 18], [20, 18], [15, 19], [16, 19], [17, 19], [18, 19], [19, 19], [20, 19]];
-export interface TcPoint { id: string; x: number; y: number; kind: 'recover' | 'decor'; text: string }
+export const TC_BLOCKED: ReadonlyArray<readonly [number, number, number, number]> = [[0,0,36,1],[0,0,1,20],[35,0,1,20],[0,0,13,7],[4,5,6,2],[10,0,3,9],[13,0,10,9],[13,9,10,1],[22,0,2,9],[23,0,12,5],[24,5,5,4],[29,5,1,3],[30,5,5,6],[27,10,4,2],[34,10,1,6],[28,13,5,3],[23,14,2,2],[23,16,3,2],[22,16,1,2],[0,17,15,3],[21,17,15,3],[13,16,1,2],[10,15,3,3],[11,14,2,1],[1,6,3,3],[0,7,2,3],[4,8,2,2],[3,9,5,1],[3,9,1,4],[4,10,3,2],[7,9,1,3],[8,6,1,3],[8,10,1,3],[1,11,2,2],[0,13,4,3],[4,14,5,2],[0,16,4,1],[33,16,2,1]];
+export const TC_DOORS: ReadonlyArray<readonly [number, number]> = [[15,18],[16,18],[17,18],[18,18],[19,18],[20,18]];
+export interface TcPoint { id: string; x: number; y: number; kind: 'recover' | 'decor' | 'computer'; text: string }
 export const TC_POINTS: readonly TcPoint[] = [
  {
   "id": "reception",
   "x": 18,
-  "y": 11,
+  "y": 9,
   "kind": "recover",
   "text": "Reception: rest here and your Beasts recover."
  },
  {
   "id": "healing_fountain",
   "x": 26,
-  "y": 9,
+  "y": 8,
   "kind": "recover",
   "text": "The fountain glows softly. Your Beasts will recover here."
  },
  {
   "id": "shop",
   "x": 32,
-  "y": 11,
+  "y": 10,
   "kind": "decor",
   "text": "The shop counter is closed for now. PH_ Come back later."
  },
  {
   "id": "terminal",
-  "x": 9,
-  "y": 10,
-  "kind": "decor",
-  "text": "A blue kiosk hums quietly. PH_ Nothing to read yet."
+  "x": 8,
+  "y": 8,
+  "kind": "computer",
+  "text": "The kiosk wakes. Your Beastiary is on its screen."
  },
  {
   "id": "crystal_case",
   "x": 6,
-  "y": 16,
+  "y": 15,
   "kind": "decor",
   "text": "Four crystals glow in the display case. PH_ Each one hums a different note."
  },
  {
   "id": "notice_board",
   "x": 30,
-  "y": 16,
+  "y": 15,
   "kind": "decor",
   "text": "The notice board shows a map of the Hiraya Wildlands. PH_"
  },
  {
   "id": "lounge",
-  "x": 9,
-  "y": 13,
+  "x": 5,
+  "y": 11,
   "kind": "decor",
   "text": "Soft seats and a low table. PH_ A good place to wait out a long journey."
  },
  {
   "id": "stairs",
-  "x": 24,
-  "y": 12,
+  "x": 29,
+  "y": 7,
   "kind": "decor",
   "text": "The stairs are closed. PH_"
  }
@@ -74,6 +74,8 @@ const doors = new Set<number>(TC_DOORS.map(([x, y]) => key(x, y)));
 /** A tile the Tamer may stand on: inside the room, not solid. The door tiles are walkable (they are the way out). */
 export const tcWalkable = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < TC_SIZE.w && y < TC_SIZE.h && (!blocked.has(key(x, y)) || doors.has(key(x, y)));
 export const tcIsDoor = (x: number, y: number): boolean => doors.has(key(x, y));
+/** Leaving: pressing down on the threshold tile (the last floor tile before the lintel and doors) takes the Tamer out, so the sprite is never drawn over the door frame. */
+export const tcLeavesDown = (x: number, y: number): boolean => y === 17 && x >= 15 && x <= 20;
 /** The interaction point within reach (Chebyshev 1 of its standing tile), nearest first. */
 export function tcPointNear(x: number, y: number, reach = 1): TcPoint | null {
   let best: TcPoint | null = null, bd = 1e9;

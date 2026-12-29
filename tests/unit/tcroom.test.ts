@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { TC_ENTRANCE, TC_POINTS, TC_SIZE, tcIsDoor, tcPointNear, tcWalkable } from '../../src/world/tcroom';
+import { TC_ENTRANCE, TC_POINTS, TC_SIZE, tcIsDoor, tcLeavesDown, tcPointNear, tcWalkable } from '../../src/world/tcroom';
 
 describe('Tamer Center room grid (DES interior_v2)', () => {
   it('the entrance and every standing tile of an interaction point are walkable', () => {
     expect(tcWalkable(TC_ENTRANCE.x, TC_ENTRANCE.y)).toBe(true);
-    for (const p of TC_POINTS) expect(tcWalkable(p.x, p.y), p.id).toBe(true);
+    for (const p of TC_POINTS) { let ok = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (tcWalkable(p.x + dx, p.y + dy) && tcPointNear(p.x + dx, p.y + dy)?.id === p.id) ok = true; expect(ok, p.id + ' has a standing tile within reach').toBe(true); }   // objects (counter, terminal, cases) are solid: the Tamer stands beside them
   });
   it('walls and the outside of the room are solid; the door tiles are the way out', () => {
     expect(tcWalkable(0, 5)).toBe(false); expect(tcWalkable(-1, 5)).toBe(false); expect(tcWalkable(TC_SIZE.w, 5)).toBe(false);
-    expect(tcIsDoor(17, 19)).toBe(true); expect(tcWalkable(17, 19)).toBe(true); expect(tcIsDoor(17, 17)).toBe(false);
+    expect(tcIsDoor(17, 18)).toBe(true); expect(tcIsDoor(17, 17)).toBe(false); expect(tcLeavesDown(17, 17)).toBe(true); expect(tcLeavesDown(14, 17)).toBe(false); expect(tcWalkable(17, 17)).toBe(true); expect(tcWalkable(14, 17)).toBe(false);
+    for (const [x, y] of [[18, 9], [8, 7], [26, 6], [32, 8], [6, 14], [30, 14]] as const) expect(tcWalkable(x, y), `solid object tile ${x},${y}`).toBe(false);   // counter, kiosk, fountain, shop, case, board
+    for (const [x, y] of [[18, 12], [16, 10], [24, 10], [5, 12], [10, 9], [18, 16]] as const) expect(tcWalkable(x, y), `open floor/rug tile ${x},${y}`).toBe(true);
   });
   it('the entrance connects to the doors and to reception by walking', () => {
     const seen = new Set<string>(), q: Array<[number, number]> = [[TC_ENTRANCE.x, TC_ENTRANCE.y]]; seen.add(`${TC_ENTRANCE.x},${TC_ENTRANCE.y}`);
     while (q.length) { const [x, y] = q.shift()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const nx = x + dx, ny = y + dy, k = `${nx},${ny}`; if (!seen.has(k) && tcWalkable(nx, ny)) { seen.add(k); q.push([nx, ny]); } } }
-    expect(seen.has('17,19')).toBe(true);
-    for (const id of ['reception', 'healing_fountain']) { const p = TC_POINTS.find((o) => o.id === id)!; expect(seen.has(`${p.x},${p.y}`), id).toBe(true); }
+    expect(seen.has('17,17')).toBe(true);
+    for (const p of TC_POINTS) { let ok = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (seen.has(`${p.x + dx},${p.y + dy}`) && tcPointNear(p.x + dx, p.y + dy)?.id === p.id) ok = true; expect(ok, p.id + ' reachable').toBe(true); }
   });
   it('recovery is only at reception and the fountain; points are found within reach 1', () => {
     expect(TC_POINTS.filter((p) => p.kind === 'recover').map((p) => p.id).sort()).toEqual(['healing_fountain', 'reception']);
-    expect(tcPointNear(18, 11)?.id).toBe('reception'); expect(tcPointNear(17, 17)).toBeNull();
+    expect(tcPointNear(18, 10)?.id).toBe('reception'); expect(TC_POINTS.filter((p) => p.kind === 'computer').map((p) => p.id)).toEqual(['terminal']); expect(tcPointNear(17, 17)).toBeNull();
   });
 });

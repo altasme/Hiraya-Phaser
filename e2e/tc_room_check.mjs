@@ -50,8 +50,9 @@ try {
   await page.screenshot({ path: `${OUT}/01_room_entrance.png` });
   for (let i = 0; i < 20; i++) await press("ArrowLeft"); const sl = await st();
   step("walking left stops at a solid tile (not through the wall)", sl.cx - sl.ox >= 1 && sl.cx - sl.ox < 17 && tcWalkable(sl.cx - sl.ox, sl.cy) && !tcWalkable(sl.cx - sl.ox - 1, sl.cy), JSON.stringify(sl));
-  step("the Tamer walks to reception (18,11)", await goTo(18, 11));
-  for (let i = 0; i < 3; i++) await press("ArrowUp"); const sw = await st(); step("the counter is solid (cannot walk through it)", sw.cy === 11);
+  step("the Tamer walks to the counter (18,10), the tile in front of reception", await goTo(18, 10));
+  for (let i = 0; i < 3; i++) await press("ArrowUp"); const sw = await st(); step("the straight reception counter (row 9) is solid: cannot walk through it, but the Tamer stands right at it", sw.cy === 10);
+  { const sz = await sc(() => { const s = window.__hiraya.scene; return { sx: s.sprite.scaleX, tex: s.sprite.texture.key, h: s.sprite.displayHeight }; }); step("the Tamer is drawn 1.35x larger in the room (2x sheet at 0.675, or the 1x sheet at 1.35)", (Math.abs(sz.sx - 0.675) < 0.01 && /^tamer2_/.test(sz.tex)) || Math.abs(sz.sx - 1.35) < 0.01, JSON.stringify(sz)); }
   step("a Recover button appears at reception", !!(await whereOn(page, "tc-point-reception"))); await page.screenshot({ path: `${OUT}/02_reception.png` });
   await page.keyboard.press("e");
   step("E at reception opens the existing recovery screen (Tamer Center)", await until(async () => (await st()).panel, 8000)); await sleep(1500); await page.screenshot({ path: `${OUT}/03_recovery_screen.png` });
@@ -60,8 +61,14 @@ try {
   const atCase = await goTo(6, 16); await page.keyboard.press("e"); await sleep(700); await page.screenshot({ path: `${OUT}/04b_crystal_case.png` });
   step("a decor point (crystal case) is reachable and says a line, no recovery screen", atCase && !(await st()).panel);
   await goTo(13, 16); await sleep(400); await page.screenshot({ path: `${OUT}/04c_beside_plant.png` });
-  await goTo(17, 17); await press("ArrowDown"); await press("ArrowDown");
-  step("walking out through the door leaves the room back to the town", await until(async () => !(await st()).room, 8000));
+  { const atTerm = await goTo(8, 9); step("the computer (kiosk) is reachable and offers 'Use computer'", atTerm && !!(await whereOn(page, "tc-point-terminal")));
+    await page.keyboard.press("e"); step("E at the computer opens the Beastiary", await until(async () => (await st()).panel && (await sc(() => window.__hiraya.scene.scene.get("UI").screenName)) === "collection", 8000)); await sleep(1200); await page.screenshot({ path: `${OUT}/04d_computer_beastiary.png` });
+    step("closing the Beastiary from the computer returns to the menu (Formation is one tap away)", await (async () => { await sc(() => { const u = window.__hiraya.scene.scene.get("UI"); u.back(); }); return until(async () => (await sc(() => window.__hiraya.scene.scene.get("UI").screenName)) === "hub", 5000); })());
+    await sc(() => { const s = window.__hiraya.scene; s.scene.stop("UI"); s.panelOpen = false; }); await sleep(500); }
+  await goTo(17, 17); const maxCy = []; const poll = setInterval(() => { st().then((s) => { if (s.room) maxCy.push(s.cy); }).catch(() => {}); }, 40); await press("ArrowDown");
+  step("pressing down on the threshold (17,17) leaves the room back to the town", await until(async () => !(await st()).room, 8000)); clearInterval(poll);
+  step("the Tamer never steps onto the door row (no drawing over the lintel and doors)", Math.max(...maxCy) <= 17, JSON.stringify([...new Set(maxCy)]));
+  step("outside again the Tamer is drawn at normal size", (await sc(() => window.__hiraya.scene.sprite.scaleX)) === 1);
   const t2 = await sc(() => { const s = window.__hiraya.scene, c = window.__hiraya.ctl; return { tx: s.tamer.cx, ty: s.tamer.cy, sx: c.x, sy: c.y, nb: s.cameras.main.getBounds().x }; });
   step("outside again: the Tamer is on the town door tile the server has, camera bounds are the town's", t2.tx === t2.sx && t2.ty === t2.sy && t2.nb === 0, JSON.stringify(t2)); await sleep(500); await page.screenshot({ path: `${OUT}/05_back_in_town.png` });
   const pos1 = (await sql(`select pos_x x, pos_y y from tamers where account_id = '${acct}'`))[0];

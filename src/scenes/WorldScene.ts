@@ -18,7 +18,7 @@ import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
-import { TC_ENTRANCE, TC_OCCLUDERS, TC_SIZE, tcIsDoor, tcPointNear, tcWalkable, type TcPoint } from '../world/tcroom';
+import { TC_ENTRANCE, TC_OCCLUDERS, TC_SIZE, tcIsDoor, tcLeavesDown, tcPointNear, tcWalkable, type TcPoint } from '../world/tcroom';
 import { nameOf, plainName } from '../data/names';
 import { errorText } from '../world/reasons';
 import { str } from '../data/gamedata';
@@ -28,6 +28,7 @@ import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '
 const T = 64;
 /** The Tamer Center is a walkable single-player room (client-only; the server keeps the Tamer on the town door). DEFAULT ON in the test build (Director: release to all testers); ?tcroom=0 = the old Enter screen (rollback). */
 const TC_ROOM: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tcroom') !== '0';
+const ROOM_TAMER_SCALE = 1.35;
 const TC_BASE = (import.meta.env.BASE_URL ?? '/') + 'assets/world/tamercenter/';
 const WATER_FPS = 5;
 // Town v2 constants, ported 1:1 from the approved Godot TownArt (frozen baseline).
@@ -341,6 +342,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.room) {   // inside the Tamer Center room: local grid only, the server is not asked
       if (this.panelOpen) return null;
       const dx = d === 'left' ? -1 : d === 'right' ? 1 : 0, dy = d === 'up' ? -1 : d === 'down' ? 1 : 0, ox = this.room.ox;
+      if (d === 'down' && tcLeavesDown(this.tamer.cx - ox, this.tamer.cy)) { this.exitRoom(); return null; }   // QA/Director: leave from the threshold tile, before the Tamer could be drawn over the lintel and doors
       return tcWalkable(this.tamer.cx - ox + dx, this.tamer.cy + dy) ? { x: this.tamer.cx + dx, y: this.tamer.cy + dy } : null;
     }
     if (this.encLock) return null;
@@ -433,7 +435,7 @@ export class WorldScene extends Phaser.Scene {
     services.flow.confirm();
   }
   private dropped = false;
-  private walkKey = ''; private runKey = '';
+  private walkKey = ''; private runKey = ''; private walk2Key = ''; private statusShown = ''; private statusFade?: Phaser.Time.TimerEvent;
   private tr: Transition | null = null; private entryFailed = false; private restNotice = '';
   /** the server refused the battle while the transition ran (for example invalid_formation): cancel it safely, show why, and send the player to the formation menu */
   private entryRefused(code: string): void {
@@ -486,7 +488,8 @@ export class WorldScene extends Phaser.Scene {
 
   private refreshHud(): void {
     if (!this.status) return;
-    const ctl = services.ctl; this.status.setText(ctl.status).setVisible(!!ctl.status);   // empty (the usual case for players) draws no dark box
+    const ctl = services.ctl; this.status.setText(ctl.status).setVisible(!!ctl.status).setAlpha(1);
+    if (ctl.status !== this.statusShown) { this.statusShown = ctl.status; this.statusFade?.remove(); const s0 = ctl.status; if (s0 && /go that way|standing there|edge of the map/i.test(s0)) this.statusFade = this.time.delayedCall(1500, () => { if (ctl.status === s0) { this.tweens.add({ targets: this.status, alpha: 0, duration: 260, onComplete: () => { if (ctl.status === s0) { ctl.status = ''; this.statusShown = ''; this.status.setText('').setVisible(false).setAlpha(1); } } }); } }); }   // QA: a blocked-move message fades after about 1.5 s   // empty (the usual case for players) draws no dark box
     if (habitatAt(services.data.region, ctl.x, ctl.y) === 'hab_river_lake') this.riverSeen = true;
     this.refreshBeasts();
     const key = objectiveKey({ beasts: this.beastCache, npcs: ctl.npcs, pois: ctl.pois, ...inferProgress(this.beastCache, ctl.npcs, ctl.pois), riverReached: this.riverSeen });
@@ -516,7 +519,7 @@ export class WorldScene extends Phaser.Scene {
     list.forEach((b, i) => {
       const x = 14 * k + r + i * (r * 2 + 8), col = ACCENT[b.element] ?? ACCENT.none, key = `${b.speciesId}_p`;
       const g = this.add.graphics(); g.fillStyle(0x12363c, 0.92).fillCircle(x, y, r).lineStyle(3, b.ready ? col : 0x6f8582, 1).strokeCircle(x, y, r); box.add(g);
-      if (!this.textures.exists(key) && hasArt(b.speciesId) && !this.load.isLoading()) { this.load.image(key, portraitUrl(b.speciesId)); this.load.once('complete', () => { this.partySig = ''; this.layoutParty(); }); this.load.start(); }
+      if (!this.textures.exists(key) && hasArt(b.speciesId)) { if (!this.load.isLoading()) { this.load.image(key, portraitUrl(b.speciesId)); this.load.once('complete', () => { this.partySig = ''; this.layoutParty(); }); this.load.start(); } else this.time.delayedCall(500, () => { this.partySig = ''; this.layoutParty(); }); }   // QA: while another load is running the portrait was never requested again (green type icon stayed): retry
       if (this.textures.exists(key)) { const im = this.add.image(x, y - 1, key); im.setScale((r * 1.5) / Math.max(im.width, im.height)); box.add(im); }
       else box.add(glyph(this, b.element, x, y - 1, r * 1.1, col));
       const w = r * 1.6, f = Phaser.Math.Clamp(b.hp / Math.max(1, b.maxHp), 0, 1);
@@ -540,7 +543,7 @@ export class WorldScene extends Phaser.Scene {
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
     if (this.room) {   // inside the room: only the interaction point in reach (the town's Talk / Investigate buttons do not apply here)
       const p = this.roomPoint(), bw = UI_TEST ? Math.min(300 * k + 40, width * 0.42) : Math.min(420 * k, width * 0.6), x = UI_TEST ? width - 14 * k - bw / 2 : width / 2;
-      if (p) { const b = kitButton(this, x, height - (UI_TEST ? 40 : 44) * k, p.kind === 'recover' ? 'Recover your Beasts' : 'Look', bw, Math.max(44, 44 * k), () => this.usePoint(p), UI_TEST ? 'amber' : 'primary', true); b.setName('tc-point-' + p.id); box.add(b); }
+      if (p) { const b = kitButton(this, x, height - (UI_TEST ? 40 : 44) * k, p.kind === 'recover' ? 'Recover your Beasts' : p.kind === 'computer' ? 'Use computer' : 'Look', bw, Math.max(44, 44 * k), () => this.usePoint(p), UI_TEST ? 'amber' : 'primary', true); b.setName('tc-point-' + p.id); box.add(b); }
       this.fixHud(); return;
     }
     const n = ctl.nearby(); let y = height - (UI_TEST ? 40 : 44) * k; const bw = UI_TEST ? Math.min(300 * k + 40, width * 0.42) : Math.min(420 * k, width * 0.6), x = UI_TEST ? width - 14 * k - bw / 2 : width / 2;   // direction A: the action buttons are amber and sit bottom-right, the d-pad is bottom-left
@@ -591,6 +594,7 @@ export class WorldScene extends Phaser.Scene {
   private room?: { ox: number; objs: Phaser.GameObjects.GameObject[]; busy: boolean };
   private roomPoint(): TcPoint | null { return this.room ? tcPointNear(Math.round(this.tamer.rx) - this.room.ox, Math.round(this.tamer.ry)) : null; }
   private usePoint(p: TcPoint): void {
+    if (p.kind === 'computer') { this.openUi('collection', { fromHub: true }); return; }   // Director/QA: the terminal opens the Beastiary; its Close returns to the menu, where Formation (party) is one tap away
     if (p.kind === 'recover') { this.openUi('tamercenter'); return; }   // reception and fountain: the existing recovery screen (same server calls as before)
     toast(this, p.text.replace(/PH_ ?/g, ''), 3200, 'info');
   }
@@ -601,6 +605,7 @@ export class WorldScene extends Phaser.Scene {
     this.tamer.held = ''; this.tamer.clearQueue(); this.touchDir = ''; this.route = [];
     const all: Array<[string, string]> = [['tc_bg', TC_BASE + 'bg.webp']]; for (const o of TC_OCCLUDERS) all.push(['tc_' + o.id, TC_BASE + 'occ/' + o.id + '.png']);
     const need = all.filter(([k]) => !this.textures.exists(k));
+    if (CREATOR_TEST && services.myLook && !this.walk2Key) { const lk = services.myLook; void preloadLayers(lk.gender, 2).then(() => { const k2 = ensureLookTexture(this, lk, 2); if (k2 !== 'tamer') this.walk2Key = k2; }, () => { /* no 2x sheet: the 1x one is scaled */ }); }
     const go = (): void => {
       if (this.room !== room) return;
       objs.push(this.add.image(ox * T, 0, 'tc_bg').setOrigin(0).setDepth(0));
@@ -613,13 +618,14 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeOut(160, 0, 0, 0);
     this.time.delayedCall(180, () => { if (need.length === 0) { go(); return; } for (const [k, u] of need) this.load.image(k, u); this.load.once('complete', go); this.load.start(); });
   }
+  private exitRoom(): void { const room = this.room; if (!room || room.busy || this.panelOpen) return; room.busy = true; this.tamer.held = ''; this.cameras.main.fadeOut(180, 0, 0, 0); this.time.delayedCall(200, () => { if (this.room === room) this.leaveRoom(); }); }
   /** Back to the town door tile the server still has the Tamer on. */
   private leaveRoom(silent = false): void {
     const room = this.room; if (!room) return;
     this.room = undefined; room.objs.forEach((o) => o.destroy());
     const a = this.art, ctl = services.ctl;
     this.cameras.main.setBounds(0, 0, a.size_tiles[0] * T, a.size_tiles[1] * T);
-    this.tamer.clearQueue(); this.tamer.held = ''; this.tamer.teleport(ctl.x, ctl.y); this.tamer.facing = 'down';
+    this.tamer.clearQueue(); this.tamer.held = ''; this.tamer.teleport(ctl.x, ctl.y); this.tamer.facing = 'down'; this.sprite.setScale(1);
     this.minimap?.root.setVisible(true); this.nearbyKey = ''; this.layoutHud();
     if (!silent) this.cameras.main.fadeIn(220, 0, 0, 0);
   }
@@ -651,7 +657,8 @@ export class WorldScene extends Phaser.Scene {
     const ph0 = this.tamer.walkPhase; this.tamer.update(time, realDt);
     if (this.tamer.movedNow && Math.floor(this.tamer.walkPhase * 2) !== Math.floor(ph0 * 2)) footstep();   // ?audio=test only: a step at phase 0 and 0.5
     const px = (this.tamer.rx + 0.5) * T, py = (this.tamer.ry + 0.5) * T;
-    const wantKey = this.tamer.running && this.runKey ? this.runKey : this.walkKey; if (this.walkKey && this.sprite.texture.key !== wantKey) this.sprite.setTexture(wantKey);
+    const inRoom = !!this.room, wantKey = this.tamer.running && this.runKey ? this.runKey : inRoom && this.walk2Key ? this.walk2Key : this.walkKey; if (this.walkKey && this.sprite.texture.key !== wantKey) this.sprite.setTexture(wantKey);
+    this.sprite.setScale(!inRoom ? 1 : wantKey === this.walk2Key ? ROOM_TAMER_SCALE / 2 : ROOM_TAMER_SCALE);   // Director: the Tamer reads small in the room: 1.35x there only (the 2x sheet while walking so it stays sharp; the 1x run sheet scaled up), feet stay on the tile
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
     if (this.room) {   // the room: no canopies, grass, mist or minimap; stepping onto a door tile leaves (after the fade)

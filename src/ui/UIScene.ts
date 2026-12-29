@@ -25,7 +25,7 @@ import type { ApiResult, Beast, BattleResult, BattleView, RecoveryCenter, RowNam
 export type ScreenName = 'login' | 'register' | 'creation' | 'starter' | 'collection' | 'formation' | 'tamercenter' | 'wallet' | 'harvest' | 'result' | 'dialogue' | 'quest' | 'hub';
 export const SCREENS: ScreenName[] = ['login', 'register', 'creation', 'starter', 'collection', 'formation', 'tamercenter', 'wallet', 'harvest', 'result', 'dialogue', 'quest', 'hub'];
 
-interface Init { screen?: ScreenName; overlay?: boolean; npcId?: string; setup?: BattleView; source?: string; result?: ResultData; beastId?: string }
+interface Init { screen?: ScreenName; overlay?: boolean; npcId?: string; setup?: BattleView; source?: string; result?: ResultData; beastId?: string; fromHub?: boolean }
 export interface ResultData { view: BattleView; beastsBefore: Record<string, number>; npcName?: string }
 
 /** Starter one-liners are ART's/Godot's shipped wording (not server data). */
@@ -171,7 +171,7 @@ export class UIScene extends Phaser.Scene {
   }
   private busyBtn(btn: Phaser.GameObjects.Container, on: boolean): void { btn.setAlpha(on ? 0.55 : 1); }
   private closeBtn(p: Phaser.GameObjects.Container, w: number, h: number, k: number, label = 'Close', fn: () => void = () => this.close()): void { p.add(button(this, w / 2 - 70 * k, -h / 2 + 34 * k, label, 100 * k, 38 * k, fn, 'secondary').setName('close')); }
-  private back(): void { if (this.overlay && this.init0.screen === 'hub') void this.show('hub'); else this.close(); }
+  private back(): void { if (this.overlay && (this.init0.screen === 'hub' || this.init0.fromHub)) void this.show('hub'); else this.close(); }
 
   // ---- account ------------------------------------------------------------------------------------------------------------------------------------------------
   s_login(W: number, H: number, k: number): void {
