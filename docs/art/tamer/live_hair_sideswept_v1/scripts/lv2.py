@@ -72,6 +72,9 @@ def process(name):
     N&=~((~live_hair)&live_nonbg&(np.arange(96)[:,None]>=ER))
     N&=~FACE
     N&=~prot; N[CHIN+1:]=False
+    nb=cv2.boxFilter(N.astype(np.float32),-1,(3,3),normalize=False)
+    N|=(~N)&touch&(~bg)&(nb>=6)&(~prot)&(~FACE)      # isolated light specks inside the fringe edge become hair
+    N[CHIN+1:]=False
     touch|=N
     # smooth 1 px outline in the live hair outline colour (live edge median 35,16,12)
     er=cv2.erode(N.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3)))>0
@@ -87,6 +90,9 @@ def process(name):
     # grey encoding of hair mass
     Lc_live=lum(LC[...,:3].astype(np.float32))[live_hair&(Hh>40)].mean(); Lm=Hh[live_hair&(Hh>40)].mean(); ratio=Lm/Lc_live
     Rn[keepline&touch,:3]=o[keepline&touch].astype(np.uint8); Rn[keepline&touch,3]=255; Hn[keepline&touch]=0; Kn[keepline&touch]=0
+    aa=(cv2.dilate(ol.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3)))>0)&bg&(~N)&(~live_nonbg|live_hair)&(~prot)
+    aa[CHIN+1:]=False
+    Rn[aa,:3]=np.array([35,16,12],np.uint8); Rn[aa,3]=70; Hn[aa]=0; Kn[aa]=0
     Hn[hm]=np.clip(lum(o)[hm]*ratio,62,255).astype(np.uint8); Rn[hm,3]=255; Kn[hm]=0
     Rn[ol,:3]=np.array([36,17,13],np.uint8); Rn[ol,3]=255; Hn[ol]=0; Kn[ol]=0
     faceadj=ol&(cv2.dilate(((~bg)&(~N)).astype(np.uint8),np.ones((3,3),np.uint8))>0)   # outline pixels touching the face: softer brown

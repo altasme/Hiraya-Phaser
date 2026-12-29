@@ -13,6 +13,17 @@ for nm in ('down','up','right'):
     LC,NC,(Rn,Hn,Kn),st=lv2.process(nm)
     blk=(NC[...,:3].max(2)<12)&(NC[...,3]>128)&~((LC[...,:3].max(2)<12)&(LC[...,3]>128))
     Rn[blk,:3]=np.array([35,16,12],np.uint8)
+    # light specks inside the fringe: light composed pixel mostly surrounded by dark hair -> hair
+    lum=lambda c:0.299*c[...,0]+0.587*c[...,1]+0.114*c[...,2]
+    Ln=lum(NC[...,:3].astype(np.float32)); dark=(Ln<105)&(NC[...,3]>128)
+    nbd=cv2.boxFilter(dark.astype(np.float32),-1,(3,3),normalize=False)-dark
+    isolated=(Ln>=105)&(NC[...,3]>128)&(nbd>=5)&(np.arange(96)[:,None]<{'down':60,'up':72,'right':72}[nm])&(Hn==0)&(Kn>0)&(LC[...,:3].max(2)>=0)
+    isolated&=(np.arange(96)[:,None]<{'down':52,'up':72,'right':60}[nm])
+    nz=isolated.sum()
+    if nz:
+        med=np.median(Hn[(Hn>40)])
+        Hn[isolated]=int(med); Kn[isolated]=0; Rn[isolated,:3]=0; Rn[isolated,3]=255
+    print(nm,'specks fixed',int(nz))
     res[nm]=(Rn,Hn,Kn)
 res['left']=tuple(a[:,::-1].copy() for a in res['right'])
 ROWI={'down':0,'up':1,'left':2,'right':3}
