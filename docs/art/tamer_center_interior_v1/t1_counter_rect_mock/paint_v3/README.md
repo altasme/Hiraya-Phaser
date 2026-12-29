@@ -1,0 +1,3 @@
+# Counter paint pass v3 (1 image, 1 credit of cap 3)
+Input: v2 (050c049) crop x790-1520,y330-817 at 1536x1024. Output composited into counter box x862-1446,y466-641 (2px feather); props restored from v2 pixels; stone top colour-gained toward the original cream; small left wedge (x865-876,y464-478) fixed by hand. Outside the box = v2.
+Weak points: stone detail is soft (generated, upscaled from 2.1x); front panel proportions follow the generated image (slightly taller lip); banner/runner and plank panels are generated, not original pixels (emblem checked at 6x, shapes match); tiny dark sliver left of the left plant at x~876; not in game; no collision/occluder update.
