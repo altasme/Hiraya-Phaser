@@ -1,0 +1,50 @@
+{
+ "down": {
+  "idle_col0": {
+   "col": 0,
+   "total": 2515,
+   "below_chin": 0,
+   "outside_head_box": 0
+  },
+  "idle_all_below_chin": 0,
+  "walk_cols_changed": 0,
+  "new_top_row": 11,
+  "live_top_row": 8
+ },
+ "up": {
+  "idle_col0": {
+   "col": 0,
+   "total": 3361,
+   "below_chin": 0,
+   "outside_head_box": 0
+  },
+  "idle_all_below_chin": 0,
+  "walk_cols_changed": 0,
+  "new_top_row": 10,
+  "live_top_row": 10
+ },
+ "left": {
+  "idle_col0": {
+   "col": 0,
+   "total": 2870,
+   "below_chin": 0,
+   "outside_head_box": 0
+  },
+  "idle_all_below_chin": 0,
+  "walk_cols_changed": 0,
+  "new_top_row": 19,
+  "live_top_row": 19
+ },
+ "right": {
+  "idle_col0": {
+   "col": 0,
+   "total": 2870,
+   "below_chin": 0,
+   "outside_head_box": 0
+  },
+  "idle_all_below_chin": 0,
+  "walk_cols_changed": 0,
+  "new_top_row": 19,
+  "live_top_row": 19
+ }
+}
