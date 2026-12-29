@@ -272,16 +272,24 @@ export class WorldScene extends Phaser.Scene {
     this.hud = c;
 
     // On-screen D-pad for touch (shown when a touch device is detected or on narrow screens).
+    // The pad is ONE touch surface (Director: delay on the d-pad): the thumb can slide from one arrow to another and the direction follows it, with a small dead zone in the centre and a hit area wider than the drawn arrows.
+    const arrows: Partial<Record<Dir, Phaser.GameObjects.Rectangle>> = {};
     const mk = (dx: number, dy: number, d: Dir, glyph: string): Phaser.GameObjects.Container => {
-      const bg = this.add.rectangle(0, 0, 64, 64, UI_TEST ? 0x12363c : 0x10211a, UI_TEST ? 0.5 : 0.55).setStrokeStyle(2, UI_TEST ? 0x0a1c20 : 0xc9a94a, UI_TEST ? 0.9 : 0.6).setInteractive().setName('pad-' + d);
+      const bg = this.add.rectangle(0, 0, 64, 64, UI_TEST ? 0x12363c : 0x10211a, UI_TEST ? 0.5 : 0.55).setStrokeStyle(2, UI_TEST ? 0x0a1c20 : 0xc9a94a, UI_TEST ? 0.9 : 0.6).setName('pad-' + d); arrows[d] = bg;
       const t = this.add.text(0, 0, glyph, { fontSize: '26px', color: '#e8dcb0' }).setOrigin(0.5);
-      const b = this.add.container(dx, dy, [bg, t]);
-      bg.on('pointerdown', () => { this.touchDir = d; this.tapDir = d; bg.setFillStyle(UI_TEST ? 0x2fae66 : 0x2f5a3c, 0.7); });
-      const up = () => { if (this.touchDir === d) this.touchDir = ''; bg.setFillStyle(UI_TEST ? 0x12363c : 0x10211a, UI_TEST ? 0.5 : 0.55); };
-      bg.on('pointerup', up); bg.on('pointerout', up); bg.on('pointerupoutside', up);
-      return b;
+      return this.add.container(dx, dy, [bg, t]);
     };
-    const pad = this.add.container(0, 0, [mk(0, -66, 'up', '▲'), mk(0, 66, 'down', '▼'), mk(-66, 0, 'left', '◀'), mk(66, 0, 'right', '▶')]).setName('dpad');
+    const light = (on: Dir | ''): void => { for (const k of ['up', 'down', 'left', 'right'] as Dir[]) arrows[k]?.setFillStyle(k === on ? (UI_TEST ? 0x2fae66 : 0x2f5a3c) : (UI_TEST ? 0x12363c : 0x10211a), k === on ? 0.7 : (UI_TEST ? 0.5 : 0.55)); };
+    const SZ = 236, DEAD = 22;
+    const zone = this.add.rectangle(0, 0, SZ, SZ, 0xffffff, 0.001).setInteractive().setName('pad-zone');
+    let held = false;
+    const dirAt = (lx: number, ly: number): Dir | '' => { const x = lx - SZ / 2, y = ly - SZ / 2; if (Math.hypot(x, y) < DEAD) return ''; return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down'); };
+    const apply = (lx: number, ly: number, press: boolean): void => { const d = dirAt(lx, ly); if (d !== this.touchDir) { this.touchDir = d; if (d && press) this.tapDir = d; light(d); } };
+    zone.on('pointerdown', (_p: Phaser.Input.Pointer, lx: number, ly: number) => { held = true; const d = dirAt(lx, ly); this.touchDir = d; if (d) this.tapDir = d; light(d); });
+    zone.on('pointermove', (p: Phaser.Input.Pointer, lx: number, ly: number) => { if (held && p.isDown) apply(lx, ly, true); });
+    const up = (): void => { held = false; this.touchDir = ''; light(''); };
+    zone.on('pointerup', up); zone.on('pointerout', up); zone.on('pointerupoutside', up);
+    const pad = this.add.container(0, 0, [zone, mk(0, -66, 'up', '▲'), mk(0, 66, 'down', '▼'), mk(-66, 0, 'left', '◀'), mk(66, 0, 'right', '▶')]).setName('dpad');
     c.add(pad);
     if (UI_TEST) {   // hold-to-run for the right thumb (direction A, amber disc); works together with the d-pad (two pointers)
       const run = this.add.container(0, 0).setName('run'), g = this.add.graphics(), R = 32;

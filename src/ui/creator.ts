@@ -29,7 +29,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const L = -W / 2 + M, T = -H / 2 + M, R = W / 2 - M, Bt = H / 2 - M;                                    // panel edges in the panel's own coordinates
   p.add(heading(scene, L + 16 * s, T + 18 * s, 'Create your Tamer', 22 * s).setOrigin(0, 0.5));
   let look: Look = { ...DEFAULT_LOOK }, tab: Tab = 'Body', dirIx = 0, walking = true, frameClock = 0;
-  const bottomY = Bt - B / 2 - G, rowsTop = T + 36 * s;
+  const bottomY = Bt - Math.round(10 * s) - B / 2 - G, rowsTop = T + 36 * s;   // the panel has an inner frame line about 10 px inside the edge: the bottom row stays inside it
 
   // --- the Tamer itself, large (the in-game sprite, scaled up) on a dark card with turn arrows at its sides (ART m_creator)
   const colL = L + (R - L) * 0.2, cardW = (R - L) * 0.36, cardTop = rowsTop, cardBot = bottomY - B / 2 - G * 2 - 20 * s, prevBottom = cardBot - B - 6 * s, prevH = prevBottom - cardTop - 8 * s, scale = Math.max(1, prevH / 135), cardY = (cardTop + cardBot) / 2;

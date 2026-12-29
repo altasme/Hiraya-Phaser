@@ -9,6 +9,15 @@ export function showTestBuildLabel(): void {
   tag.textContent = `VS-1 TEST BUILD · demo taming on · not for release${commit ? ' · ' + commit : ''}`;
   tag.style.cssText = 'position:fixed;right:6px;top:1px;z-index:9;font:9px sans-serif;color:#ffe27a;background:#0008;padding:1px 5px;border-radius:3px;pointer-events:none';
   document.body.appendChild(tag);
+  // Live readout for phone testing (QA / Director: "it is slow"): frames per second, the server round trip (one small API call every 4 s) and the render scale. Test build only.
+  const base = tag.textContent; let rtt = -1;
+  const ping = (): void => { const t0 = performance.now(); fetch('/api/auth/config', { cache: 'no-store' }).then(() => { rtt = Math.round(performance.now() - t0); }, () => { rtt = -2; }); };
+  ping(); setInterval(ping, 4000);
+  setInterval(() => {
+    const g = (window as unknown as { __game?: { loop?: { actualFps: number }; canvas?: HTMLCanvasElement } }).__game; if (!g?.loop) return;
+    const sc = g.canvas && g.canvas.clientWidth ? Math.round(g.canvas.width / g.canvas.clientWidth * 10) / 10 : 1;
+    tag.textContent = `${base} · ${Math.round(g.loop.actualFps)} fps · ${rtt >= 0 ? 'rtt ' + rtt + ' ms' : rtt === -2 ? 'rtt offline' : 'rtt ...'} · ${sc}x`;
+  }, 1000);
   // Installable on phones (PWA): an install-only worker that caches nothing, so a new publish is always what an installed app loads. Test build only; production never registers it.
   if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
 }

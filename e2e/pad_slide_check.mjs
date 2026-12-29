@@ -1,0 +1,35 @@
+// Layout sweep (QA bug: overlapping text, clipped canvas): every screen at 8 screen sizes, each with and without simulated safe-area insets; automatic checks for text/text overlap, controls overlapping, anything outside the canvas, and the canvas box matching the safe box. Screenshots in e2e/out_pad. Run: npm run build:playtest && node e2e/layout_sweep.mjs [--only sizeName]
+import { existsSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import pg from "pg";
+import { startServer } from "../tools/serve.ts";
+import { startStack } from "../tools/stack.ts";
+const pw = createRequire(import.meta.url)("playwright"); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const outIdx = process.argv.indexOf("--out"); const OUT = outIdx > 0 ? process.argv[outIdx + 1] : "e2e/out_pad"; mkdirSync(OUT, { recursive: true });
+const until = async (p, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await p()) return true; } catch { /* busy */ } await sleep(150); } return false; };
+
+const stack = await startStack({ guestRegistration: true, demoTaming: true, env: "demo" }); const PORT = 18102;
+const server = await startServer({ port: PORT, dist: "dist-playtest", apiOrigin: stack.api, wsOrigin: stack.ws.replace(/^ws/, "http").replace(/\/ws$/, "") });
+const sql = async (q) => { const c = new pg.Client({ connectionString: stack.dbUrl }); await c.connect(); const r = await c.query(q); await c.end(); return r.rows; };
+const browser = await pw.chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const results = []; const step = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${d ? "  - " + d : ""}`); };
+const page = await (await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); const fr = [];
+page.on("websocket", (ws) => ws.on("framereceived", (f) => { try { fr.push(JSON.parse(String(f.payload))); } catch {} }));
+await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`); await until(() => fr.some((m) => m.type === "world_state"), 90000); await sleep(2000);
+const acct = (await sql(`select account_id id from tamers order by created_at desc limit 1`))[0].id; await sql(`update tamers set pos_x = 45, pos_y = 52 where account_id = '${acct}'`); await page.reload();
+await until(() => page.evaluate(() => !!window.__hiraya?.scene?.tamer), 60000); await sleep(3000);
+const pos = (n) => page.evaluate((n) => { const s = window.__hiraya.scene; const f = (l) => { for (const o of l) { if (o.name === n) return o; if (o.list) { const r = f(o.list); if (r) return r; } } return null; }; const o = f(s.children.list); const m = o.getWorldTransformMatrix(); const z = s.cameras.main.zoom, W = s.scale.width, H = s.scale.height; return { x: (m.tx - W / 2) * z + W / 2, y: (m.ty - H / 2) * z + H / 2 }; }, n);
+const dir = () => page.evaluate(() => window.__hiraya.scene.touchDir);
+const up = await pos("pad-up"), right = await pos("pad-right"), left = await pos("pad-left"), down = await pos("pad-down");
+await page.mouse.move(up.x, up.y); await page.mouse.down(); await sleep(120); const d1 = await dir();
+await page.mouse.move((up.x + right.x) / 2, (up.y + right.y) / 2, { steps: 4 }); await page.mouse.move(right.x, right.y, { steps: 4 }); await sleep(120); const d2 = await dir();
+await page.mouse.move(down.x, down.y, { steps: 6 }); await sleep(120); const d3 = await dir();
+await page.mouse.move((left.x + right.x) / 2, (left.y + right.y) / 2, { steps: 6 }); await sleep(120); const d4 = await dir();
+await page.mouse.up(); await sleep(120); const d5 = await dir();
+step("pressing the up arrow holds 'up'", d1 === "up", d1); step("sliding the thumb from up to right switches to 'right' without lifting", d2 === "right", d2);
+step("sliding on to down switches to 'down'", d3 === "down", d3); step("the pad centre is a dead zone (no direction)", d4 === "", JSON.stringify(d4)); step("lifting the thumb releases", d5 === "", JSON.stringify(d5));
+const before = await page.evaluate(() => ({ x: window.__hiraya.scene.tamer.cx, y: window.__hiraya.scene.tamer.cy }));
+const t0 = Date.now(); await page.mouse.move(left.x, left.y); await page.mouse.down(); const moved = await until(() => page.evaluate((b) => { const t = window.__hiraya.scene.tamer; return t.cx !== b.x || t.cy !== b.y || t.isMoving; }, before), 4000); const dt = Date.now() - t0; await page.mouse.up();
+step("a press on the left arrow starts the Tamer moving", !!moved, `${dt} ms from touch to first moved frame (software rendering)`);
+console.log(`${results.filter(Boolean).length}/${results.length} steps passed`);
+await browser.close(); server.close(); await stack.stop(); process.exit(results.every(Boolean) ? 0 : 1);

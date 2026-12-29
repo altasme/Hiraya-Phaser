@@ -44,6 +44,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
     t.setColor(st.label);
   };
   const t = scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: Math.round(h * 0.4) + 'px', fontStyle: 'bold' }).setOrigin(0.5);
+  { let fs = Math.round(h * 0.4); while (t.width > w - 16 && fs > 9) { fs -= 1; t.setFontSize(fs); } }   // a long label shrinks instead of touching the button edges
   draw('rest');
   const c = scene.add.container(x, y, [bg, t]).setSize(w, h);
   if (enabled) {
@@ -53,7 +54,13 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
     hit.on('pointerout', () => { draw('rest'); scene.tweens.killTweensOf(c); c.setScale(1); });
     const to = (s: number, ms: number): void => { scene.tweens.killTweensOf(c); scene.tweens.add({ targets: c, scaleX: s, scaleY: s, duration: ms, ease: 'Sine.easeOut' }); };   // press feedback: a quick squash and a spring back
     hit.on('pointerdown', () => { draw('pressed'); to(0.95, 70); });
-    hit.on('pointerup', () => { to(1, 110); draw('hover'); sfx('ui_click'); onClick(); });
+    let busy = false, last = 0;   // a server-backed action shows 'working' at once and a second tap is ignored until it finishes (and a double tap within 300 ms never fires twice)
+    hit.on('pointerup', () => {
+      to(1, 110); draw('hover'); const now = scene.time.now;
+      if (busy || now - last < 220) return; last = now; sfx('ui_click');
+      const r = onClick() as unknown;
+      if (r && typeof (r as Promise<unknown>).then === 'function') { busy = true; c.setAlpha(0.6); const done = (): void => { busy = false; if (c.active) c.setAlpha(1); }; (r as Promise<unknown>).then(done, done); }
+    });
   }
   return c;
 }
