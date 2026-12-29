@@ -32,7 +32,7 @@ def process(name):
     live_nonbg=R[...,3]>0
     keep=(~live_hair)&live_nonbg&(np.abs(o-LC[...,:3].astype(np.float32)).max(2)<55)&(~bg)
     # bg where output is bg and live was bg: nothing
-    hairish=(~bg)&(V<0.52)&(H>4)&(H<50)
+    hairish=(~bg)&(V<0.66)&(H>4)&(H<50)
     outline=hairish&(V<0.24)
     new_alpha=~bg
     Rn=R.copy(); Hn=Hh.copy(); Kn=K.copy()
@@ -56,7 +56,17 @@ def process(name):
     near=cv2.dilate(hm.astype(np.uint8),np.ones((5,5),np.uint8))>0
     ol=ol&big&near; hm=hm&big
     Uo=cv2.morphologyEx((hm|ol).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8))>0   # remove thin wisps
-    ol&=Uo; hm&=Uo
+    N=(hm|ol)&Uo
+    # fill small holes inside the hair silhouette (highlights/light specks are hair, not skin)
+    inv=(~N).astype(np.uint8); n2,l2,s2,_=cv2.connectedComponentsWithStats(inv,connectivity=4)
+    for i in range(1,n2):
+        if s2[i,4]<30: N|=(l2==i)
+    N&=touch|N   # stay inside editable zone
+    N&=~prot; N[CHIN+1:]=False
+    touch|=N
+    # smooth 1 px outline in the live hair outline colour (live edge median 35,16,12)
+    er=cv2.erode(N.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3)))>0
+    ol=N&~er; hm=N&er
     drop=touch&hairish&~(hm|ol)
     # dropped bits become background if live was hair there, else back to live
     fracnb=cv2.blur((~bg).astype(np.float32),(7,7))
@@ -68,10 +78,12 @@ def process(name):
     # grey encoding of hair mass
     Lc_live=lum(LC[...,:3].astype(np.float32))[live_hair&(Hh>40)].mean(); Lm=Hh[live_hair&(Hh>40)].mean(); ratio=Lm/Lc_live
     Rn[keepline&touch,:3]=o[keepline&touch].astype(np.uint8); Rn[keepline&touch,3]=255; Hn[keepline&touch]=0; Kn[keepline&touch]=0
-    Hn[hm]=np.clip(lum(o)[hm]*ratio,0,255).astype(np.uint8); Rn[hm,3]=255
-    Rn[ol,:3]=o[ol].astype(np.uint8); Rn[ol,3]=255; Hn[ol]=0
+    Hn[hm]=np.clip(lum(o)[hm]*ratio,62,255).astype(np.uint8); Rn[hm,3]=255; Kn[hm]=0
+    Rn[ol,:3]=np.array([36,17,13],np.uint8); Rn[ol,3]=255; Hn[ol]=0; Kn[ol]=0
+    faceadj=ol&(cv2.dilate(((~bg)&(~N)).astype(np.uint8),np.ones((3,3),np.uint8))>0)   # outline pixels touching the face: softer brown
+    Rn[faceadj,:3]=np.array([66,36,26],np.uint8)
     # exposed forehead skin (output skin-ish, live hair): skin layer from inpaint of neighbours
-    sk=touch&(~bg)&(~hairish)
+    sk=touch&(~bg)&(~hairish)&(~N)
     Kfill=K.copy(); Kfill[sk]=0
     msk=sk.astype(np.uint8)*255
     if sk.any():

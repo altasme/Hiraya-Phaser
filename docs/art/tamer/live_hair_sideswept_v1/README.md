@@ -16,3 +16,7 @@ Model output registered to the reference (shift under 0.25 frame px, ignored), d
 - Not loaded in the game, no human or device test, not Director-reviewed. Looked at 3-4x on the composed frames only.
 - Side/front hair outline edge is slightly softer than the live hand-pixelled outline; a thin dark wedge at the right temple in the side view (fringe edge).
 - Only male; female not done; other styles not started.
+
+## Update 2 (QA on 31811fc: black temple wedge, jagged black dots, light specks)
+Changes (free, 0 credits): (a) outline is now rebuilt as a smooth 1 px ring in the live outline colour (35,16,12; edges touching the face use a softer 66,36,26) instead of taking the model's anti-aliased dark pixels; (b) light highlights inside the fringe are hair, not skin (hair threshold raised, holes inside the silhouette filled); (c) the darkest hair mass is floored to the live hair's darkest grey (62), so the temple shadow is dark brown not black. Compare `compare_live_vs_new_5x.png` (live | new, 5x) and `before_after_idle.png` (3x). Pixel diff re-run: below chin 0, outside head box 0, walk columns 0, new top rows 11/10/19 (live 8/10/19).
+Remaining: a very small dark notch (a few px) at the temple end of the fringe in both side views; hair outline still slightly softer than the live hand-pixelled one; still idle columns only.
