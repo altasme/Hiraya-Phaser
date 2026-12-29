@@ -31,3 +31,16 @@ Method: hair keyed from the raw sheets by colour (skin and background removed), 
 - 04 trim edge is a procedural scallop, not painted; small stray fragments near the front ears.
 - 03 new ponytail extends above the head box; tile cropping not checked.
 - Tint test (recolour to the 6 hair colours) not run.
+
+---
+# Update 2 (QA fit review of b33db15, free work, 0 credits)
+Preview now `fit_preview_v2.png` (rows: 01, 02, 03 new ponytail, 03b approved colour, 03b approved grey, 04 bob, 05 on female, 05 on male). Scripts in `scripts/`.
+- (a) 03b approved ponytail: side and back re-fitted over the v6 dome (side scale 0.94 / up 42 px, back 0.94 / up 18 px, grid-searched for dome coverage >= 98.5 %), skull behind the ear filled with hair tone, ear/skin pixels removed from the hair layer, magenta fringe removed. Approved red-brown kept in `_colour_ref`; `_grey` is the tintable version. Front unchanged.
+- (b) 04 bob: fringe re-cut as a smooth, slightly arched line at the brow with an outline taken from the hair's own edge colour (no scallops), sloped side cut, stray bits near ears removed. The v6 front ears are now visible (hair no longer covers them).
+- (c) 03 new ponytail side: root notch filled (inpaint); a thin slot remains at the very top of the root.
+- (d) 05: gaps behind the ears filled in the front view; new `hair_05_unisex_long_loose_male_fit.png` for the male head (front opening re-cut to an arched hairline over the male face, side scaled 1.07).
+## Still weak / NOT done
+- All by eye; no pixel gates, no 96x144 placement, no walk-frame check, no tint test, no game check.
+- 03b back view: a small frayed lock below the right ear remains; grey is flatter than the other styles.
+- 05: ear-gap fills are inpainted and look slightly messy at 4x; male front still has small skin patches at the temples and the opening is a hand cut, not painted.
+- 04 and 05 outlines on cut edges are a flat colour, not painted line work.
