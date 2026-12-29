@@ -3,6 +3,7 @@ from place import *
 SC=0.238
 OUT=S2+'template_placement/'; import os; os.makedirs(OUT,exist_ok=True)
 CH={'male':{'down':72,'up':72,'left':81,'right':81},'female':{'down':75,'up':76,'left':83,'right':83}}
+GATE=[]
 _DY={'male':{'down':4,'up':4,'left':4,'right':2},'female':{'down':4,'up':1,'left':1,'right':1}}
 def OFF(g,d): return _DY[g][d]+1+(3 if d=='up' else 0)+(1 if d in ('left','right') else 0)
 def restore_collar(comp,body,d):
@@ -24,8 +25,13 @@ def build(gender,sub,heads,hairs):
         fr=frame_of(sheet,dname); body=fr.copy(); body[:CH[gender][dname]+1,:,3]=0     # remove old head (rows above the chin)
         if dname!='up':   # keep the collar rise that sits above the chin row (collar overlaps the jaw in the in-game head)
             import cv2 as _c
-            rr=fr[...,:3].astype(int); cr=((fr[...,3]>20)&(rr[...,0]>200)&(rr[...,1]>190)&(rr[...,2]>150)).astype(np.uint8); cr[CH[gender][dname]+1:]=0; cr[:CH[gender][dname]-10]=0
-            ring=(_c.dilate(cr,np.ones((3,3),np.uint8))>0)&(fr[...,3]>20)&(rr.sum(2)<330); ring[CH[gender][dname]+1:]=0; ring[:CH[gender][dname]-10]=0
+            rr=fr[...,:3].astype(int); chn=CH[gender][dname]
+            cream=((fr[...,3]>20)&(rr[...,0]>200)&(rr[...,1]>190)&(rr[...,2]>150)).astype(np.uint8)
+            n_,lab_,st_,_=_c.connectedComponentsWithStats(cream)
+            low=set(np.unique(lab_[chn+1:chn+4][cream[chn+1:chn+4]>0]))-{0}    # components that continue below the chin row = the collar
+            cr=np.isin(lab_,list(low)).astype(np.uint8); cr[chn+1:]=0; cr[:chn-10]=0
+            ring=(_c.dilate(cr,np.ones((3,3),np.uint8))>0)&(fr[...,3]>20)&(rr.sum(2)<330)&(cr==0); ring[chn+1:]=0; ring[:chn-10]=0
+            ring&=~((cream>0))
             keep=(cr>0)|ring; body[keep,3]=fr[keep,3]
         cxt=lm[dname]['cx']; mir=(dname=='left')
         ph=place_layer(head,dname,SC,CH[gender][dname]+OFF(gender,dname),(191-cxt if mir else cxt),vl[dname]['chin'],vl[dname]['cx'],mir)
@@ -49,6 +55,8 @@ if __name__=='__main__':
             for d in ROWS:
                 f=frames[d]; hp=hair_frame(hi,d,gender,(191-lm[d]['cx'] if d=='left' else lm[d]['cx']),vl,d=='left')
                 comp=restore_collar(over(over(f['body'],f['head']),hp),f['body'],d)
+                b0=f['old'].copy(); b0[:CH[gender][d]+1,:,3]=0; c0=over(over(b0,f['head']),hp); df=(comp!=c0).any(2)
+                GATE.append((gender,h,d,int(df[:CH[gender][d]-10].sum()),int(df.sum())))
                 ys,xs=np.where(hp[...,3]>20)
                 hr[d]=dict(hair_top=int(ys.min()),hair_x0=int(xs.min()),hair_x1=int(xs.max()),clipped_top=bool(ys.min()<=0),clipped_side=bool(xs.min()<=0 or xs.max()>=191),
                            hair_below_chin=int(max(0,ys.max()-lm[d]['chin'])))
@@ -61,4 +69,5 @@ if __name__=='__main__':
         Image.fromarray(sheetimg).convert('RGB').save(OUT+f'{gender}_placement_x2_idle.png')
     json.dump(allres,open(OUT+'placement_gates.json','w'),indent=1)
     print(json.dumps(allres,indent=0)[:3500])
-
+    json.dump(GATE,open(S2+'template_placement/collar_diff_gate.json','w'))
+    print('COLLAR-GATE rows above chin-10 changed:',sum(g[3] for g in GATE),'max per frame',max(g[3] for g in GATE),'total changed',sum(g[4] for g in GATE))
