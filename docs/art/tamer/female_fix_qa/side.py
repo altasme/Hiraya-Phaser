@@ -1,6 +1,7 @@
 exec(open('fx.py').read())
 mm,M=load('male'); fm,F=load('female')
 DY=2
+DX=5
 def rgb(f,m=fm):
   a=f[...,-1]; sa=np.where(a>0,a,1)
   out=np.stack([f[...,0],f[...,1],f[...,2]],-1)/sa[...,None]
@@ -42,8 +43,8 @@ def nape(f,r=2,dy=DY):
     im=Image.new('L',(FW*k,FH*k),0); ImageDraw.Draw(im).polygon([(px*k,py*k) for px,py in pts],fill=255)
     return np.array(im.resize((FW,FH),Image.LANCZOS)).astype(float)/255
   line=rest[...,0:3]
-  outer=poly([(93,74),(111,73),(114,79),(112.5,83),(108,85),(99,87),(94,84)])
-  inner=poly([(93,74),(110,73),(112.6,79),(111.2,82.4),(107.5,84),(99,85.6),(94.6,83)])
+  outer=poly([(93,74),(117,72),(115,77),(112.6,80),(112,83),(108,85),(99,87),(94,84)])
+  inner=poly([(93,74),(116,72),(114,76.4),(111.4,79.6),(110.8,82.4),(107.5,84),(99,85.6),(94.6,83)])
   col=np.zeros((FH,FW,len(KEYS)+4))
   edge=np.clip(outer-inner,0,1)
   col[...,0]=35*edge; col[...,1]=16*edge; col[...,2]=12*edge
@@ -52,7 +53,15 @@ def nape(f,r=2,dy=DY):
   return col
 def result(r=2):
   f,m,head,body,collar=build(r)
-  return over(shift(head,DY),over(body,nape(f,r)))
+  out=over(np.roll(shift(head,DY),DX,axis=1),over(body,nape(f,r)))
+  lab,k=ndimage.label(out[...,-1]>0.3,structure=np.ones((3,3)))
+  if k>1:
+    big=np.argmax(np.bincount(lab.ravel())[1:])+1; out[(lab!=big)&(lab>0)]=0
+  lum=np.array(rgb(out)).astype(int)[...,:3].sum(-1)
+  yy,xx=np.mgrid[0:FH,0:FW]
+  dot=(yy>=78)&(yy<=86)&(xx>=96)&(xx<=118)&(lum<50)
+  med=np.dstack([ndimage.median_filter(out[...,c],3) for c in range(out.shape[-1])])
+  return np.where(dot[...,None],med,out)
 
 def back():
   f=frame(F,1); m=frame(M,1); g,_=masks(F,1); mg,_=masks(M,1)
