@@ -13,3 +13,9 @@ Director feedback (via QA): "a lot of things that can't be walked through even t
 ## Update (QA + Director approval)
 - Background replaced by ART's straight-counter version (art/tamer-center-counter-rect-v3 7a0d2e9, `paint_v3/bg_painted_2304x1280_counter_rect_v3.png`), converted PNG to WebP q92 (the previous bg.webp was lossy WebP too). Only pixels in x862-1446, y466-641 differ from the previous art; no occluder touches that box (checked all 11), so none were re-cut.
 - QA's two openings: row 8 x10-12 (floor in front of the banner door) and row 9 x6-7 (rug above the sofa back) are walkable.
+
+## v4 (QA/Director: "walk behind objects", feet cut off, Tamer drawn over the bench)
+- Collision = each object's base footprint only (`TC_BLOCKED`); the upper parts are walkable behind. Wall-mounted objects (bookcase at the wall, counter, fountain, shop) stay solid because there is no floor behind them.
+- Occluders are transparent silhouettes cut from the painted background (`occ/*.png`, made by flooding the floor in from the box edge and keeping what is left above the object's base line); none is a floor rectangle. Each is drawn at depth `base + 0.5`, the Tamer at its row centre: behind = row above the footprint, in front = row below.
+- The door lintel occluder was removed (it covered the exit row and the Tamer's feet).
+- Evidence: `behind_and_in_front_of_every_object.jpg` (real browser, 22 positions), `occluder_silhouettes_on_magenta.jpg`, `collision_v4_footprints_over_art.jpg`; regenerate with `node e2e/tc_occlusion_shots.mjs --out <dir>`.
