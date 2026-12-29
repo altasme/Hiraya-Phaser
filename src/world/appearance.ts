@@ -7,6 +7,9 @@ export interface Look { gender: Gender; skin: number; hairStyle: number; hairCol
 export interface ServerAppearance { body_type: string; skin_tone: string; hair_style: string; hair_color: string; outfit: string }
 /** Option counts (TAMER_PLAN section 3, PROPOSED/approved by the Director). facialHair counts the "none" choice as 0 and is male only. */
 export const COUNTS = { skin: 6, hairStyle: 4, hairColor: 6, eyeStyle: 3, eyeColor: 4, facialHair: 3, top: 3, pants: 3, shoes: 3 } as const;
+/** Hair styles that are DRAWN (ART): the male has the classic cut (1) and the side-swept cut (2, the default for a new male Tamer); the female has one. COUNTS.hairStyle stays the server-side range. */
+export const HAIR_STYLES: Record<Gender, number> = { male: 2, female: 1 };
+export const START_HAIR: Record<Gender, number> = { male: 2, female: 1 };
 export const BODY_ID: Record<Gender, string> = { male: 'body_ph_01', female: 'body_ph_02' };   // ASSUMPTION: 01 = male, 02 = female (the design lists "2 bodies"); PH_ names until ART/DES name them
 export const DEFAULT_LOOK: Look = { gender: 'male', skin: 1, hairStyle: 1, hairColor: 1, eyeStyle: 1, eyeColor: 1, facialHair: 0, top: 1, pants: 1, shoes: 1 };
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -44,5 +47,5 @@ export const lookKey = (l: Look): string => { const s = sanitize(l); return `${s
 export function randomLook(rand: () => number, gender?: Gender): Look {
   const pick = (n: number, from = 1): number => from + Math.min(n - 1, Math.floor(rand() * n));
   const g: Gender = gender ?? (rand() < 0.5 ? 'male' : 'female');
-  return sanitize({ gender: g, skin: pick(COUNTS.skin), hairStyle: pick(COUNTS.hairStyle), hairColor: pick(COUNTS.hairColor), eyeStyle: pick(COUNTS.eyeStyle), eyeColor: pick(COUNTS.eyeColor), facialHair: g === 'male' ? Math.min(COUNTS.facialHair, Math.floor(rand() * (COUNTS.facialHair + 1))) : 0, top: pick(COUNTS.top), pants: pick(COUNTS.pants), shoes: pick(COUNTS.shoes) });
+  return sanitize({ gender: g, skin: pick(COUNTS.skin), hairStyle: pick(HAIR_STYLES[g]), hairColor: pick(COUNTS.hairColor), eyeStyle: pick(COUNTS.eyeStyle), eyeColor: pick(COUNTS.eyeColor), facialHair: g === 'male' ? Math.min(COUNTS.facialHair, Math.floor(rand() * (COUNTS.facialHair + 1))) : 0, top: pick(COUNTS.top), pants: pick(COUNTS.pants), shoes: pick(COUNTS.shoes) });
 }

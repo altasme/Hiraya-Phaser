@@ -5,7 +5,8 @@ import { createRequire } from "node:module";
 import pg from "pg";
 import { startServer } from "../tools/serve.ts";
 import { startStack } from "../tools/stack.ts";
-import { fromServer, lookKey, toServer, DEFAULT_LOOK } from "../src/world/appearance.ts";
+import { fromServer, lookKey, toServer, DEFAULT_LOOK as DEFAULT_LOOK0, START_HAIR } from "../src/world/appearance.ts";
+const DEFAULT_LOOK = { ...DEFAULT_LOOK0, hairStyle: START_HAIR.male };   // a new male Tamer starts with the side-swept hair
 const pw = createRequire(import.meta.url)("playwright"); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const outIdx = process.argv.indexOf("--out"); const OUT = outIdx > 0 ? process.argv[outIdx + 1] : "e2e/out_creator"; mkdirSync(OUT, { recursive: true });
 const results = []; const step = (n, ok, d = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${d ? "  - " + d : ""}`); return ok; };
@@ -33,7 +34,12 @@ try {
   await ctx.clearCookies(); await page.evaluate(() => localStorage.clear());
   await page.goto(`http://127.0.0.1:${PORT}/`);
   step("default URL (no flag) opens the new creation screen", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "creation" && !!(await page.evaluate(() => window.__hirayaCreator)), 90000)); await sleep(800);
-  { const all = []; for (const tb of ["body", "face", "hair", "outfit"]) { await tapName("tab-" + tb); all.push(...(await texts())); } step("undrawn choices are hidden: no Hair style / Eyes / Facial hair rows and no * markers", all.length > 8 && !all.some((x) => /^(Hair style|Eyes|Facial hair)/.test(x) || /\*$/.test(x)), JSON.stringify([...new Set(all)].slice(0, 30))); await tapName("tab-body"); }
+  { const all = []; for (const tb of ["body", "face", "hair", "outfit"]) { await tapName("tab-" + tb); all.push(...(await texts())); } step("undrawn choices are hidden (no Eyes / Facial hair rows, no * markers); Hair style is a real row for the male (Classic, Side-swept) and hidden for the female", all.length > 8 && !all.some((x) => /^(Eyes|Facial hair)/.test(x) || /\*$/.test(x)) && all.some((x) => /^Hair style/.test(x)), JSON.stringify([...new Set(all)].slice(0, 30)));
+    { const d0 = await cre(); step("a new male Tamer starts with the side-swept hair (style 2, default, no flag)", d0.look.gender === "male" && d0.look.hairStyle === 2, JSON.stringify(d0.look));
+      await tapName("tab-hair"); await tapName("opt-hairStyle-1"); await sleep(200); const d1 = await cre();
+      step("choosing Classic switches to hair style 1 and redraws (different texture)", d1.look.hairStyle === 1 && d1.tex !== d0.tex, JSON.stringify([d0.tex, d1.tex]));
+      await tapName("opt-hairStyle-2"); await sleep(200); const d2b = await cre(); step("choosing Side-swept returns to style 2 (same texture as the start)", d2b.look.hairStyle === 2 && d2b.tex === d0.tex, JSON.stringify([d0.tex, d2b.tex]));
+      await tapName("tab-body"); await tapName("next-gender"); await sleep(400); const df1 = await cre(); step("the female has one cut: style 1, and no Hair style row", df1.look.gender === "female" && df1.look.hairStyle === 1 && !(await texts()).some((x) => /^Hair style/.test(x)), JSON.stringify(df1.look)); await tapName("tab-hair"); const th = await texts(); step("female Hair tab shows no Hair style row", !th.some((x) => /^Hair style/.test(x))); await tapName("tab-body"); await tapName("next-gender"); await sleep(400); } await tapName("tab-body"); }
   await page.screenshot({ path: `${OUT}/01_body.png` });
   // every control is at least 48 px
   const small = []; const names = ["tab-body", "tab-face", "tab-hair", "tab-outfit", "turn-left", "walk-toggle", "turn-right", "randomise", "create-tamer", "sign-out"];
@@ -89,7 +95,7 @@ try {
   // an existing account (old default values) loads as the defaults
   await sql(`update tamers set appearance = '{"body_type":"body_ph_01","skin_tone":"skin_ph_01","hair_style":"hair_ph_01","hair_color":"color_ph_01","outfit":"outfit_ph_01"}' where name = '${tname}'`);
   await page.reload(); await until(() => page.evaluate(() => !!window.__game?.scene.getScene("World")?.sprite), 60000); await sleep(1500);
-  const wk3 = await page.evaluate(() => window.__game.scene.getScene("World").sprite.texture.key); step("an existing account with the old values is drawn with the default look", wk3 === "tamer_" + lookKey(DEFAULT_LOOK), wk3);
+  const wk3 = await page.evaluate(() => window.__game.scene.getScene("World").sprite.texture.key); step("an existing account with the old values is drawn with the classic (style 1) default look", wk3 === "tamer_" + lookKey(DEFAULT_LOOK0), wk3);
   step("no page or console errors", errs.length === 0, JSON.stringify(errs.slice(0, 3)));
 } catch (e) { step("script ran to the end", false, String(e).slice(0, 300)); await page.screenshot({ path: `${OUT}/zz_fail.png` }).catch(() => {}); }
 await browser.close(); await server.close?.(); await stack.stop?.();

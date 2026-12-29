@@ -2,7 +2,7 @@
 // Landscape 820x360 and up: every control is at least 48 px (real pixels, not scaled down by the UI factor). The look is a pure value (world/appearance.ts); this file only draws and edits it.
 import Phaser from 'phaser';
 import { COL, FONT, button, field, heading, panel, text } from './kit';
-import { COUNTS, randomLook, sanitize, DEFAULT_LOOK, toServer, type Look, type ServerAppearance } from '../world/appearance';
+import { COUNTS, HAIR_STYLES, START_HAIR, randomLook, sanitize, DEFAULT_LOOK, toServer, type Look, type ServerAppearance } from '../world/appearance';
 import { optionColours, type Slot } from '../world/compose';
 import { ensureLookTexture, manifestOf, preloadLayers } from '../world/looktex';
 import { IDLE_FRAMES, WALK_FRAMES, ROW, COLS, FRAME, type Dir } from '../world/tamer';
@@ -15,7 +15,7 @@ const TABS: Record<Tab, Row[]> = {
   Body: [{ label: 'Gender', key: 'gender', count: 2, first: 0, pending: false }, { label: 'Skin tone', key: 'skin', count: COUNTS.skin, first: 1, pending: false, swatch: 'skin' }],
   Face: [{ label: 'Eyes', key: 'eyeStyle', count: COUNTS.eyeStyle, first: 1, pending: true }, { label: 'Eye colour', key: 'eyeColor', count: COUNTS.eyeColor, first: 1, pending: false, swatch: 'eyes' },
     { label: 'Facial hair', key: 'facialHair', count: COUNTS.facialHair + 1, first: 0, pending: true, maleOnly: true }],
-  Hair: [{ label: 'Hair style', key: 'hairStyle', count: COUNTS.hairStyle, first: 1, pending: true }, { label: 'Hair colour', key: 'hairColor', count: COUNTS.hairColor, first: 1, pending: false, swatch: 'hair' }],
+  Hair: [{ label: 'Hair style', key: 'hairStyle', count: HAIR_STYLES.male, first: 1, pending: false }, { label: 'Hair colour', key: 'hairColor', count: COUNTS.hairColor, first: 1, pending: false, swatch: 'hair' }],
   Outfit: [{ label: 'Top', key: 'top', count: COUNTS.top, first: 1, pending: false, swatch: 'top' }, { label: 'Pants', key: 'pants', count: COUNTS.pants, first: 1, pending: false, swatch: 'pants' }, { label: 'Shoes', key: 'shoes', count: COUNTS.shoes, first: 1, pending: false, swatch: 'shoes' }],
 };
 const DIRS: Dir[] = ['down', 'right', 'up', 'left'];
@@ -28,7 +28,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const p = panel(scene, W - 2 * M, H - 2 * M); p.setPosition(W / 2, H / 2); root.add(p);
   const L = -W / 2 + M, T = -H / 2 + M, R = W / 2 - M, Bt = H / 2 - M;                                    // panel edges in the panel's own coordinates
   p.add(heading(scene, L + 16 * s, T + 18 * s, 'Create your Tamer', 22 * s).setOrigin(0, 0.5));
-  let look: Look = { ...DEFAULT_LOOK }, tab: Tab = 'Body', dirIx = 0, walking = true, frameClock = 0;
+  let look: Look = { ...DEFAULT_LOOK, hairStyle: START_HAIR.male }, tab: Tab = 'Body', dirIx = 0, walking = true, frameClock = 0;
   const bottomY = Bt - Math.round(10 * s) - B / 2 - G, rowsTop = T + 36 * s;   // the panel has an inner frame line about 10 px inside the edge: the bottom row stays inside it
 
   // --- the Tamer itself, large (the in-game sprite, scaled up) on a dark card with turn arrows at its sides (ART m_creator)
@@ -54,16 +54,21 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
     dyn.removeAll(true);
     const tw = (cw - 3 * G) / 4, SW = Math.round(44 * s), lw = Math.round(86 * s);
     (Object.keys(TABS) as Tab[]).forEach((t, i) => { const b = button(scene, cx0 + tw / 2 + i * (tw + G), rowsTop + B / 2, t, tw, B, () => { tab = t; draw(); }, t === tab ? 'primary' : 'ghost').setName('tab-' + t.toLowerCase()); dyn.add(b); });
-    TABS[tab].filter((row) => !row.pending).forEach((row, i) => {   // choices whose shapes are not drawn yet (hair style, eye style, facial hair) are hidden, not starred (QA)
+    TABS[tab].filter((row) => !row.pending && !(row.key === 'hairStyle' && HAIR_STYLES[look.gender] < 2)).forEach((row, i) => {   // choices whose shapes are not drawn yet (hair style, eye style, facial hair) are hidden, not starred (QA)
       const y = rowsTop + B + G * 2 + SW / 2 + 6 * s + i * (SW + 12 * s), off = row.maleOnly && look.gender === 'female';
       dyn.add(text(scene, cx0, y, row.label, 13 * s, off ? COL.dim : '#a9c4c4', { fontStyle: 'bold' }).setOrigin(0, 0.5));
       const get = (): number => (row.key === 'gender' ? (look.gender === 'female' ? 1 : 0) : look[row.key]);
-      const set = (n: number): void => { look = row.key === 'gender' ? { ...look, gender: n === 1 ? 'female' : 'male' } : { ...look, [row.key]: n };
+      const set = (n: number): void => { look = row.key === 'gender' ? { ...look, gender: n === 1 ? 'female' : 'male', hairStyle: START_HAIR[n === 1 ? 'female' : 'male'] } : { ...look, [row.key]: n };
         if (row.key === 'gender') void preloadLayers(look.gender, 2).then(refresh, () => hooks.say('Could not load the Tamer art. Reload to try again.', 'error')); else refresh(); };
       const x0 = cx0 + lw;
       if (row.key === 'gender') {
         const bw = (cw - lw - G) / 2;
         ['Male', 'Female'].forEach((lab, n) => dyn.add(button(scene, x0 + bw / 2 + n * (bw + G), y, lab, bw, SW, () => set(n), get() === n ? 'amber' : 'ghost').setName(`opt-gender-${n}`)));
+        return;
+      }
+      if (row.key === 'hairStyle') {   // named cuts, not colour swatches
+        const names = ['Classic', 'Side-swept'], bw = (cw - lw - G * (HAIR_STYLES[look.gender] - 1)) / HAIR_STYLES[look.gender];
+        for (let n = 0; n < HAIR_STYLES[look.gender]; n++) dyn.add(button(scene, x0 + bw / 2 + n * (bw + G), y, names[n]!, bw, SW, () => set(n + 1), get() === n + 1 ? 'amber' : 'ghost').setName(`opt-hairStyle-${n + 1}`));
         return;
       }
       const man = row.swatch ? manifestOf(look.gender, 2) : null, cols = row.swatch && man ? optionColours(man, row.swatch) : [];

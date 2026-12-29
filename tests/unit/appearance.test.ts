@@ -1,6 +1,6 @@
 // Tamer appearance codec (ENG): every look round-trips through the five server fields, old accounts decode to defaults, ids satisfy the server's id rule.
 import { describe, expect, it } from "vitest";
-import { COUNTS, DEFAULT_LOOK, fromServer, lookKey, randomLook, sanitize, toServer, type Look } from "../../src/world/appearance";
+import { COUNTS, DEFAULT_LOOK, START_HAIR, fromServer, lookKey, randomLook, sanitize, toServer, type Look } from "../../src/world/appearance";
 
 const ID = /^[a-z0-9_]{1,40}$/;
 function* allLooks(): Generator<Look> {
@@ -32,7 +32,9 @@ describe("tamer appearance", () => {
     let seed = 7; const rand = (): number => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const seen = { skin: new Set<number>(), hair: new Set<number>(), fh: new Set<number>(), gender: new Set<string>() };
     for (let i = 0; i < 2000; i++) { const l = randomLook(rand); expect(sanitize(l)).toEqual(l); expect(fromServer(toServer(l))).toEqual(l); seen.skin.add(l.skin); seen.hair.add(l.hairStyle); seen.fh.add(l.facialHair); seen.gender.add(l.gender); }
-    expect(seen.skin.size).toBe(6); expect(seen.hair.size).toBe(4); expect([...seen.fh].sort()).toEqual([0, 1, 2, 3]); expect(seen.gender.size).toBe(2);
+    expect(seen.skin.size).toBe(6); expect([...seen.hair].sort()).toEqual([1, 2]);   // drawn styles: male 1-2, female 1
+    for (let i = 0; i < 300; i++) expect(randomLook(rand, "female").hairStyle).toBe(1);
+    expect(START_HAIR).toEqual({ male: 2, female: 1 }); expect([...seen.fh].sort()).toEqual([0, 1, 2, 3]); expect(seen.gender.size).toBe(2);
     for (let i = 0; i < 200; i++) expect(randomLook(rand, "female").facialHair).toBe(0);
   });
 });

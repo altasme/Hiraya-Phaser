@@ -9,7 +9,7 @@ import { BattleFlow } from "./battle/flow";
 const REFRESH_KEY = "hiraya.refresh";
 const EMAIL_DOMAIN = "guest.hiraya.test";
 const rnd = (n: number): string => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); };
-export const APPEARANCE = { body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_style: "hair_ph_01", hair_color: "color_ph_01", outfit: "outfit_ph_01" };
+export const APPEARANCE = { body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_style: "hair_ph_02", hair_color: "color_ph_01", outfit: "outfit_ph_01" };
 
 export class Services {
   api = new ApiClient(`${location.origin}/api`);
