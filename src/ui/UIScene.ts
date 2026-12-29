@@ -102,6 +102,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Load the live data a screen needs, then draw it. A newer call cancels an older one. */
   async show(s: ScreenName): Promise<void> {
+    if (s === 'creation') this.data.remove('creatorState');   // a fresh visit starts from the defaults; a resize rebuild (build()) keeps the choices
     if (s === 'collection') this.colPage = -1;   // open on the page of the selected Beast
     if (s === 'login' || s === 'register' || s === 'creation' || s === 'starter') menuMusic();   // ?audio=test only
     const ticket = ++this.building; if (this.screenName !== s) this.say('');   // QA: a toast from one screen ("Already in your party.") must not stay on into the next

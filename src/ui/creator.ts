@@ -28,7 +28,10 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const p = panel(scene, W - 2 * M, H - 2 * M); p.setPosition(W / 2, H / 2); root.add(p);
   const L = -W / 2 + M, T = -H / 2 + M, R = W / 2 - M, Bt = H / 2 - M;                                    // panel edges in the panel's own coordinates
   p.add(heading(scene, L + 16 * s, T + 18 * s, 'Create your Tamer', 22 * s).setOrigin(0, 0.5));
-  let look: Look = { ...DEFAULT_LOOK, hairStyle: START_HAIR.male }, tab: Tab = 'Body', dirIx = 0, walking = true, frameClock = 0;
+  // The screen is rebuilt on every resize / rotation / phone-keyboard open: every choice lives in the scene's data store between rebuilds (QA/Director: "created female, world showed male"). UIScene clears it when the screen is entered fresh.
+  const kept = scene.data.get('creatorState') as { look: Look; tab: Tab; dirIx: number; walking: boolean } | undefined;
+  let look: Look = kept ? sanitize(kept.look) : { ...DEFAULT_LOOK, hairStyle: START_HAIR.male }, tab: Tab = kept?.tab ?? 'Body', dirIx = kept?.dirIx ?? 0, walking = kept?.walking ?? true, frameClock = 0;
+  const keep = (): void => { scene.data.set('creatorState', { look, tab, dirIx, walking }); };
   const bottomY = Bt - Math.round(10 * s) - B / 2 - G, rowsTop = T + 36 * s;   // the panel has an inner frame line about 10 px inside the edge: the bottom row stays inside it
 
   // --- the Tamer itself, large (the in-game sprite, scaled up) on a dark card with turn arrows at its sides (ART m_creator)
@@ -39,7 +42,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   p.add(scene.add.ellipse(colL, sprite.y + 2 * scale, 56 * scale, 12 * scale, 0x000000, 0.35));
   p.add(sprite);
   const frameOf = (): number => ROW[DIRS[dirIx]!] * COLS + (walking ? IDLE_FRAMES + (Math.floor(frameClock * 8 / 1000) % WALK_FRAMES) : Math.floor(frameClock * 6 / 1000) % IDLE_FRAMES);
-  const tickEv = scene.time.addEvent({ delay: 40, loop: true, callback: () => { frameClock += 40; sprite.setFrame(frameOf()); } });
+  const tickEv = scene.time.addEvent({ delay: 40, loop: true, callback: () => { frameClock += 40; sprite.setFrame(frameOf()); keep(); } });
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => tickEv.remove());
   const turn = (d: number) => () => { dirIx = (dirIx + d + 4) % 4; sprite.setFrame(frameOf()); };
   const arrowW = Math.round(44 * s), arrowY = (cardTop + prevBottom) / 2;
@@ -51,7 +54,7 @@ export function buildCreator(scene: Phaser.Scene, root: Phaser.GameObjects.Conta
   const cx0 = L + (R - L) * 0.42, cw = R - 16 * s - cx0, dyn = scene.add.container(0, 0); p.add(dyn);
   const refresh = (): void => { look = sanitize(look); sprite.setTexture(ensureLookTexture(scene, look, 2), frameOf()); draw(); };
   const draw = (): void => {
-    dyn.removeAll(true);
+    keep(); dyn.removeAll(true);
     const tw = (cw - 3 * G) / 4, SW = Math.round(44 * s), lw = Math.round(86 * s);
     (Object.keys(TABS) as Tab[]).forEach((t, i) => { const b = button(scene, cx0 + tw / 2 + i * (tw + G), rowsTop + B / 2, t, tw, B, () => { tab = t; draw(); }, t === tab ? 'primary' : 'ghost').setName('tab-' + t.toLowerCase()); dyn.add(b); });
     TABS[tab].filter((row) => !row.pending && !(row.key === 'hairStyle' && HAIR_STYLES[look.gender] < 2)).forEach((row, i) => {   // choices whose shapes are not drawn yet (hair style, eye style, facial hair) are hidden, not starred (QA)
