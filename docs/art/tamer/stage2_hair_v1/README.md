@@ -54,3 +54,19 @@ Preview now `fit_preview_v3.png`. Scripts: `scripts/fix7.py` (nape + ear continu
 - Nape fill is a procedural continuation, not painted strands; a faint arc of the dome outline stays visible across it. 
 - 05 ear continuation ends in a hard horizontal edge at the ear top; the male front opening is still a hand cut.
 - Still by eye only: no pixel gates, no template placement, no tint test, no game check.
+
+---
+# Update 4: template placement, gates, tint test (free, 0 credits). Styles 01, 02, 03 (new), 03b (approved), 04.
+Output: `template_placement/` (`male_placement_x2_idle.png`, `female_placement_x2_idle.png` = idle frame, 4 directions, row 1 old approved sheet, then each style; per-frame PNGs `*_idle_x2.png` 192x288; `placement_gates.json`; `tint_test_x2crops.png` + `tint_test.json`). Scripts `scripts/place.py`, `run_place.py`, `tint.py`.
+Method: body = ENG x2 sheet idle frame (male, female_skirt) with the old head cut off above the chin row; new bald v6 head and hair placed with one scale and one anchor per direction (chin row and head centre from the old head: male 72/72/81/81, female 75/76/83/83; left row = mirrored right).
+## Gate results (numbers in `placement_gates.json`)
+- Placement: bald head chin row diff 0 px in all 8 (gender x direction); centre within 0.5 px. PASS.
+- HEADROOM (finding): at the scale where the bald head is as tall as the old head (0.26) hair overflows the frame top: 02 by 4.4 px, 03 new ponytail by 23 px, 03b approved by 2.4 px (x2 px). Max scale for hair top >= row 2: 01 0.259, 04 0.259, 03b 0.245, 02 0.238, 03 new 0.19, 05 0.28. I used ONE scale 0.238 so 01, 02, 03b, 04 all fit: the heads are therefore about 8 percent smaller than the old approved head (head height 57 vs 62 x2 px, ear to ear 58 vs 64). That is a proportion change for QA/Director to accept or change (alternative: more headroom in the frame, which is an ENG sheet change). 03 new ponytail still clips its top in the front view (FAIL at this scale); its back-view ponytail hangs 15 px below the chin over the shoulders.
+- Frame clipping at the sides: none. Hair below chin: 0 for 01, 02, 03b, 04 (03 new only: 15 px in back view, 4 px in side).
+- Tint test: hair layers converted to a neutral grey layer (gain 1.5) and tinted with the 6 hair palette colours; mean colour of the hair pixels matches the target within 2.2 percent for every style, direction and colour; alpha unchanged. Visual: `tint_test_x2crops.png` (6 colours x 4 styles x front/back/side). Looks right; highlights are lighter on pale colours; the thin outline becomes a darker shade of the colour.
+## NOT done
+- Idle frame only. Not the 16-column walk sheet (heads do not bob in the old sheet, so one placement per direction should repeat across the frames, but I did not build or check it). 
+- Not 96x144 (checked at x2 192x288; x1 is a 2x downsample, not rendered).
+- No facing/eye/colour project gates, no `?creator=test` game check, no ENG wiring, eyes are absent (Stage 4).
+- 05 long loose not placed (outside QA's pass list).
+- The approved ponytail 03b nape and 05 ear ends are the two QA fails pending the Director decision.

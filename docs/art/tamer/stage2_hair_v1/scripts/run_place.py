@@ -1,0 +1,49 @@
+import sys; sys.path.insert(0,'/tmp/claude-0/s/831887272466/scratchpad/hr')
+from place import *
+SC=0.238
+OUT=S2+'template_placement/'; import os; os.makedirs(OUT,exist_ok=True)
+CH={'male':{'down':72,'up':72,'left':81,'right':81},'female':{'down':75,'up':76,'left':83,'right':83}}
+def frame_of(sheet,d): r=ROWS[d]; return np.asarray(sheet)[r*288:(r+1)*288,0:192].copy()
+def over(bg,fg):
+    a=fg[...,3:4]/255.0; b=bg[...,3:4]/255.0; oa=a+b*(1-a)
+    rgb=(fg[...,:3]*a+bg[...,:3]*b*(1-a))/np.maximum(oa,1e-6); return np.dstack([rgb,oa*255]).astype(np.uint8)
+def build(gender,sub,heads,hairs):
+    d=ENG+('/'+sub if sub else ''); sheet=compose_eng(d,gender,suffix='_x2'); lm=landmarks(sheet,gender)
+    head=L(LY+f'head_{gender}_v6.png'); vl=v6lm(head); res={}
+    frames={}
+    for dname in ROWS:
+        fr=frame_of(sheet,dname); body=fr.copy(); body[:CH[gender][dname]+1,:,3]=0     # remove old head (rows above the chin)
+        cxt=lm[dname]['cx']; mir=(dname=='left')
+        ph=place_layer(head,dname,SC,CH[gender][dname],(191-cxt if mir else cxt),vl[dname]['chin'],vl[dname]['cx'],mir)
+        # re-centre: mirrored left uses mirrored centre
+        frames[dname]=dict(body=body,head=ph,old=fr)
+        # gates on bald head
+        a=ph[...,3]>20; ys,xs=np.where(a)
+        res[dname]=dict(head_top=int(ys.min()),head_chin=int(ys.max()),old_top=lm[dname]['top'],old_chin=lm[dname]['chin'],chin_diff=int(ys.max()-lm[dname]['chin']),
+            head_w=int(xs.max()-xs.min()+1),old_w=lm[dname]['maxw'],cx_diff=float((xs.min()+xs.max())/2-lm[dname]['cx']))
+    return sheet,frames,res
+def hair_frame(hairimg,d,gender,cxt,vl,mir):
+    return place_layer(hairimg,d,SC,CH[gender][d],cxt,vl[d]['chin'],vl[d]['cx'],mir)
+if __name__=='__main__':
+    allres={}
+    for gender,sub,hairs in (('male','',['hair_01_male_short_crop','hair_02_male_messy_sideswept']),('female','female_skirt',['hair_03_female_ponytail_new','hair_03b_female_ponytail_APPROVED_colour_ref','hair_04_female_bob_trimmed'])):
+        sheet,frames,res=build(gender,sub,None,None); lm=landmarks(sheet,gender); head=L(LY+f'head_{gender}_v6.png'); vl=v6lm(head)
+        allres[gender]={'bald_head':res}
+        rows=[]
+        for h in hairs:
+            hi=L(LY+h+'.png'); row=[]; hr={}
+            for d in ROWS:
+                f=frames[d]; hp=hair_frame(hi,d,gender,(191-lm[d]['cx'] if d=='left' else lm[d]['cx']),vl,d=='left')
+                comp=over(over(f['body'],f['head']),hp)
+                ys,xs=np.where(hp[...,3]>20)
+                hr[d]=dict(hair_top=int(ys.min()),hair_x0=int(xs.min()),hair_x1=int(xs.max()),clipped_top=bool(ys.min()<=0),clipped_side=bool(xs.min()<=0 or xs.max()>=191),
+                           hair_below_chin=int(max(0,ys.max()-lm[d]['chin'])))
+                bg=np.full((288,192,4),(70,90,70,255),np.uint8); row.append(cv2.resize(over(bg,comp)[:,:,:3],None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST)[..., :3][::1][...,::-1] if False else cv2.resize(over(bg,comp),None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST))
+                Image.fromarray(comp).save(OUT+f'{gender}_{h}_{d}_idle_x2.png')
+            allres[gender][h]=hr; rows.append(np.hstack(row))
+        # reference row: old sheet idle frames
+        ref=np.hstack([cv2.resize(over(np.full((288,192,4),(70,90,70,255),np.uint8),frames[d]['old']),None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST) for d in ROWS])
+        sheetimg=np.vstack([ref]+rows)
+        Image.fromarray(sheetimg).convert('RGB').save(OUT+f'{gender}_placement_x2_idle.png')
+    json.dump(allres,open(OUT+'placement_gates.json','w'),indent=1)
+    print(json.dumps(allres,indent=0)[:3500])
