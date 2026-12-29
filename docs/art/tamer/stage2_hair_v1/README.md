@@ -125,3 +125,8 @@ Not done: 05 front still shows small collar bits beside long hair; 04 still hair
 - Obsolete female 05 path REMOVED: `template_placement/female_hair_05_*` deleted, 05 no longer in the female placement list, `onepiece/05f_*` (first-gen female head, doubled ear) deleted. 05 on the female body now exists only as the one-piece `05_long_loose_on_male_head_FEMALE_BODY` (male head painting).
 - Diff gate re-run: 0 pixels changed above row CH-10 (535 changed px, all collar/stub).
 Weak / not verified: zoomed at 10x only on 01 left; others at 4x thumbnails (male 01/02/05, female 03b/04/05 one-piece); a tiny jagged skin pixel cluster at the far end of the male side collar tip; 05 chin gap under the chin (front/right) not zoom-measured after the move; idle x2 only; no walk sheet/gates/game check.
+
+---
+# Update 11: neck stub ERASED, 05 front moved down (QA on d345033)
+Side views: the neck-stub pixels behind the jaw (rows CH-10..CH+3) are erased to transparent instead of recoloured (Director: neck removed); no skin shelf. 05 one-piece front moved down 2 px (x2) so the hair/chin touches the V collar, no background gap (`zoom8x_after_stub_erase_01L_02R_05front.png`: 01 left, 02 right, 05 front at 8x). Gate: 0 pixels changed above row CH-10 (389 changed px at collar/stub).
+Weak: a few stray dark pixels remain behind the jaw next to the ear in 01 left at 8x; 8x zoom only on those three crops; other views at 4x; idle x2 only.

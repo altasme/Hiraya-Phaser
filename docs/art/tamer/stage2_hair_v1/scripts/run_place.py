@@ -43,7 +43,7 @@ def build(gender,sub,heads,hairs):
             hsv=_c.cvtColor(body[...,:3].astype(np.uint8),_c.COLOR_RGB2HSV).astype(float); Hh=hsv[...,0]*2; Ss=hsv[...,1]/255; Vv=hsv[...,2]/255
             band=np.zeros(body.shape[:2],bool); band[chn-10:chn+4,max(0,int(cxx)-24):int(cxx)+24]=True
             stub=band&(body[...,3]>20)&(((Hh>6)&(Hh<45)&(Ss>0.2)&(Vv>0.5))|(Vv<0.28))
-            body[stub,:3]=sk_med.astype(np.uint8); body[stub,3]=255
+            body[stub,3]=0   # erase the neck stub (neck removed per Director)
         frames[dname]=dict(body=body,head=ph,old=fr)
         # gates on bald head
         a=ph[...,3]>20; ys,xs=np.where(a)

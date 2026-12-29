@@ -91,11 +91,11 @@
  },
  "05_long_loose_on_male_head": {
   "down": {
-   "top": 12,
+   "top": 14,
    "clipped_top": false,
    "x0": 64,
    "x1": 126,
-   "below_chin": 6
+   "below_chin": 8
   },
   "up": {
    "top": 14,
@@ -121,11 +121,11 @@
  },
  "05_long_loose_on_male_head_FEMALE_BODY": {
   "down": {
-   "top": 19,
+   "top": 21,
    "clipped_top": false,
    "x0": 60,
    "x1": 123,
-   "below_chin": 9
+   "below_chin": 11
   },
   "up": {
    "top": 21,
