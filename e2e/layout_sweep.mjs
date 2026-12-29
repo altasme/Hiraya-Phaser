@@ -127,5 +127,7 @@ try {
   }
 } catch (e) { console.log("sweep aborted", String(e).slice(0, 300)); await page.screenshot({ path: `${OUT}/zz_fail.png` }).catch(() => {}); }
 import { writeFileSync } from "node:fs"; writeFileSync(`${OUT}/report.json`, JSON.stringify(results, null, 1));
-const bad = results.filter((r) => r.issues.length && !r.label.includes("/stress-"));   // a hand over 4 cards does not exist today (card_slots = 4): the 7-card case is a stress picture, reported but not a failure (cards fan out and overlap by design) console.log(`${results.length} screens audited, ${bad.length} with issues, page errors: ${errs.length}`);
+// a hand over 4 cards does not exist today (card_slots = 4): the 7-card case is a stress picture, reported but not a failure (cards fan out and overlap by design) console.log(`${results.length} screens audited, ${bad.length} with issues, page errors: ${errs.length}`);
+const bad = results.filter((r) => r.issues.length && !r.label.includes("/stress-"));
+console.log(`${results.length} screens audited, ${bad.length} with issues, page errors: ${errs.length}`);
 await browser.close(); server.close(); await stack.stop(); process.exit(bad.length ? 1 : 0);

@@ -285,8 +285,9 @@ export class UIScene extends Phaser.Scene {
     const cnt = text(this, -w / 2 + 28 * k + 150 * k, -h / 2 + 34 * k, `${this.beasts.length} / ${cap}`, 13 * k, '#12363c', { fontFamily: FONT, fontStyle: 'bold', backgroundColor: '#f2b441', padding: { x: 9, y: 3 } }).setOrigin(0, 0.5); p.add(cnt);   // ART: count badge next to the title
     const b = this.beasts.find(x => x.id === this.selected); if (!b) return;
     if (TEST_TOOLS && b.state === 'tamed') {   // test builds only (D-DES-097): reach the level-10 signature quickly. Bottom of the LEFT column (free on short screens); the server refuses it unless its own switch is on, and the Beast can never be harvested afterwards.
-      const lv = [5, 10, 12, 20, 30], lblW = 100 * k, cw = Math.max(26, Math.min(54 * k, (lw - lblW - 16 * k) / 5)), lh = Math.max(30, Math.max(44, 44 * k) * 0.68), row = h / 2 - 22 * k - lh / 2 - 6, lx = x0 - lw / 2;
-      p.add(text(this, lx, row, 'Set level (test)', Math.max(10, 11 * k), COL.dim).setOrigin(0, 0.5));
+      const lv = [5, 10, 12, 20, 30], lh = Math.max(30, Math.max(44, 44 * k) * 0.68), row = h / 2 - 22 * k - lh / 2 - 6, lx = x0 - lw / 2;
+      const lbl = text(this, lx, row, 'Set level (test)', Math.max(10, 11 * k), COL.dim).setOrigin(0, 0.5); p.add(lbl);
+      const lblW = lbl.width + 8, cw = Math.max(26, Math.min(54 * k, (lw - lblW - 16 * k) / 5));
       lv.forEach((n, i) => p.add(button(this, lx + lblW + cw * (i + 0.5) + 4 * k * i, row, String(n), cw, lh, async () => { const r = await services.api.testLevel(b.id, n); if (r.ok) { toast(this, `Level ${n}. This Beast can no longer be harvested.`, 2600, 'info'); await this.show('collection'); } else this.say(r.code === 'test_tools_disabled' ? 'Not available on this server.' : fail(r), 'error'); }, 'secondary').setName('test-level-' + n)));
     }
     const acc = accentOf(b.element), aTop = -h / 2 + 76 * k, aBot = h / 2 - 22 * k, colW = w * 0.3, dx = w / 2 - 26 * k - colW / 2, aw = w * 0.2, ax = dx - colW / 2 - 12 * k - aw / 2, sp = services.data.species[b.speciesId];
