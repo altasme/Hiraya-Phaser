@@ -18,6 +18,7 @@ import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
+import { TC_ENTRANCE, TC_OCCLUDERS, TC_SIZE, tcIsDoor, tcPointNear, tcWalkable, type TcPoint } from '../world/tcroom';
 import { nameOf, plainName } from '../data/names';
 import { errorText } from '../world/reasons';
 import { str } from '../data/gamedata';
@@ -25,6 +26,9 @@ import { inferProgress, objectiveKey } from '../world/objective';
 import { button as kitButton, text as kitText, u as uiScale, toast, COL } from '../ui/kit';
 
 const T = 64;
+/** ?tcroom=1 (test build): the Tamer Center is a walkable single-player room (client-only; the server keeps the Tamer on the town door). Default: the old Enter screen. */
+const TC_ROOM: boolean = TEST_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('tcroom') === '1';
+const TC_BASE = (import.meta.env.BASE_URL ?? '/') + 'assets/world/tamercenter/';
 const WATER_FPS = 5;
 // Town v2 constants, ported 1:1 from the approved Godot TownArt (frozen baseline).
 const K = T / 100.07;                                      // the Tamer Center sprite's native px per tile
@@ -326,6 +330,11 @@ export class WorldScene extends Phaser.Scene {
   /** QA/Director: from encounter_start until the battle is up (or the encounter is refused/left) the Tamer sends no steps, so walking on cannot expire the encounter. */
   private encLock = false;
   private requestStep(d: Dir): { x: number; y: number } | null {
+    if (this.room) {   // inside the Tamer Center room: local grid only, the server is not asked
+      if (this.panelOpen) return null;
+      const dx = d === 'left' ? -1 : d === 'right' ? 1 : 0, dy = d === 'up' ? -1 : d === 'down' ? 1 : 0, ox = this.room.ox;
+      return tcWalkable(this.tamer.cx - ox + dx, this.tamer.cy + dy) ? { x: this.tamer.cx + dx, y: this.tamer.cy + dy } : null;
+    }
     if (this.encLock) return null;
     if (this.panelOpen || services.ctl.locked) return null;
     return services.ctl.step(d) === 'sent' ? services.ctl.predicted() : null;
@@ -337,7 +346,7 @@ export class WorldScene extends Phaser.Scene {
     this.offs.push(
       rt.on('moveOk', () => { /* the Tamer is already walking to this tile (prediction); the controller keeps the server's position */ }),
       rt.on('moveReject', (_r, x, y) => { this.tamer.correct(x, y); this.route = []; }),
-      rt.on('worldState', (w) => { this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
+      rt.on('worldState', (w) => { if (this.room) this.leaveRoom(true); this.tamer.teleport(w.x, w.y); this.syncGate(); this.refreshHud(); }),
       rt.on('serverError', (c, _m, ref) => {
         if (['step', 'npc', 'poi'].includes(ref)) this.route = [];
         // Director: "as if nothing occurred". A step refused with in_battle while this client has no battle: the server still holds an encounter this client dropped. Clear it silently (resume, then cancel) instead of telling the player.
@@ -481,7 +490,7 @@ export class WorldScene extends Phaser.Scene {
     worldMusic(hab);   // ?audio=test only
     if (hab !== this.lastHab) { const first = this.lastHab === undefined; this.lastHab = hab; if (hab && !first) this.announceHabitat(plainName(nameOf(hab))); if (!hab) this.hideBanner(); }
     this.syncMarks();
-    const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked]);
+    const n = ctl.nearby(); const sig = JSON.stringify([n.npcs.map(o => [o.id, o.available]), n.pois.map(o => [o.id, o.available]), nearTamerCenter(ctl), this.waiting, this.panelOpen || ctl.locked, this.room ? this.roomPoint()?.id ?? '' : '']);
     if (sig === this.nearbyKey) return; this.nearbyKey = sig; this.layoutHud();
   }
 
@@ -521,11 +530,16 @@ export class WorldScene extends Phaser.Scene {
     this.nearbyBox?.destroy(); this.nearbyBox = undefined;
     if (this.panelOpen || ctl.locked) return;
     const box = this.add.container(0, 0); this.hudRoot.add(box); this.nearbyBox = box;
+    if (this.room) {   // inside the room: only the interaction point in reach (the town's Talk / Investigate buttons do not apply here)
+      const p = this.roomPoint(), bw = UI_TEST ? Math.min(300 * k + 40, width * 0.42) : Math.min(420 * k, width * 0.6), x = UI_TEST ? width - 14 * k - bw / 2 : width / 2;
+      if (p) { const b = kitButton(this, x, height - (UI_TEST ? 40 : 44) * k, p.kind === 'recover' ? 'Recover your Beasts' : 'Look', bw, Math.max(44, 44 * k), () => this.usePoint(p), UI_TEST ? 'amber' : 'primary', true); b.setName('tc-point-' + p.id); box.add(b); }
+      this.fixHud(); return;
+    }
     const n = ctl.nearby(); let y = height - (UI_TEST ? 40 : 44) * k; const bw = UI_TEST ? Math.min(300 * k + 40, width * 0.42) : Math.min(420 * k, width * 0.6), x = UI_TEST ? width - 14 * k - bw / 2 : width / 2;   // direction A: the action buttons are amber and sit bottom-right, the d-pad is bottom-left
     const add = (label: string, id: string, enabled: boolean, fn: () => void): void => { const b = kitButton(this, x, y, label, bw, Math.max(44, 44 * k), fn, UI_TEST ? 'amber' : 'primary', enabled); b.setName(id); if (UI_TEST && /^npc-/.test(id)) iconify(this, b, 'talk', Math.max(44, 44 * k)); box.add(b); y -= 54 * k; };
     for (const o of n.npcs) { const beaten = !o.available && o.reason === 'done'; add(beaten ? `${plainName(nameOf(o.id))}: defeated` : `Talk: ${plainName(nameOf(o.id))}`, `npc-${o.id}`, !beaten, () => this.openUi('dialogue', { npcId: o.id })); }   // a Tamer that is done offers no more talking
     for (const o of n.pois) add(`Investigate: ${plainName(nameOf(o.id))}`, `poi-${o.id}`, o.available, () => { ctl.interactPoi(o.id); });
-    if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => this.openUi('tamercenter'));
+    if (nearTamerCenter(ctl)) add('Enter: Tamer Center', 'tamer-center', true, () => { if (TC_ROOM) this.enterRoom(); else this.openUi('tamercenter'); });
     if (this.waiting) add('Resume the waiting encounter', 'resume-encounter', true, () => { ctl.locked = true; this.waiting = false; services.rt.resume('resume'); });
     this.fixHud();
   }
@@ -564,10 +578,49 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  // ---- Tamer Center room (?tcroom=1, client-only) -------------------------------------------------------------------------------------------------------
+  private roomNear = '';
+  private room?: { ox: number; objs: Phaser.GameObjects.GameObject[]; busy: boolean };
+  private roomPoint(): TcPoint | null { return this.room ? tcPointNear(Math.round(this.tamer.rx) - this.room.ox, Math.round(this.tamer.ry)) : null; }
+  private usePoint(p: TcPoint): void {
+    if (p.kind === 'recover') { this.openUi('tamercenter'); return; }   // reception and fountain: the existing recovery screen (same server calls as before)
+    toast(this, p.text.replace(/PH_ ?/g, ''), 3200, 'info');
+  }
+  /** Draws the painted room to the right of the town map (the camera follows the Tamer, so the town is never seen) and moves the Tamer to its entrance. */
+  private enterRoom(): void {
+    if (this.room || this.panelOpen || services.ctl.locked || this.encLock) return;
+    const ox = this.art.size_tiles[0] + 40, objs: Phaser.GameObjects.GameObject[] = [], room = { ox, objs, busy: true }; this.room = room;
+    this.tamer.held = ''; this.tamer.clearQueue(); this.touchDir = ''; this.route = [];
+    const all: Array<[string, string]> = [['tc_bg', TC_BASE + 'bg.webp']]; for (const o of TC_OCCLUDERS) all.push(['tc_' + o.id, TC_BASE + 'occ/' + o.id + '.png']);
+    const need = all.filter(([k]) => !this.textures.exists(k));
+    const go = (): void => {
+      if (this.room !== room) return;
+      objs.push(this.add.image(ox * T, 0, 'tc_bg').setOrigin(0).setDepth(0));
+      for (const o of TC_OCCLUDERS) if (this.textures.exists('tc_' + o.id)) objs.push(this.add.image(ox * T + o.x, o.y, 'tc_' + o.id).setOrigin(0).setDepth(o.base + 0.5));   // over the Tamer while its feet are above base_y
+      this.cameras.main.setBounds(ox * T, 0, TC_SIZE.w * T, TC_SIZE.h * T);
+      this.tamer.teleport(ox + TC_ENTRANCE.x, TC_ENTRANCE.y); this.tamer.facing = 'up';
+      this.minimap?.root.setVisible(false); this.nearbyKey = ''; this.layoutHud(); room.busy = false;
+      this.cameras.main.fadeIn(220, 0, 0, 0);
+    };
+    this.cameras.main.fadeOut(160, 0, 0, 0);
+    this.time.delayedCall(180, () => { if (need.length === 0) { go(); return; } for (const [k, u] of need) this.load.image(k, u); this.load.once('complete', go); this.load.start(); });
+  }
+  /** Back to the town door tile the server still has the Tamer on. */
+  private leaveRoom(silent = false): void {
+    const room = this.room; if (!room) return;
+    this.room = undefined; room.objs.forEach((o) => o.destroy());
+    const a = this.art, ctl = services.ctl;
+    this.cameras.main.setBounds(0, 0, a.size_tiles[0] * T, a.size_tiles[1] * T);
+    this.tamer.clearQueue(); this.tamer.held = ''; this.tamer.teleport(ctl.x, ctl.y); this.tamer.facing = 'down';
+    this.minimap?.root.setVisible(true); this.nearbyKey = ''; this.layoutHud();
+    if (!silent) this.cameras.main.fadeIn(220, 0, 0, 0);
+  }
+
   interactFirst(): void {
+    if (this.room) { const p = this.roomPoint(); if (p) this.usePoint(p); return; }
     const n = services.ctl.nearby(); const npc = n.npcs[0]; if (npc) { this.openUi('dialogue', { npcId: npc.id }); return; }
     const poi = n.pois.find(o => o.available); if (poi) { services.ctl.interactPoi(poi.id); return; }
-    if (nearTamerCenter(services.ctl)) this.openUi('tamercenter');
+    if (nearTamerCenter(services.ctl)) { if (TC_ROOM) this.enterRoom(); else this.openUi('tamercenter'); }
   }
 
   override update(time: number, delta: number): void {
@@ -593,6 +646,11 @@ export class WorldScene extends Phaser.Scene {
     const wantKey = this.tamer.running && this.runKey ? this.runKey : this.walkKey; if (this.walkKey && this.sprite.texture.key !== wantKey) this.sprite.setTexture(wantKey);
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
     this.cameras.main.centerOn(px, py);
+    if (this.room) {   // the room: no canopies, grass, mist or minimap; stepping onto a door tile leaves (after the fade)
+      if (!this.room.busy && !this.panelOpen && tcIsDoor(this.tamer.cx - this.room.ox, this.tamer.cy) && !this.tamer.isMoving) { this.room.busy = true; this.cameras.main.fadeOut(180, 0, 0, 0); this.time.delayedCall(200, () => this.leaveRoom()); }
+      const n = this.roomPoint()?.id ?? ''; if (n !== this.roomNear) { this.roomNear = n; this.nearbyKey = ''; this.layoutHud(); }
+      return;
+    }
     this.fadeCanopies(px, py, delta);
     this.grass?.forEach((g) => g.update(time, this.tamer));
     this.mist?.update(time, this.tamer, px, py);
