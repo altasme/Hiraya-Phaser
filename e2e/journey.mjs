@@ -74,7 +74,7 @@ const queueVerify = (view) => { const n = ++verify.newest; chain = chain.then(as
 const lastView = (from = 0) => { for (let i = frames.length - 1; i >= from; i--) { const m = frames[i]; if (m.view && m.view.state) return m.view; } return null; };
 
 try {
-  await page.goto(`${BASE}/?guest=1&fast=1&proposed=1`);
+  await page.goto(`${BASE}/?guest=1&fast=1&proposed=1&tcroom=0`);
   step("guest entry creates an account, Tamer and the free starter through the public endpoints", await until(() => seen("auth_ok"), 30000) && http.some((h) => h.startsWith("201 POST /auth/register")) && http.some((h) => h.startsWith("201 POST /tamer")) && http.some((h) => h.startsWith("201 POST /starters/claim")));
   step("the world loads from the server's snapshot (world_state)", await until(() => seen("world_state")));
   const ws0 = frames.find((m) => m.type === "world_state"); step("snapshot matches the approved region (spawn 48,51; 4 NPCs; 2 discovery points)", !!ws0 && ws0.x === 48 && ws0.y === 51 && ws0.npcs.length === 4 && ws0.pois.length === 2);
@@ -256,7 +256,7 @@ try {
   // ---- ART world fixes: Tamer Center entry from the world, habitat label (merged art/vs1-world-fixes) ----
   await teleport(48, 51); step("at the spawn tile (3 tiles from the door) the world does not offer the Tamer Center", !(await has("tamer-center")));
   await teleport(45, 51); step("next to the Tamer Center door the world offers Enter: Tamer Center and no NPC or Investigate button competes with it", (await until(() => has("tamer-center"))) && !(await has("npc-npc_ph_01")) && !(await has("poi-poi_ph_01"))); await shot("19_tc_prompt");
-  await click("tamer-center"); step("Enter: Tamer Center opens the Tamer Center screen", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "tamercenter")); await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
+  await click("tamer-center"); step("Enter: Tamer Center opens the Tamer Center screen (?tcroom=0 rollback path; the room has its own check, tc_room_check)", await until(async () => (await page.evaluate(() => window.__hirayaUI?.screen?.())) === "tamercenter")); await click("close").catch(() => {}); await page.keyboard.press("Escape"); await until(async () => !(await page.evaluate(() => window.__hiraya.screen().panelOpen)));
   { const f = pairIn("hab_dense_forest"); await teleport(f.x, f.y); await sleep(500); const wt = await worldTexts(); step("standing in the forest the world names the habitat for the player", wt.some((x) => x.includes("Dense Forest")), JSON.stringify(wt.filter((x) => x.includes("Forest")))); await teleport(45, 51); await sleep(3500); step("in town no habitat label is shown (the entry banner has faded)", !(await worldTexts()).some((x) => /Forest|River|Cave/.test(x))); }
 
   // ---- river and cave habitats through the screens: real steps, real server roll, the enemy belongs to the habitat ----
