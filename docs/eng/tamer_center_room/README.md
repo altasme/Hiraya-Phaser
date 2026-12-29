@@ -16,6 +16,6 @@ Director feedback (via QA): "a lot of things that can't be walked through even t
 
 ## v4 (QA/Director: "walk behind objects", feet cut off, Tamer drawn over the bench)
 - Collision = each object's base footprint only (`TC_BLOCKED`); the upper parts are walkable behind. Wall-mounted objects (bookcase at the wall, counter, fountain, shop) stay solid because there is no floor behind them.
-- Occluders are transparent silhouettes cut from the painted background (`occ/*.png`, made by flooding the floor in from the box edge and keeping what is left above the object's base line); none is a floor rectangle. Each is drawn at depth `base + 0.5`, the Tamer at its row centre: behind = row above the footprint, in front = row below.
+- Occluders are ART's 33 transparent silhouettes (art/tamer-center-occluders-v2 @bd4eb4a, `t1_occluders.json` base_y) with ART's wedge-fixed background; none is a floor rectangle. (ENG's own first cut-outs were replaced by these.) Each is drawn at depth `base + 0.5`, the Tamer at its row centre: behind = row above the footprint, in front = row below.
 - The door lintel occluder was removed (it covered the exit row and the Tamer's feet).
 - Evidence: `behind_and_in_front_of_every_object.jpg` (real browser, 22 positions), `occluder_silhouettes_on_magenta.jpg`, `collision_v4_footprints_over_art.jpg`; regenerate with `node e2e/tc_occlusion_shots.mjs --out <dir>`.
