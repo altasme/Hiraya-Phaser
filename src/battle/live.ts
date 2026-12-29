@@ -44,6 +44,7 @@ export class LiveBattle {
     const st = this.view.state; const cur = st.current ? st.units[st.current] : undefined; const mine = this.view.status === "active" && cur?.side === "player" && this.view.legal.length > 0;
     if (!mine) { this.scene.setActions([]); return; }
     const g = actionGroups(this.view.legal); const a: Array<{ id: string; label: string; kind?: "primary" | "secondary" | "danger" }> = [];
+    if (g.endTurn) a.push({ id: "end_turn", label: "End Turn", kind: "primary" });   // combo test battles: after a card the same slot ends the turn
     if (g.wait) a.push({ id: "wait", label: "Wait" });   // D-DES-097: Wait replaces Basic Attack and Defend
     if (g.capsule) a.push({ id: "capsule", label: `Capsule (${st.capsules})` });
     if (g.switchTo.length) a.push({ id: "switch", label: "Switch" }); if (g.reposition.length) a.push({ id: "move", label: "Move" });
@@ -71,6 +72,7 @@ export class LiveBattle {
     if (this.asking) return; this.asking = true;
     try {
       if (id === "wait") { const a = this.legal("wait"); if (a) this.send(a); }
+      else if (id === "end_turn") { const a = this.legal("end_turn"); if (a) this.send(a); }
       else if (id === "flee") { const a = this.legal("flee"); if (a) this.send(a); }
       else if (id === "capsule") { const a = this.legal("capsule"); if (!a) return; const t = await this.choose(a.targets, "Throw at which Beast?"); if (t && t !== "auto") this.send(a, t); else this.offer(); }
       else if (id === "switch") { const a = this.legal("switch"); if (!a) return; const t = await this.scene.pickOption(a.reserve.map((r) => ({ id: r, label: `${nameOf(this.view.state.units[r]?.speciesId ?? "")} (${this.view.state.units[r]?.hp ?? 0} HP)` })), "Swap in which Beast?"); if (t) this.send(a, t); else this.offer(); }

@@ -7,6 +7,7 @@ export type Side = "player" | "enemy";
 export type Command =
   | { type: "card"; seq: number; uid: string; cardId: string; target?: string }
   | { type: "wait"; seq: number; uid: string }
+  | { type: "end_turn"; seq: number; uid: string }   // combo test battles only
   | { type: "switch"; seq: number; uid: string; reserveUid: string }
   | { type: "reposition"; seq: number; uid: string; toRow: RowName }
   | { type: "capsule"; seq: number; uid: string; target: string }
@@ -15,6 +16,7 @@ export type Command =
 export type LegalAction =
   | { type: "card"; cardId: string; targets: string[] | "auto" }
   | { type: "wait" }
+  | { type: "end_turn" }
   | { type: "switch"; reserve: string[] }
   | { type: "reposition"; toRows: RowName[] }
   | { type: "capsule"; targets: string[] }
@@ -26,6 +28,8 @@ export interface Unit {
   maxHp: number; hp: number; atk: number; def: number; spd: number; maxAp: number; ap: number;
   cards: string[]; cooldowns: Record<string, number>; statuses: Record<string, StatusInstance>;
   defending: boolean; fainted: boolean; ref: string | null;
+  /** combo test battles only: the cards this Beast has played in its current turn */
+  usedList?: string[];
 }
 export type Rows = Record<RowName, string | null>;
 export interface BattleResult {
@@ -37,6 +41,8 @@ export interface BattleState {
   kind: "wild" | "npc" | "pvp"; seq: number; round: number;
   units: Record<string, Unit>; rows: Record<Side, Rows>; party: Record<Side, string[]>;
   order: string[]; orderIndex: number; current: string | null; capsules: number; collectionFull: boolean; result: BattleResult | null;
+  /** opt-in TEST rules of this battle (absent in every normal battle) */
+  rules?: "combo_p1";
 }
 export interface SetupInfo {
   encounterId: string; kind: string; habitat: string | null; npcId: string | null;
@@ -47,6 +53,8 @@ export interface SetupInfo {
 export interface BattleView {
   id: string; kind: string; status: "setup" | "active" | "ended"; phase: "pending" | "setup" | null; seq: number;
   state: BattleState; legal: LegalAction[]; result: BattleResult | null; setup?: SetupInfo;
+  /** combo test battles only: the cost and cooldown each card has in this battle */
+  cardRules?: Record<string, { cost: number; cooldown: number }>;
 }
 
 export type BattleEvent =
@@ -63,6 +71,7 @@ export type BattleEvent =
   | { type: "status_expired"; uid: string; status: string }
   | { type: "defend"; uid: string }
   | { type: "wait"; uid: string; ap: number }
+  | { type: "end_turn"; uid: string; ap: number }
   | { type: "switch"; out: string; in: string; row: RowName }
   | { type: "reposition"; uid: string; from: RowName; to: RowName; swappedWith: string | null }
   | { type: "faint"; uid: string }

@@ -30,7 +30,16 @@ export class ApiClient {
   onTokens: (() => void) | null = null; onSessionExpired: (() => void) | null = null;
   constructor(public baseUrl = "/api", private transport: Transport = fetchTransport) {}
 
-  setTokens(p: Partial<TokenPair>): void { this.accessToken = p.accessToken ?? ""; this.refreshToken = p.refreshToken ?? ""; this.onTokens?.(); }
+  private comboSent = false;
+  setTokens(p: Partial<TokenPair>): void {
+    this.accessToken = p.accessToken ?? ""; this.refreshToken = p.refreshToken ?? ""; this.onTokens?.();
+    // Test build only ("Test P1 combos"): ?combo=test asks the server to play this account's NEW battles by the combo test rules; ?combo=off puts the account back on the normal rules. A link with no combo parameter never calls the server about it.
+    if (!this.accessToken) this.comboSent = false;
+    else if (TEST_TOOLS && !this.comboSent && typeof location !== "undefined") {
+      const q = new URLSearchParams(location.search).get("combo");
+      if (q === "test" || q === "off") { this.comboSent = true; void this.call("POST", "/test/combo", { enabled: q === "test" }, true); }
+    }
+  }
   clearTokens(): void { this.setTokens({}); }
 
   async register(email: string, password: string, guest = false) {

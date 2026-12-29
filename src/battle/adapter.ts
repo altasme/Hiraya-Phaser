@@ -30,12 +30,13 @@ const cap = (s: string): string => s.replace(/^./, (x) => x.toUpperCase());
 export function handOf(view: SView, d: GameData): CardView[] {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; if (!cur || cur.side !== "player") return [];
   const legal = new Map<string, LegalAction>(); for (const a of view.legal) if (a.type === "card") legal.set(a.cardId, a);
-  return cur.cards.map((id) => { const c = d.cards[id]; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost: c?.cost ?? 0, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.description ?? "", words: c?.effect_words ?? [], cooldown: c?.cooldown ?? 0, elementLabel: cap(String(c?.element ?? "none").replace(/^elem_/, "")), playable: legal.has(id) }; });
+  const rules = view.cardRules, usedNow = cur.usedList ?? [];
+  return cur.cards.map((id) => { const c = d.cards[id]; const cost = rules?.[id]?.cost ?? c?.cost ?? 0; return { id, name: nameOf(id), element: c?.element ?? "none", category: c?.category ?? "elemental", cost, type: cap(c?.type ?? c?.category ?? "elemental"), cd: cur.cooldowns?.[id] ?? 0, desc: c?.description ?? "", words: c?.effect_words ?? [], cooldown: rules?.[id]?.cooldown ?? c?.cooldown ?? 0, used: usedNow.includes(id), short: !!view.state.rules && !legal.has(id) && !usedNow.includes(id) && (cur.cooldowns?.[id] ?? 0) <= 0 && cur.ap < cost, elementLabel: cap(String(c?.element ?? "none").replace(/^elem_/, "")), playable: legal.has(id) }; });
 }
 
 export function toPresentationView(view: SView, d: GameData): PView {
   const st = view.state; const cur = st.current ? st.units[st.current] : undefined; const mine = cur && cur.side === "player" ? cur : undefined;
-  return { units: unitsOf(view, d), hand: handOf(view, d), ap: mine?.ap ?? 0, apMax: mine?.maxAp ?? 0, turn: st.round, background: FOREST_BACKGROUND,
+  return { ...(view.state.rules ? { combo: true } : {}), units: unitsOf(view, d), hand: handOf(view, d), ap: mine?.ap ?? 0, apMax: mine?.maxAp ?? 0, turn: st.round, background: FOREST_BACKGROUND,
     ...(st.current ? { current: st.current } : {}), order: [...st.order], ...(st.kind === "npc" ? {} : { capsules: st.capsules }) };   // QA: NPC battles never allow capture, so no "Capsules 0" counter there
 }
 

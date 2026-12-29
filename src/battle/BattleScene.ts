@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONTS } from '../ui/tokens';
 import { ACCENT, EFFECT_MARK, STATUS_STYLE, type BattleEvent, type BattleView, type CardView, type StatusId, type UnitView } from './presentation';
+import { TEST_TOOLS } from "../test_tools";
 import { UI_TEST } from '../ui/flag';
 import { glyph } from '../ui/glyphs';
 import { iconify } from '../ui/icons';
@@ -250,6 +251,7 @@ export class BattleScene extends Phaser.Scene {
   private renderAp(): void {
     this.apBar.removeAll(true);
     if (!this.view) return;
+    if (TEST_TOOLS && this.view.combo) this.apBar.add(this.add.text(10, 50 * uiScale(this), 'COMBO TEST', { fontFamily: 'sans-serif', fontSize: Math.round(11 * uiScale(this)) + 'px', color: '#1a1410', fontStyle: 'bold', backgroundColor: '#f3d98a', padding: { x: 5, y: 2 } }).setName('combo-tag'));   // opt-in test rules (never shown in normal battles)
     const { width: W, height: H } = this.scale;
     if (UI_TEST) { this.renderApA(); return; }
     const n = this.view.apMax, r = Math.max(9, H * 0.014), gap = r * 2.7;
@@ -354,6 +356,10 @@ export class BattleScene extends Phaser.Scene {
 
   /** A card on cooldown shows the turns left (spec: the cooldown is visible, not just a grey card). */
   private cdBadge(obj: Phaser.GameObjects.Container, c: CardView, cw: number, ch: number): void {
+    if (c.used || (!c.cd && c.short)) {   // combo test battles: a card already played this turn, or one the Beast cannot pay for right now, says so
+      const [w, h] = (obj.getData('size') as [number, number] | undefined) ?? [cw, ch], txt = c.used ? 'Used' : 'No AP';
+      obj.add(this.add.text(w / 2 - 5, h / 2 - 4, txt, { fontFamily: 'sans-serif', fontSize: '10px', color: c.used ? '#1f4a28' : '#6a3a1a', fontStyle: 'bold', backgroundColor: c.used ? '#bfe6b8' : '#f1d2a8', padding: { x: 4, y: 1 } }).setOrigin(1, 1));
+    }
     if (!c.cd || c.cd <= 0) return;
     const r = Math.max(12, Math.min(cw, ch) * 0.2), x = cw / 2 - r - 3, y = -ch / 2 + r + 3;   // top-right corner: the card name stays readable
     obj.add(this.add.circle(x, y, r, 0x0d2428, 0.95).setStrokeStyle(2, 0xf3d98a, 1));

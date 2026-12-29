@@ -99,6 +99,7 @@ export function makeCommand(action: import("./protocol").LegalAction, uid: strin
   switch (action.type) {
     case "card": if (Array.isArray(action.targets)) { return choice ? { type: "card", seq, uid, cardId: action.cardId, target: choice } : null; } return { type: "card", seq, uid, cardId: action.cardId };
     case "wait": return { type: "wait", seq, uid };
+    case "end_turn": return { type: "end_turn", seq, uid };
     case "flee": return { type: "flee", seq, uid };
     case "switch": return choice ? { type: "switch", seq, uid, reserveUid: choice } : null;
     case "reposition": return choice ? { type: "reposition", seq, uid, toRow: choice as RowName } : null;

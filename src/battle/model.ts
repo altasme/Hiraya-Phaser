@@ -61,6 +61,7 @@ export class BattleModel {
       case "status_expired": return `${prettyId(e.status)} wears off on ${n(e.uid)}`;
       case "defend": return `${n(e.uid)} defends until its next turn`;
       case "wait": return `${n(e.uid)} waits`;
+      case "end_turn": return `${n(e.uid)} ends the turn`;
       case "switch": return `${n(e.out)} is swapped for ${n(e.in)}`;
       case "reposition": return `${n(e.uid)} moves to the ${e.to} row`;
       case "faint": return `${n(e.uid)} faints`;
@@ -86,10 +87,10 @@ export function endText(r: BattleResult): string {
 export function effectiveness(mod: number): "strong" | "resisted" | "neutral" { return mod > 100 ? "strong" : mod < 100 ? "resisted" : "neutral"; }
 
 /** The legal actions of the unit whose turn it is, grouped for the action bar. The server's list is the only truth: an action not listed is never offered. */
-export function actionGroups(legal: LegalAction[]): { cards: Extract<LegalAction, { type: "card" }>[]; wait: boolean; flee: boolean; capsule: Extract<LegalAction, { type: "capsule" }> | null; switchTo: string[]; reposition: RowName[] } {
-  const g = { cards: [] as Extract<LegalAction, { type: "card" }>[], wait: false, flee: false, capsule: null as Extract<LegalAction, { type: "capsule" }> | null, switchTo: [] as string[], reposition: [] as RowName[] };
+export function actionGroups(legal: LegalAction[]): { cards: Extract<LegalAction, { type: "card" }>[]; wait: boolean; endTurn: boolean; flee: boolean; capsule: Extract<LegalAction, { type: "capsule" }> | null; switchTo: string[]; reposition: RowName[] } {
+  const g = { cards: [] as Extract<LegalAction, { type: "card" }>[], wait: false, endTurn: false, flee: false, capsule: null as Extract<LegalAction, { type: "capsule" }> | null, switchTo: [] as string[], reposition: [] as RowName[] };
   for (const a of legal) {
-    if (a.type === "card") g.cards.push(a); else if (a.type === "wait") g.wait = true; else if (a.type === "flee") g.flee = true;
+    if (a.type === "card") g.cards.push(a); else if (a.type === "wait") g.wait = true; else if (a.type === "end_turn") g.endTurn = true; else if (a.type === "flee") g.flee = true;
     else if (a.type === "capsule") g.capsule = a; else if (a.type === "switch") g.switchTo = a.reserve; else if (a.type === "reposition") g.reposition = a.toRows;
   }
   return g;

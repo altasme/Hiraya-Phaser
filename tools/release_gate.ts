@@ -12,6 +12,7 @@ export const FORBIDDEN_TEXT: Array<[string, RegExp]> = [
   ["sample battle data (DEMO_VIEW hand text)", /Venom bite that applies Poison\./],
   ["demo-taming API call (/demo-tame)", /\/demo-tame/],
   ["set-level test tool (/test-level, D-DES-097)", /\/test-level/],
+  ["combo test rules (/test/combo, COMBO TEST)", /\/test\/combo|COMBO TEST/],
   ["set-level test tool label", /Set level \(test\)/],
   ["demo-taming button label", /Demo tame/],
   ["test-build label (VS-1 TEST BUILD)", /VS-1 TEST BUILD/],
