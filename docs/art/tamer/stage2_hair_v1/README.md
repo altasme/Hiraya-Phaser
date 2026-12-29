@@ -86,3 +86,16 @@ Spent: 2 credits (job A 03b, job B 05), cap 4, 2 unused, no retry. Ledger `repai
 - 05 on the female head: the raw was painted on the male head, so the hair ends about 14 px (v6) below her chin and the ear hole sits where the male ear is (looks right by eye, not measured).
 - 03b: the raw back painter kept the front/side from my procedural fit, so the front/side are still the earlier fix, not repainted; the side view still has a thin ear/jaw seam.
 - Keyed edges: small dark fringe pixels possible at 4x; the ear outline ring is doubled in 05 side view.
+
+---
+# Update 6: ONE-PIECE method (QA: Director rejected fit_preview_repaint; keep each painting's hair together with its OWN head/ears)
+Free, 0 credits. Folder `onepiece/`, scripts `scripts/onepiece.py buildone.py magkey.py`. Each painting is cut once (head + hair as one RGBA, no pasting on another head); skin mask cut from the same image (`*_skin_mask.png`) for skin tint; hair = rest. Placed with the same x2 transform; 4x checks: `*_3views.png` (raw views) and `*_template_4x.png` (on ENG idle frames). Gates: `onepiece_gates.json`; `onepiece_template_4x_overview.png`.
+## Which styles the method works for (checked at 4x, all 3 views)
+- 01 male short crop: WORKS (ears, outline, no gaps).
+- 02 male messy side-swept: WORKS with a magenta-background key (the dark-outline fill fails on its open side outline); front hair top touches the frame top (clipped_top flag, headroom 0 px at scale 0.238).
+- 05 long loose (painted on the male head): WORKS, ears clean, no doubled ear, no gap, on male and on the female body (the head is the male v6 head painting; gender-neutral face).
+- 04 bob: the painting is HAIR ONLY (face hole), so one-piece does not apply; it needs the v6 head underneath (earlier layer path, passed in QA earlier). Not changed.
+- 03b approved ponytail: the front/side of my repaint raw (`rout_A`) carry my earlier procedural fit (square fringe notches, jaw/ear damage), so only its BACK is clean; the approved Stage 1 painting has a painted face (eyes) so it cannot be used as a bald head. NOT fixable free. 
+- 05 first generation on the female head (`out5`): FAILS (front ears/hole), kept only as a record.
+## Not done
+Idle frame only, x2 only, no walk sheet, no project gates, no game check. 03b needs a repaint of front+side on bald v6 heads (1 retry inside the typed cap, 2 credits unused) or a decision to drop it. Colour tint of one-piece layers (skin mask vs hair) not yet re-run.
