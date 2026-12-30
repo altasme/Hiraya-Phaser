@@ -6,7 +6,7 @@ def hairstats(a,y0,y1):
     s=a[y0:y1]; m=(s[...,3]>250)&(s[...,:3].astype(int).mean(2)<125)&(s[...,0].astype(int)-s[...,2].astype(int)>8)
     return s[m][:,:3].astype(float).mean(0)
 def build(n,cx_t,K):
-    lv=sh[ROW[n]*288:(ROW[n]+1)*288,:192].copy(); v8=np.array(Image.open(f'tk4_live_{n}.png').convert('RGBA'))
+    lv=sh[ROW[n]*288:(ROW[n]+1)*288,:192].copy(); v8=np.array(Image.open(f'v8f/{n}.png').convert('RGBA'))
     kn=v8.copy(); kn[K:]=0
     # restrict to the knot component (largest in kn)
     n_,lab,st,_=cv2.connectedComponentsWithStats((kn[...,3]>0).astype(np.uint8),connectivity=8)
@@ -24,13 +24,14 @@ def build(n,cx_t,K):
     for y,x in zip(*np.where(kn[...,3]>0)):
         yy,xx=y+dy,x+dx
         if 0<=yy<H and 0<=xx<W: out[yy,xx]=kn[y,x]; ch.append((yy,xx))
-    # a few continuous strand lines flowing from the tie down into the live hair
-    ty=ky_bot+dy; m=np.zeros(out.shape[:2],np.uint8)
-    for off in (-7,-1,6):
-        cv2.line(m,(cx_t+int(off*0.3),ty),(cx_t+off,ty+7),1,1)
-    for yy,xx in zip(*np.where(m>0)):
-        if out[yy,xx,3]>0 and out[yy,xx,:3].astype(int).mean()<125 and (yy,xx) not in set(ch):
-            out[yy,xx,:3]=np.clip(out[yy,xx,:3].astype(int)*0.5+np.array((128,82,58))*0.5,0,255); ch.append((yy,xx))
+    # visible dark tie band at the knot base, seated on the live crown
+    ty=ky_bot+dy; kw=np.where(kn[ky1,:,3]>0)[0]
+    lo=int(np.percentile(np.where(kn[ky1-1:ky1+1,:,3].any(0))[0],10))+dx; hi=int(np.percentile(np.where(kn[ky1-1:ky1+1,:,3].any(0))[0],90))+dx
+    for yy,col in ((ty-1,(58,34,26)),(ty,(44,26,20))):
+        for xx in range(lo,hi+1):
+            if out[yy,xx,3]>0: out[yy,xx,:3]=col; ch.append((yy,xx))
+    for xx in range(lo+1,hi):
+        if out[ty-2,xx,3]>0: out[ty-2,xx,:3]=(128,84,60); ch.append((ty-2,xx))   # tie highlight above the band
     return lv,out,ch,(top,dx,dy,kx0,kx1,ky0,ky1)
 if __name__=='__main__':
     BG=(120,150,120,255); W=Image.new('RGBA',(3*480,2*576),BG)
