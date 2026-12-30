@@ -18,6 +18,7 @@ import { playBattleTransition, type Transition } from '../battle/transition';
 import { services } from '../services';
 import { findPath, habitatAt } from '../world/region';
 import { nearTamerCenter, TAMER_CENTER_ENTRANCE } from '../world/tamercenter';
+import { PAINTED_NPC, placePaintedNpc } from '../art/npc_painted';
 import { TC_ENTRANCE, TC_OCCLUDERS, TC_SIZE, tcIsDoor, tcLeavesDown, tcPointNear, tcWalkable, type TcPoint } from '../world/tcroom';
 import { nameOf, plainName } from '../data/names';
 import { errorText } from '../world/reasons';
@@ -61,6 +62,7 @@ export class WorldScene extends Phaser.Scene {
   private route: Dir[] = [];
   private lastUpdateAt = -1;
   private gateClosed: Phaser.GameObjects.Image[] = [];
+  private paintedNpcs: Array<{ update: (px: number, py: number) => void }> = [];
   private gateOpenImgs: Phaser.GameObjects.Image[] = [];
   private status!: Phaser.GameObjects.Text;
   private objectiveT!: Phaser.GameObjects.Text;
@@ -218,6 +220,7 @@ export class WorldScene extends Phaser.Scene {
     for (const c of this.art.characters) {
       if (c.id === 'player_placeholder') continue;
       const key = 'npc_' + c.id.replace('npc_', '');
+      if (PAINTED_NPC[key] && this.textures.exists(key)) { this.paintedNpcs.push(placePaintedNpc(this, key, c.tile[0], c.tile[1], T)); continue; }
       this.add.image((c.tile[0] + 0.5) * T, (c.tile[1] + 0.5) * T, key).setOrigin(NPC_FEET[0] / 96, NPC_FEET[1] / 128).setDepth((c.tile[1] + 0.5) * T);
     }
     // Painted Tamer Center (base, sign, fringe) and lamps, sorted with everything else.
@@ -583,7 +586,7 @@ export class WorldScene extends Phaser.Scene {
       if (k === 'tc') { this.marks.set(k, ring(TAMER_CENTER_ENTRANCE.x, TAMER_CENTER_ENTRANCE.y)); continue; }
       if (k.startsWith('poi:')) { const p = ctl.pois.find(o => 'poi:' + o.id === k)!; const lm = p.id === 'poi_ph_01' ? this.art.landmarks.find((l: { id: string }) => l.id === 'eel_pool') : undefined; this.marks.set(k, ring(p.x, p.y, lm)); continue; }
       const n = ctl.npcs.find(o => 'npc:' + o.id === k)!;
-      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95, '!', { fontFamily: FONTS.display, fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
+      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95 - (n.id === 'npc_ph_01' ? 16 : 0), '!', { fontFamily: FONTS.display, fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
       this.tweens.add({ targets: t, y: t.y - 9, duration: 640, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.set(k, t); this.markers.push(t);
     }
@@ -660,6 +663,7 @@ export class WorldScene extends Phaser.Scene {
     const inRoom = !!this.room, wantKey = this.tamer.running && this.runKey ? this.runKey : inRoom && this.walk2Key ? this.walk2Key : this.walkKey; if (this.walkKey && this.sprite.texture.key !== wantKey) this.sprite.setTexture(wantKey);
     this.sprite.setScale(!inRoom ? 1 : wantKey === this.walk2Key ? ROOM_TAMER_SCALE / 2 : ROOM_TAMER_SCALE);   // Director: the Tamer reads small in the room: 1.35x there only (the 2x sheet while walking so it stays sharp; the 1x run sheet scaled up), feet stay on the tile
     this.sprite.setPosition(px, py).setFrame(this.tamer.frame(time)).setDepth(py);
+    for (const n of this.paintedNpcs) n.update(px, py);
     this.cameras.main.centerOn(px, py);
     if (this.room) {   // the room: no canopies, grass, mist or minimap; stepping onto a door tile leaves (after the fade)
       if (!this.room.busy && !this.panelOpen && tcIsDoor(this.tamer.cx - this.room.ox, this.tamer.cy) && !this.tamer.isMoving) { this.room.busy = true; this.cameras.main.fadeOut(180, 0, 0, 0); this.time.delayedCall(200, () => this.leaveRoom()); }

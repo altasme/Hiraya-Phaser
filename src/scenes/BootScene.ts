@@ -12,6 +12,7 @@ import { toast } from '../ui/kit';
 import { nameOf } from '../data/names';
 import { SKIP_SIGN_IN } from '../test_tools';
 import { TAMER_SHEET } from '../world/tamer';
+import { PAINTED_NPC, loadPaintedNpcs } from '../art/npc_painted';
 
 const A = 'assets/';
 const NPC = ['scout', 'angler', 'prospector', 'warden'];
@@ -45,7 +46,8 @@ export class BootScene extends Phaser.Scene {
     L.image('overlays', A + 'world/placeholder/world_ph__overlay_atlas.png');
     L.image('props', A + 'world/placeholder/world_ph__props_atlas.png');
     L.spritesheet('tamer', A + TAMER_SHEET, { frameWidth: 96, frameHeight: 144 });   // redrawn Tamer for everyone; ?tamer=v4 loads the old sheet
-    for (const n of NPC) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
+    loadPaintedNpcs(L, A);   // painted Trail Scout replaces npc_scout (front/side/back)
+    for (const n of NPC) if (!PAINTED_NPC['npc_' + n]) L.image('npc_' + n, A + `world/placeholder/world_ph__npc_${n}.png`);
     for (const k of ['cave_gate_closed', 'cave_gate_open', 'footbridge', 'eel_pool', 'glimmer_hollow']) L.image('lm_' + k, A + `world/placeholder/world_ph__${k}.png`);
     L.image('town_ground', A + 'world/town/baked/town_ground_region.webp');
     for (const t of TOWN) L.image('town_' + t, A + `world/town/town_tamer_center__${t}.png`);
