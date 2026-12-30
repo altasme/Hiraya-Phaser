@@ -1,8 +1,8 @@
 # Six eye colours (ENG; Director typed "Yes" via QA)
 
 Options (both bodies, `COUNTS.eyeColor` 4 -> 6): existing accounts keep options 1-4 exactly as before; 5 = amber (#B0681C) and 6 = grey (#6E7A86) are appended (ART round-1 tints).
-- Male: 1 brown, 2 blue, 3 green, 4 violet, 5 amber, 6 grey. Female: 1 dark green (its default), 2 blue, 3 green, 4 violet, 5 amber, 6 grey.
-- **Open question for QA/ART/Director:** the female has no brown. Her option 3 is a second, lighter green. Swapping option 3 to brown would change what existing female accounts with eye colour 3 look like, so I did NOT do it.
+- Male: 1 brown, 2 blue, 3 green, 4 violet, 5 amber, 6 grey. Female: 1 dark green (its default), 2 blue, 3 brown, 4 violet, 5 amber, 6 grey.
+- Female option 3 was a second, lighter green (#328246); QA/Director (brown, amber, green, blue, grey, violet) -> it is now brown (#653214). Existing female accounts with eye colour 3 therefore change from light green to brown (testers only).
 - The server stores the choice inside `outfit` (`..c5..`); no server change needed.
 
 Male iris: ART's patched layers (art/tamer-options-v1 @2a4af87, round2/layers_male_iris_fix) are used ONLY for the iris pixels (~30 per frame: rest -> neutral dark, eyes layer -> grey iris). Their patched rest layer also contains a redrawn hair/brow outline (2,200+ other pixels per frame), which is not approved, so it is NOT taken.
