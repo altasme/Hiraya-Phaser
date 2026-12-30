@@ -1,3 +1,4 @@
+import { PORTRAITS_REQUESTED } from '../ui/beastart';
 import Phaser from 'phaser';
 import { FONTS } from '../ui/tokens';
 import { UI_TEST } from '../ui/flag';
@@ -522,7 +523,7 @@ export class WorldScene extends Phaser.Scene {
     list.forEach((b, i) => {
       const x = 14 * k + r + i * (r * 2 + 8), col = ACCENT[b.element] ?? ACCENT.none, key = `${b.speciesId}_p`;
       const g = this.add.graphics(); g.fillStyle(0x12363c, 0.92).fillCircle(x, y, r).lineStyle(3, b.ready ? col : 0x6f8582, 1).strokeCircle(x, y, r); box.add(g);
-      if (!this.textures.exists(key) && hasArt(b.speciesId)) { if (!this.load.isLoading()) { this.load.image(key, portraitUrl(b.speciesId)); this.load.once('complete', () => { this.partySig = ''; this.layoutParty(); }); this.load.start(); } else this.time.delayedCall(500, () => { this.partySig = ''; this.layoutParty(); }); }   // QA: while another load is running the portrait was never requested again (green type icon stayed): retry
+      if (!this.textures.exists(key) && hasArt(b.speciesId)) { if (!this.load.isLoading() && !PORTRAITS_REQUESTED.has(b.speciesId)) { PORTRAITS_REQUESTED.add(b.speciesId); this.load.image(key, portraitUrl(b.speciesId)); this.load.once('complete', () => { this.partySig = ''; this.layoutParty(); }); this.load.start(); } else this.time.delayedCall(500, () => { this.partySig = ''; this.layoutParty(); }); }   // QA: while another load is running the portrait was never requested again (green type icon stayed): retry
       if (this.textures.exists(key)) { const im = this.add.image(x, y - 1, key); im.setScale((r * 1.5) / Math.max(im.width, im.height)); box.add(im); }
       else box.add(glyph(this, b.element, x, y - 1, r * 1.1, col));
       const w = r * 1.6, f = Phaser.Math.Clamp(b.hp / Math.max(1, b.maxHp), 0, 1);

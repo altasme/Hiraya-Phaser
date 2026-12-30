@@ -8,7 +8,7 @@ import { PALETTE, TEXT } from './tokens';
 import { services } from '../services';
 import { UI_TEST } from './flag';
 import { iconify, uiIcon } from './icons';
-import { bodyArt, glow, elementChip, statBar } from './beastart';
+import { bodyArt, glow, elementChip, statBar, PORTRAITS_REQUESTED } from './beastart';
 import { AUDIO_TEST, audioOn, battleResult, sfx, menuMusic, setVolumes, volumes } from '../audio/hooks';
 import { CREATOR_TEST, preloadLayers } from '../world/looktex';
 import { buildCreator } from './creator';
@@ -42,7 +42,6 @@ import { isTestData } from '../collection/anomaly';
 const stateText = (b: Beast): string => isTestData(b) ? 'TEST DATA - HP above maximum' : b.state === 'captured' ? "Captured - can't battle yet" : b.recovering ? 'Resting' : b.hp <= 0 ? 'Fainted' : b.hp < b.maxHp ? 'Damaged' : b.state === 'tamed' ? 'Ready' : b.state;
 const fail = (r: ApiResult<unknown>): string => { const t = errorText(r.code); return t === 'That did not work. Try again.' && r.message ? r.message : t; };
 
-const PORTRAITS_REQUESTED = new Set<string>();
 export class UIScene extends Phaser.Scene {
   private screenName: ScreenName = 'login';
   private root!: Phaser.GameObjects.Container;
@@ -75,7 +74,7 @@ export class UIScene extends Phaser.Scene {
 
   /** Species without approved artwork get a neutral grey silhouette with a "?" as their `<species>_p` portrait (no Beast design is implied). Drawn on a canvas: an SVG data URL renders as a black square in Phaser. */
   private makePlaceholderPortraits(): void {
-    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`, key = id + '_p'; if (this.textures.exists(key)) continue; const S = 256; const tex = this.textures.createCanvas(key, S, S)!; const g = tex.getContext();
+    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`, key = id + '_p'; if (this.textures.exists(key) || (hasArt(id) && PORTRAITS_REQUESTED.has(id))) continue; /* art species: its portrait is queued by a load (here or in the world scene), a canvas now would collide with it */ const S = 256; const tex = this.textures.createCanvas(key, S, S)!; const g = tex.getContext();
       const bg = g.createRadialGradient(S * 0.5, S * 0.4, 10, S * 0.5, S * 0.5, S * 0.7); bg.addColorStop(0, '#4a5560'); bg.addColorStop(1, '#1c2228'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
       g.fillStyle = '#6b7681'; g.strokeStyle = '#20262c'; g.lineWidth = 5; g.beginPath(); g.ellipse(S * 0.5, S * 0.74, S * 0.34, S * 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.ellipse(S * 0.5, S * 0.42, S * 0.2, S * 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#d5dbe0'; g.font = `700 ${Math.round(S * 0.26)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', S * 0.5, S * 0.43); tex.refresh(); }

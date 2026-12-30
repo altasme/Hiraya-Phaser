@@ -5,6 +5,8 @@ import { elementGlyph } from './icons';
 import { FONT, SANS } from './kit';
 
 /** The full-body battler, fitted into maxW x maxH and centred on (cx, cy) by its VISIBLE bounds (not the padded texture). Falls back to the head portrait if the battler texture is missing. */
+/** Species whose `<id>_p` portrait is already queued by some scene: the texture manager is shared, so a second scene loading the same key while the first load is in flight fails with "Texture key already in use" (intermittent journey page error). */
+export const PORTRAITS_REQUESTED = new Set<string>();
 export function bodyArt(scene: Phaser.Scene, species: string, cx: number, cy: number, maxW: number, maxH: number): Phaser.GameObjects.Image {
   const key = beastKey(species);
   if (!scene.textures.exists(key)) { const im = scene.add.image(cx, cy, species + '_p'); im.setScale(Math.min(maxW / im.width, maxH / im.height)); return im; }
