@@ -4,3 +4,6 @@ Method v2 (after QA fail on 0f8ec2f): the painted outputs register to the live h
 Checked at 8-9x per view; enclosed see-through pixels in the head zone: none (1-pixel isolated alpha regions elsewhere are between limbs).
 Files: male_topknot_test_sheet.png, frames/ (192x288 x2 idle frames), gen_raw/, gen_ref/, scripts/ (tk2.py extended frame + bun squash, tk3.py composite).
 Weak points: colour-keyed recolour, not a tintable grey layer; the face edge is a hard rectangle seam between painted and live pixels (front x74/118, side x89), only skin-on-skin so near invisible but not blended; side-view brow is the painted brow, front brows painted too (not the live ones); hair bottom on the side is a rounded cut; idle frame only (no walk/run, no head-bob alignment); not loaded in game; no colour variants; female not done.
+
+## v3 cleanups (QA on aa2886f, free)
+Front: cord wisp left of the knot removed; the knot is now one symmetric lump (right half mirrored over the left, light patch gone). Side: dotted ear/jaw outline pixels replaced by local skin colour, stray pixels above the collar under the nape hair removed, chin/collar seam softened with a small blur. Back unchanged. Script: scripts/tk4.py.
