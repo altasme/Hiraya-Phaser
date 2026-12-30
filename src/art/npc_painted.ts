@@ -1,9 +1,12 @@
-// Painted NPCs (Director approved the painted Trail Scout, art/npc-world-concepts-v1 c7e1a4d). 192x288 frames = the male Tamer's 96x144 frame at 2x, pivot (96,256): the same scale and feet line as the Tamer.
+// Painted NPCs (Director approved the painted Trail Scout c7e1a4d and the River Angler, Cave Prospector and Gate Warden 7cf14f7, art/npc-world-concepts-v1). 192x288 frames = the male Tamer's 96x144 frame at 2x, pivot (96,256): the same scale and feet line as the Tamer.
 // Standing pose only (front, side facing left, back); the right-facing view is the left one mirrored (the satchel swaps sides, a known limit). Other NPCs keep their placeholder art.
 import Phaser from 'phaser';
 
 export const PAINTED_NPC: Record<string, { base: string; pivot: [number, number]; size: [number, number] }> = {
   npc_scout: { base: 'world/npc/scout/scout_', pivot: [96, 256], size: [192, 288] },
+  npc_angler: { base: 'world/npc/angler/angler_', pivot: [96, 256], size: [192, 288] },
+  npc_prospector: { base: 'world/npc/prospector/prospector_', pivot: [96, 256], size: [192, 288] },
+  npc_warden: { base: 'world/npc/warden/warden_', pivot: [96, 256], size: [192, 288] },
 };
 export const paintedNpcId = (key: string): string | null => (PAINTED_NPC[key] ? key : null);
 const VIEWS = ['front', 'side', 'back'] as const;

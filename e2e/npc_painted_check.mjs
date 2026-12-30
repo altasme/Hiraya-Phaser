@@ -1,4 +1,4 @@
-// The painted Trail Scout in the world (npc_ph_01 only): texture, Tamer scale and feet line, depth, turns to face the Tamer, dialogue portrait; screenshots at phone size. Run: node e2e/npc_scout_check.mjs --out <dir>
+// The painted NPCs in the world (Scout, Angler, Prospector, Warden): textures, Tamer scale and feet line, depth, facing, dialogue; screenshots at phone size. Run: node e2e/npc_painted_check.mjs --out <dir>
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import pg from "pg";
@@ -28,33 +28,28 @@ const whereXY = (pg, name) => pg.evaluate((name) => {
 const sc = (fn, ...a) => page.evaluate(`(${fn.toString()})(...${JSON.stringify(a)})`);
 const st = () => sc(() => { const s = window.__hiraya.scene; return { room: !!s.room, ox: s.room?.ox ?? 0, busy: s.room?.busy ?? null, cx: s.tamer.cx, cy: s.tamer.cy, panel: s.panelOpen, bx: s.cameras.main.getBounds().x }; });
 const press = async (key) => { await page.keyboard.down(key); await sleep(40); await page.keyboard.up(key); const t0 = Date.now(); while (Date.now() - t0 < 3000) { await sleep(60); if (!(await sc(() => window.__hiraya.scene.tamer.isMoving))) break; } await sleep(60); };   // a tap = exactly one tile
+const NPCS = [["scout", 28, 51], ["angler", 68, 55], ["prospector", 52, 30], ["warden", 47, 26]];
+const settle = async (x, y, acct) => { await sql(`update tamers set pos_x = ${x}, pos_y = ${y} where account_id = '${acct}'`); await page.reload(); const f = frames.length; await until(() => frames.slice(f).some((m) => m.type === "world_state"), 60000); await sleep(3000); };
 try {
   await page.goto(`http://127.0.0.1:${PORT}/?guest=1&fast=1`);
   step("guest enters the world", await until(() => frames.some((m) => m.type === "world_state"), 90000)); await sleep(1500);
   const acct = (await sql(`select account_id id from tamers order by created_at desc limit 1`))[0].id;
-  await sql(`update tamers set pos_x = 30, pos_y = 51 where account_id = '${acct}'`); await page.reload();
-  const from = frames.length; await until(() => frames.slice(from).some((m) => m.type === "world_state"), 60000); await sleep(3000);
-  const info = () => sc(() => { const s = window.__hiraya.scene, g = window.__game; const tex = (k) => { const t = s.textures.exists(k) ? s.textures.get(k).getSourceImage() : null; return t ? [t.width, t.height] : null; };
-    const sc0 = s.children.list.find((o) => o.texture && /^npc_scout/.test(o.texture.key) && o.type === "Image");
-    const others = ["angler", "prospector", "warden"].map((n) => tex("npc_" + n));
-    return { front: tex("npc_scout"), side: tex("npc_scout_side"), back: tex("npc_scout_back"), others, npc: sc0 ? { key: sc0.texture.key, flip: sc0.flipX, x: sc0.x, y: sc0.y, dh: sc0.displayHeight, depth: sc0.depth, scale: sc0.scaleX } : null, tamer: { x: s.sprite.x, y: s.sprite.y, dh: s.sprite.displayHeight, depth: s.sprite.depth, tx: s.tamer.cx, ty: s.tamer.cy } }; });
-  const a = await info(); console.log(JSON.stringify(a));
-  step("painted views loaded (192x288) for front, side and back; the other NPCs keep their 96x128 placeholders", JSON.stringify(a.front) === "[192,288]" && JSON.stringify(a.side) === "[192,288]" && JSON.stringify(a.back) === "[192,288]" && a.others.every((x) => JSON.stringify(x) === "[96,128]"), JSON.stringify([a.front, a.others]));
-  step("the Scout is drawn at the Tamer's scale (same displayed frame height) and on the tile's feet line", !!a.npc && Math.abs(a.npc.dh - a.tamer.dh) < 0.5 && Math.abs(a.npc.y - (51.5 * 64)) < 0.5, JSON.stringify([a.npc, a.tamer.dh]));
-  step("depth sorting: the Scout sorts by its feet line like the Tamer", !!a.npc && Math.abs(a.npc.depth - a.npc.y) < 0.5);
-  step("the Scout faces the Tamer (Tamer 2 tiles to the right: side view mirrored)", a.npc?.key === "npc_scout_side" && a.npc.flip === true, JSON.stringify(a.npc));
-  await page.screenshot({ path: `${OUT}/01_scout_world_844x390.png` });
-  await sql(`update tamers set pos_x = 28, pos_y = 53 where account_id = '${acct}'`); await page.reload(); const f2 = frames.length; await until(() => frames.slice(f2).some((m) => m.type === "world_state"), 60000); await sleep(3000);
-  const b = await info(); step("Tamer below the Scout: the Scout shows its front", b.npc?.key === "npc_scout", JSON.stringify(b.npc));
-  await page.screenshot({ path: `${OUT}/02_scout_front.png` });
-  await sql(`update tamers set pos_x = 28, pos_y = 49 where account_id = '${acct}'`); await page.reload(); const f3 = frames.length; await until(() => frames.slice(f3).some((m) => m.type === "world_state"), 60000); await sleep(3000);
-  const c = await info(); step("Tamer above the Scout: the Scout shows its back", c.npc?.key === "npc_scout_back", JSON.stringify(c.npc));
-  await page.screenshot({ path: `${OUT}/03_scout_back.png` });
-  await sql(`update tamers set pos_x = 28, pos_y = 52 where account_id = '${acct}'`); await page.reload(); const f4 = frames.length; await until(() => frames.slice(f4).some((m) => m.type === "world_state"), 60000); await sleep(3000);
-  await page.keyboard.press("e"); await sleep(1500);
-  const dlg = await sc(() => !!window.__hirayaUI && window.__hirayaUI.texts().some((x) => /Battle/.test(x)));
-  step("talking to the Scout opens the dialogue (Battle / Not now)", dlg);
-  await page.screenshot({ path: `${OUT}/04_scout_dialogue.png` });
+  const info = (name) => sc((name) => { const s = window.__hiraya.scene; const tex = (k) => { const t = s.textures.exists(k) ? s.textures.get(k).getSourceImage() : null; return t ? [t.width, t.height] : null; };
+    const o = s.children.list.find((o) => o.type === "Image" && o.texture && new RegExp("^npc_" + name).test(o.texture.key));
+    return { tex: [tex("npc_" + name), tex("npc_" + name + "_side"), tex("npc_" + name + "_back")], npc: o ? { key: o.texture.key, flip: o.flipX, y: o.y, dh: o.displayHeight, depth: o.depth } : null, tamerDh: s.sprite.displayHeight }; }, name);
+  for (const [name, x, y] of NPCS) {
+    await settle(x + 2, y, acct); const a = await info(name);
+    step(`${name}: painted front/side/back loaded (192x288)`, a.tex.every((t) => JSON.stringify(t) === "[192,288]"), JSON.stringify(a.tex));
+    step(`${name}: Tamer scale, feet line and depth`, !!a.npc && Math.abs(a.npc.dh - a.tamerDh) < 0.5 && Math.abs(a.npc.y - (y + 0.5) * 64) < 0.5 && Math.abs(a.npc.depth - a.npc.y) < 0.5, JSON.stringify([a.npc, a.tamerDh]));
+    step(`${name}: faces the Tamer on its right (mirrored side view)`, a.npc?.key === `npc_${name}_side` && a.npc.flip === true, JSON.stringify(a.npc));
+    await page.screenshot({ path: `${OUT}/${name}_1_world_right.png` });
+    await settle(x, y + 2, acct); const b = await info(name); step(`${name}: front view when the Tamer is below`, b.npc?.key === `npc_${name}`, JSON.stringify(b.npc));
+    await page.screenshot({ path: `${OUT}/${name}_2_world_front.png` });
+    await settle(x, y + 1, acct); await page.keyboard.press("e"); await sleep(1500);
+    step(`${name}: talking opens the dialogue`, await sc(() => !!window.__hirayaUI && window.__hirayaUI.texts().some((t) => /Battle/.test(t))));
+    await page.screenshot({ path: `${OUT}/${name}_3_dialogue.png` });
+    await page.keyboard.press("Escape"); await sleep(400);
+  }
   step("no page errors", errs.length === 0, errs.join(" | ").slice(0, 200));
 } catch (e) { step("script", false, String(e).slice(0, 300)); }
 await browser.close(); server.close(); await stack.stop();

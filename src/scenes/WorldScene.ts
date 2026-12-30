@@ -586,7 +586,7 @@ export class WorldScene extends Phaser.Scene {
       if (k === 'tc') { this.marks.set(k, ring(TAMER_CENTER_ENTRANCE.x, TAMER_CENTER_ENTRANCE.y)); continue; }
       if (k.startsWith('poi:')) { const p = ctl.pois.find(o => 'poi:' + o.id === k)!; const lm = p.id === 'poi_ph_01' ? this.art.landmarks.find((l: { id: string }) => l.id === 'eel_pool') : undefined; this.marks.set(k, ring(p.x, p.y, lm)); continue; }
       const n = ctl.npcs.find(o => 'npc:' + o.id === k)!;
-      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95 - (n.id === 'npc_ph_01' ? 16 : 0), '!', { fontFamily: FONTS.display, fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
+      const t = this.add.text(n.x * T + T / 2, n.y * T - T * 0.95 - (PAINTED_NPC['npc_' + ({ npc_ph_01: 'scout', npc_ph_02: 'angler', npc_ph_03: 'prospector', npc_ph_04: 'warden' } as Record<string, string>)[n.id]] ? 16 : 0), '!', { fontFamily: FONTS.display, fontSize: '40px', fontStyle: 'bold', color: '#ffe08a', stroke: '#3a2406', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(n.y * T + T);
       this.tweens.add({ targets: t, y: t.y - 9, duration: 640, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.set(k, t); this.markers.push(t);
     }
