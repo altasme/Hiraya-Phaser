@@ -23,7 +23,7 @@ const whereOn = (pg2, name) => pg2.evaluate((name) => { const g = window.__game;
   const find = (list) => { for (const o of list) { if (o.name === name && o.active && o.visible) return o; if (o.list) { const r = find(o.list); if (r) return r; } } return null; };
   for (const sc of g.scene.getScenes(true)) { const o = find(sc.children.list); if (!o) continue; const m = o.getWorldTransformMatrix(); return { x: m.tx, y: m.ty, w: o.width, h: o.height, hit: !!(o.list && o.list.some((c) => c.input && c.input.enabled)) }; }
   return null; }, name);
-const OPTS = { gender: [0, 2], skin: [1, 6], hairColor: [1, 6], eyeColor: [1, 4], top: [1, 3], pants: [1, 3], shoes: [1, 3] };   // first value, count (swatch / segmented choices replaced the < > rows)
+const OPTS = { gender: [0, 2], skin: [1, 6], hairColor: [1, 6], eyeColor: [1, 6], top: [1, 3], pants: [1, 3], shoes: [1, 3] };   // first value, count (swatch / segmented choices replaced the < > rows)
 const tapName = async (name0) => { let name = name0; const m = /^(next|prev)-(\w+)$/.exec(name0); if (m && OPTS[m[2]]) { const [first, count] = OPTS[m[2]]; const cur = m[2] === "gender" ? ((await cre()).look.gender === "female" ? 1 : 0) : (await cre()).look[m[2]]; const nx = first + ((cur - first + (m[1] === "next" ? 1 : -1) + count) % count); name = `opt-${m[2]}-${nx}`; } const p = await whereOn(page, name); if (!p) throw new Error("no such object: " + name); await page.touchscreen.tap(p.x, p.y); await sleep(160); };
 const cre = () => page.evaluate(() => ({ look: window.__hirayaCreator.look(), tex: window.__hirayaCreator.texture(), frame: window.__hirayaCreator.frame() }));
 const texts = () => page.evaluate(() => window.__hirayaUI.texts());

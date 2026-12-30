@@ -6,7 +6,7 @@ export type Gender = 'male' | 'female';
 export interface Look { gender: Gender; skin: number; hairStyle: number; hairColor: number; eyeStyle: number; eyeColor: number; facialHair: number; top: number; pants: number; shoes: number }
 export interface ServerAppearance { body_type: string; skin_tone: string; hair_style: string; hair_color: string; outfit: string }
 /** Option counts (TAMER_PLAN section 3, PROPOSED/approved by the Director). facialHair counts the "none" choice as 0 and is male only. */
-export const COUNTS = { skin: 6, hairStyle: 4, hairColor: 6, eyeStyle: 3, eyeColor: 4, facialHair: 3, top: 3, pants: 3, shoes: 3 } as const;
+export const COUNTS = { skin: 6, hairStyle: 4, hairColor: 6, eyeStyle: 3, eyeColor: 6, facialHair: 3, top: 3, pants: 3, shoes: 3 } as const;
 /** Hair styles that are DRAWN (ART): the male has the classic cut (1) and the side-swept cut (2, the default for a new male Tamer); the female has one. COUNTS.hairStyle stays the server-side range. */
 export const HAIR_STYLES: Record<Gender, number> = { male: 2, female: 1 };
 export const START_HAIR: Record<Gender, number> = { male: 2, female: 1 };

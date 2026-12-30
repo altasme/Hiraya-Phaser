@@ -9,10 +9,10 @@ function* allLooks(): Generator<Look> {
       yield { gender, skin: s, hairStyle: hs, hairColor: hc, eyeStyle: es, eyeColor: ec, facialHair: f, top: 1 + ((s + hs) % 3), pants: 1 + ((hc + es) % 3), shoes: 1 + ((ec + f) % 3) };
 }
 describe("tamer appearance", () => {
-  it("the option counts are the approved ones (TAMER_PLAN section 3)", () => { expect(COUNTS).toEqual({ skin: 6, hairStyle: 4, hairColor: 6, eyeStyle: 3, eyeColor: 4, facialHair: 3, top: 3, pants: 3, shoes: 3 }); });
+  it("the option counts are the approved ones (TAMER_PLAN section 3)", () => { expect(COUNTS).toEqual({ skin: 6, hairStyle: 4, hairColor: 6, eyeStyle: 3, eyeColor: 6, facialHair: 3, top: 3, pants: 3, shoes: 3 }); });
   it("every look round-trips through the five server fields and every id passes the server's id rule", () => {
     let n = 0; for (const l of allLooks()) { const a = toServer(l); expect(Object.keys(a).sort()).toEqual(["body_type", "hair_color", "hair_style", "outfit", "skin_tone"]); for (const v of Object.values(a)) expect(ID.test(v)).toBe(true); expect(fromServer(a)).toEqual(l); n++; }
-    expect(n).toBe(6 * 4 * 6 * 3 * 4 * (4 + 1));   // 8640: men have 4 facial-hair choices (none + 3), women 1
+    expect(n).toBe(6 * 4 * 6 * 3 * 6 * (4 + 1));   // 12960: men have 4 facial-hair choices (none + 3), women 1
   });
   it("existing accounts (old five-field values) load as the defaults, never an error", () => {
     expect(fromServer({ body_type: "body_ph_01", skin_tone: "skin_ph_01", hair_style: "hair_ph_01", hair_color: "color_ph_01", outfit: "outfit_ph_01" })).toEqual(DEFAULT_LOOK);
@@ -25,7 +25,7 @@ describe("tamer appearance", () => {
     for (const l of allLooks()) { expect(sanitize(l)).toEqual(l); break; }
   });
   it("the packed outfit string stays short (server limit 40) and distinct looks give distinct keys", () => {
-    expect(toServer(sanitize({ gender: "male", facialHair: 3, top: 3, pants: 3, shoes: 3, eyeStyle: 3, eyeColor: 4 })).outfit.length).toBeLessThanOrEqual(40);
+    expect(toServer(sanitize({ gender: "male", facialHair: 3, top: 3, pants: 3, shoes: 3, eyeStyle: 3, eyeColor: 6 })).outfit.length).toBeLessThanOrEqual(40);
     const keys = new Set<string>(); let n = 0; for (const l of allLooks()) { keys.add(lookKey(l)); n++; } expect(keys.size).toBe(n);
   });
   it("randomLook is always valid for both genders and covers every option over many draws", () => {

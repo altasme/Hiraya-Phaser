@@ -24,10 +24,15 @@ describe("tamer layer compositor (ENG package)", () => {
   it("option counts are the approved ones and option 1 is the body's own colour", () => {
     for (const [g, m] of [["male", M.man], ["female", F.man]] as const) {
       const n = (s: Slot): number => optionColours(m, s).length;
-      expect([n("skin"), n("hair"), n("eyes"), n("top"), n("pants"), n("shoes")], g).toEqual([6, 6, 4, 3, 3, 3]);
+      expect([n("skin"), n("hair"), n("eyes"), n("top"), n("pants"), n("shoes")], g).toEqual([6, 6, 6, 3, 3, 3]);
       for (const s of SLOTS) expect(optionColours(m, s)[0], g + s).toEqual(hexRgb(m.layers.find((l) => l.slot === s)!.default_tint));
     }
     expect(colourOf(M.man, "skin", 99)).toEqual(hexRgb("#E29E6F")); expect(coloursOf(F.man, lookOf({ gender: "female", skin: 2 })).skin).not.toEqual(coloursOf(F.man, lookOf({ gender: "female" })).skin);
+  });
+  it("eye colours: existing accounts' options 1-4 keep their colours, 5 = amber and 6 = grey are appended (Director: six eye colours)", () => {
+    const hx = (c: readonly number[]): string => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+    expect(optionColours(M.man, "eyes").map(hx)).toEqual(["#653214", "#285AAA", "#328246", "#6E46A0", "#B0681C", "#6E7A86"]);   // brown, blue, green, violet (as before) + amber, grey
+    expect(optionColours(F.man, "eyes").map(hx)).toEqual(["#374F23", "#285AAA", "#328246", "#6E46A0", "#B0681C", "#6E7A86"]);   // the female default (dark green) stays option 1
   });
   it("alpha comes only from rest for both bodies and any colours", () => {
     for (const [m, g] of [[M, "male"], [F, "female"]] as const) { const o = composeSheet(m.set, m.man, lookOf({ gender: g, skin: 6, hairColor: 5, eyeColor: 2, top: 2, pants: 3, shoes: 2 })); for (let i = 3; i < o.length; i += 4) if (o[i] !== m.set.rest[i]) throw new Error(g + " alpha differs at " + i); }

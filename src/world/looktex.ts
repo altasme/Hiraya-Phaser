@@ -13,7 +13,7 @@ export type Scale = 1 | 2;
 const ROOT = (import.meta.env.BASE_URL ?? '/') + 'assets/world/placeholder/';
 const BASE = ROOT + 'tamer_layers/', BASE_RUN = ROOT + 'tamer_layers_run/';   // run v2 (ART be3edcd): the same layers with the 8 run frames in columns 6-13; columns 0-5, 14 and 15 are identical to the walk sheet
 /** Cache version of the layer files: bump it whenever ART's layers change under the same file names (female fix, ART art/tamer-female-fix-v1 49f4ee0). */
-const LAYERS_V = 'fem49f4ee0';
+const LAYERS_V = 'eyes6a4af87';
 /** `alt`: the male side-swept hair (hair style 2, ART 135b810): its own rest, hair and skin layers; every other layer is shared with style 1. */
 interface Loaded { man: Manifest; set: LayerSet; alt?: { rest: Uint8Array; hair: Uint8Array; skin: Uint8Array } }
 const loaded = new Map<string, Loaded>(), loading = new Map<string, Promise<void>>();

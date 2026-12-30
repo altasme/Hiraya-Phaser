@@ -16,7 +16,7 @@ const dist = (a: RGB, b: RGB): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
 const layerOf = (man: Manifest, slot: Slot): ManifestLayer => { const l = man.layers.find((x) => x.slot === slot); if (!l) throw new Error(`manifest has no ${slot} layer`); return l; };
 
 /** The colours of a slot, option n (1-based) = entry n-1. Option 1 is always the body's own current colour (the manifest's default_tint), so the default look and every existing account keep today's colours;
- *  the rest are ART's palette with the entry nearest to the default dropped, so the option counts stay the approved ones (skin 6, hair 6, eyes 4, top/pants/shoes 3). */
+ *  the rest are ART's palette with the entry nearest to the default dropped, so the option counts stay the approved ones (skin 6, hair 6, eyes 6, top/pants/shoes 3). */
 export function optionColours(man: Manifest, slot: Slot): RGB[] {
   const l = layerOf(man, slot), def = hexRgb(l.default_tint), pal = (man.palettes[l.palette] ?? []).map(hexRgb);
   let drop = 0; pal.forEach((c, i) => { if (dist(c, def) < dist(pal[drop]!, def)) drop = i; });
