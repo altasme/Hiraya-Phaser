@@ -9,3 +9,9 @@ Files: scout_painted_sheet.png (Tamer vs Scout front/side/back), frames/ (192x28
 - The mock backdrop is the live phone capture from recovery/vs1-integrated; I do not know whether newer town art exists on a later branch. The '!' marker was removed by the inpaint.
 - Hat is a little taller/narrower than the script draft; satchel buckle and map tube are generated pixels (not hand-checked at game scale); the map tube and neckerchief tail follow DES brief v2.
 - Not tested in the game or browser; nothing wired in; the other three NPCs are not started. Needs Director approval before any use.
+
+
+## Cleanup v3 (free, 0 credits, QA note on 6f3864c)
+- Hair in side and back frames is now the Tamer's own hair layer (locks, brown-black outline), not a straight mask: side hair follows the sloped brim edge; back nape is a rounded curve with outline over the scarf, old flat outline row removed.
+- Front: strap and scarf are taken from the painted layer only where they are strap/scarf pixels, so the tunic left of the strap is the base tunic (lighter/darker wedge removed).
+- Checked on the exported frames at 8-10x nearest, plus a 2.2x contrast boost on the front tunic. Weak points: back-view hair strands are script-drawn lines; ear edges slightly pale; not tested in game.
