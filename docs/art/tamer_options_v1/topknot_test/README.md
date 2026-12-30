@@ -7,3 +7,6 @@ Weak points: colour-keyed recolour, not a tintable grey layer; the face edge is 
 
 ## v3 cleanups (QA on aa2886f, free)
 Front: cord wisp left of the knot removed; the knot is now one symmetric lump (right half mirrored over the left, light patch gone). Side: dotted ear/jaw outline pixels replaced by local skin colour, stray pixels above the collar under the nape hair removed, chin/collar seam softened with a small blur. Back unchanged. Script: scripts/tk4.py.
+
+## v4 side view (QA on 6a4eaff, free)
+Side view rebuilt: the LIVE head (ear with full lower outline, jaw, nape, collar) is kept pixel-for-pixel; only the hair above and in front of the ear is replaced with the painted top-knot hair. Enclosed see-through holes in the head zone filled, flat knot-top stub rounded, stray ticks removed (head zone only). Body below y=80 is identical to live (0 pixel diffs). Front/back unchanged from v3. Scripts: scripts/tk5.py, scripts/tk5_post.py.
