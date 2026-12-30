@@ -11,7 +11,7 @@
  "strings": [
   {
    "key": "npc.npc_ph_01.name",
-   "text": "PH_Trail Scout",
+   "text": "Scout Jake",
    "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
    "trigger": "NPC in range / dialogue open",
    "status": "DERIVED",
@@ -67,7 +67,7 @@
   },
   {
    "key": "npc.npc_ph_02.name",
-   "text": "PH_River Angler",
+   "text": "Fisher Angus",
    "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
    "trigger": "NPC in range / dialogue open",
    "status": "DERIVED",
@@ -123,7 +123,7 @@
   },
   {
    "key": "npc.npc_ph_03.name",
-   "text": "PH_Cave Prospector",
+   "text": "Old Miner Mario",
    "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
    "trigger": "NPC in range / dialogue open",
    "status": "DERIVED",
@@ -179,7 +179,7 @@
   },
   {
    "key": "npc.npc_ph_04.name",
-   "text": "PH_Gate Warden",
+   "text": "Gatekeeper Harald",
    "surface": "world: name above the NPC on interaction; dialogue name box; pre-battle confirmation header",
    "trigger": "NPC in range / dialogue open",
    "status": "DERIVED",
@@ -605,7 +605,7 @@
   },
   {
    "key": "ui.objective.scout",
-   "text": "The Trail Scout watches the road on the west side of town. Show you can handle a real Tamer.",
+   "text": "Scout Jake watches the road on the west side of town. Show you can handle a real Tamer.",
    "surface": "one-line objective strip in the world view (PT-01)",
    "trigger": "Scout not defeated",
    "status": "PROPOSED",
@@ -629,7 +629,7 @@
   },
   {
    "key": "ui.objective.warden",
-   "text": "Challenge the Gate Warden on the cave road, north of town. Beasts around Level 7 do best.",
+   "text": "Challenge Gatekeeper Harald on the cave road, north of town. Beasts around Level 7 do best.",
    "surface": "one-line objective strip in the world view (PT-01)",
    "trigger": "Warden not defeated",
    "status": "PROPOSED",

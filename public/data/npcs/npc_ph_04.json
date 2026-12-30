@@ -1,6 +1,6 @@
 {
   "id": "npc_ph_04",
-  "name": "PH_Gate Warden",
+  "name": "Gatekeeper Harald",
   "comment": "Transcribed by ENG (ENG-014) from documentation/design/world/vs1_region.md; DES owns the content. Position is an ENG PLACEHOLDER on the placeholder map (KI-ENG-021). BC reward amounts are TBD and not part of this file yet. In front of the Cave Gate; interact only; once per account; defeating the Warden opens the gate (5.4).",
   "region": "region_ph_01",
   "pos": [

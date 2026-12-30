@@ -45,8 +45,11 @@ try {
     await page.screenshot({ path: `${OUT}/${name}_1_world_right.png` });
     await settle(x, y + 2, acct); const b = await info(name); step(`${name}: front view when the Tamer is below`, b.npc?.key === `npc_${name}`, JSON.stringify(b.npc));
     await page.screenshot({ path: `${OUT}/${name}_2_world_front.png` });
-    await settle(x, y + 1, acct); await page.keyboard.press("e"); await sleep(1500);
-    step(`${name}: talking opens the dialogue`, await sc(() => !!window.__hirayaUI && window.__hirayaUI.texts().some((t) => /Battle/.test(t))));
+    await settle(x, y + 1, acct); const isOpen = () => sc(() => !!window.__hirayaUI && window.__hirayaUI.texts().some((t) => /Battle/.test(t)));
+    let opened = false; for (let i = 0; i < 4 && !opened; i++) { await page.keyboard.press("e"); opened = await until(isOpen, 3000); }   // the key press can land while the world is still settling after the reload
+    step(`${name}: talking opens the dialogue`, opened);
+    const bb = await sc((name) => { const g = window.__game; const find = (l, out = []) => { for (const o of l) { if (o.type === "Image" && o.texture && o.texture.key === "npc_" + name && o.visible && o.scaleX > 0.55) out.push(o); if (o.list) find(o.list, out); } return out; }; for (const s of g.scene.getScenes(true)) { const im = find(s.children.list)[0]; if (im) { const b = im.getBounds(); return { top: b.top, bottom: b.bottom, h: g.scale.height }; } } return null; }, name);
+    console.log(name, "portrait bounds", JSON.stringify(bb)); step(`${name}: dialogue portrait is fully on screen (nothing cut at the bottom)`, !!bb && bb.bottom <= bb.h - 2 && bb.top >= 0, JSON.stringify(bb));
     await page.screenshot({ path: `${OUT}/${name}_3_dialogue.png` });
     await page.keyboard.press("Escape"); await sleep(400);
   }

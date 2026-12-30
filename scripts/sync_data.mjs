@@ -12,6 +12,10 @@ for (const f of readdirSync(join(out, "cards"))) { if (!f.endsWith(".json")) con
 mkdirSync(join(out, "text"), { recursive: true });
 cpSync(join(src, "documentation/design/text/prototype_strings_v1.json"), join(out, "text/prototype_strings_v1.json"));
 cpSync(join(src, "client/src/data/display_names.json"), join(out, "text/display_names.json"));
+// Director 2026-12-30: player-facing NPC names (ids stay; the "PH_" prefix is gone for these four). Applied here so the client copy matches the sync (CI) and the backend repo can adopt the same text later.
+const NPC_NAMES = [["PH_Trail Scout", "Scout Jake"], ["PH_River Angler", "Fisher Angus"], ["PH_Cave Prospector", "Old Miner Mario"], ["PH_Gate Warden", "Gatekeeper Harald"], ["The Trail Scout watches", "Scout Jake watches"], ["Challenge the Gate Warden", "Challenge Gatekeeper Harald"]];
+const rename = (p) => { let s = readFileSync(p, "utf8"); for (const [a, b] of NPC_NAMES) s = s.split(a).join(b); writeFileSync(p, s); };
+for (const f of ["text/prototype_strings_v1.json", "text/display_names.json", "npcs/npc_ph_01.json", "npcs/npc_ph_02.json", "npcs/npc_ph_03.json", "npcs/npc_ph_04.json"]) rename(join(out, f));
 const index = {};
 for (const d of readdirSync(out)) index[d] = readdirSync(join(out, d)).filter((f) => f.endsWith(".json")).sort();
 writeFileSync(join(out, "index.json"), JSON.stringify({ source_commit: execSync("git rev-parse HEAD", { cwd: src }).toString().trim(), files: index }, null, 1));

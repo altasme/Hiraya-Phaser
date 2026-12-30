@@ -1,6 +1,6 @@
 {
   "id": "npc_ph_02",
-  "name": "PH_River Angler",
+  "name": "Fisher Angus",
   "comment": "Transcribed by ENG (ENG-014) from documentation/design/world/vs1_region.md; DES owns the content. Position is an ENG PLACEHOLDER on the placeholder map (KI-ENG-021). BC reward amounts are TBD and not part of this file yet. On the footbridge; interact only (5.2).",
   "region": "region_ph_01",
   "pos": [
