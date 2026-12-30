@@ -42,6 +42,7 @@ import { isTestData } from '../collection/anomaly';
 const stateText = (b: Beast): string => isTestData(b) ? 'TEST DATA - HP above maximum' : b.state === 'captured' ? "Captured - can't battle yet" : b.recovering ? 'Resting' : b.hp <= 0 ? 'Fainted' : b.hp < b.maxHp ? 'Damaged' : b.state === 'tamed' ? 'Ready' : b.state;
 const fail = (r: ApiResult<unknown>): string => { const t = errorText(r.code); return t === 'That did not work. Try again.' && r.message ? r.message : t; };
 
+const PORTRAITS_REQUESTED = new Set<string>();
 export class UIScene extends Phaser.Scene {
   private screenName: ScreenName = 'login';
   private root!: Phaser.GameObjects.Container;
@@ -66,7 +67,7 @@ export class UIScene extends Phaser.Scene {
   init(d: Init): void { this.init0 = d; this.screenName = d.screen ?? 'login'; this.overlay = d.overlay ?? false; this.selected = d.beastId ?? ''; this.statusMsg = ''; this.fm = undefined; }
 
   preload(): void {
-    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (hasArt(id) && !this.textures.exists(id + '_p')) this.load.image(id + '_p', portraitUrl(id)); }
+    for (let i = 1; i <= 8; i++) { const id = `beast_ph_0${i}`; if (hasArt(id) && !this.textures.exists(id + '_p') && !PORTRAITS_REQUESTED.has(id)) { PORTRAITS_REQUESTED.add(id); this.load.image(id + '_p', portraitUrl(id)); } }   // a restarted UI scene must not queue a portrait whose first load is still in flight ("Texture key already in use")
     if (!this.textures.exists('beast_ph_01_b')) loadBeasts(this); else if (!this.cache.json.exists('beast_bbox')) this.load.json('beast_bbox', `assets/${BEAST_SET}/bbox.json`);   // full-body battler art for the menu screens (the battle loads the same files)
     if (!this.textures.exists('logo')) this.load.image('logo', 'assets/brand/hiraya__logo_cutout_v1.png');
     if (!this.textures.exists('bg_forest')) this.load.image('bg_forest', 'assets/environments/battle_bg__hab_forest_v0.png');
