@@ -93,12 +93,19 @@ def compose(view,painted_path):
             for x in range(192): hm[ylim[x]:,x]=False; core[ylim[x]:,x]=False
         px=hb[...,:3].astype(np.float32); mean=px[core].mean(axis=0)
         st=np.clip(mean+(px-mean)*1.7+4,0,255); hb2=hb.copy(); hb2[...,:3]=np.where(core[...,None],st,px).astype(np.uint8)
+        if view=='back':
+            hd=np.array(cell(base({}),row).convert('RGBA')).astype(np.float32)
+            lum=hd[...,:3]@np.array([.3,.59,.11],np.float32)
+            dk=np.array([16,12,15],np.float32); lt=np.array([84,68,66],np.float32)
+            lo2,hi2=np.percentile(lum[core],[3,97]); L=np.clip((lum-lo2)/(hi2-lo2+1e-3),0,1)[...,None]
+            cr=(dk+(lt-dk)*L**1.9)
+            hb2[...,:3]=np.where(hm[...,None],cr,hb2[...,:3]).astype(np.uint8)
         out[hm]=hb2[hm]
         from PIL import ImageDraw
         lay=Image.new('RGBA',(192*4,288*4),(0,0,0,0)); d=ImageDraw.Draw(lay)
         ARC={'back':[[(78,54),(80,62),(86,70),(92,75)],[(112,54),(110,62),(104,70),(98,75)],[(95,53),(95,62),(95,73)],[(86,54),(88,62),(91,69)],[(104,54),(102,62),(99,69)]],
              'side':[[(112,54),(118,62),(116,70)],[(104,52),(110,60),(108,66)],[(96,52),(100,58),(100,63)]]}[view]
-        for arc in ARC:
+        for arc in (ARC if view=='side' else []):
             d.line([(x*4+2,y*4+2) for x,y in arc],fill=(30,22,24,255),width=4,joint='curve')
             d.line([(x*4+6,y*4+2) for x,y in arc],fill=(96,80,76,255),width=2,joint='curve')
         lay=lay.resize((192,288),Image.BOX); la=np.array(lay).astype(np.float32); al=(la[...,3:4]/255)*0.85*core[...,None]

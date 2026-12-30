@@ -15,3 +15,6 @@ Files: scout_painted_sheet.png (Tamer vs Scout front/side/back), frames/ (192x28
 - Hair in side and back frames is now the Tamer's own hair layer (locks, brown-black outline), not a straight mask: side hair follows the sloped brim edge; back nape is a rounded curve with outline over the scarf, old flat outline row removed.
 - Front: strap and scarf are taken from the painted layer only where they are strap/scarf pixels, so the tunic left of the strap is the base tunic (lighter/darker wedge removed).
 - Checked on the exported frames at 8-10x nearest, plus a 2.2x contrast boost on the front tunic. Weak points: back-view hair strands are script-drawn lines; ear edges slightly pale; not tested in game.
+
+## Cleanup v4 (free, 0 credits, QA note on a7846c0)
+- Back-view hair strands removed. Back hair is now the Tamer back-hair layer itself (its painted locks and highlights), remapped by luminance to a dark ramp. Side view unchanged.
