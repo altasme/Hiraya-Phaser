@@ -10,3 +10,6 @@ Front: cord wisp left of the knot removed; the knot is now one symmetric lump (r
 
 ## v4 side view (QA on 6a4eaff, free)
 Side view rebuilt: the LIVE head (ear with full lower outline, jaw, nape, collar) is kept pixel-for-pixel; only the hair above and in front of the ear is replaced with the painted top-knot hair. Enclosed see-through holes in the head zone filled, flat knot-top stub rounded, stray ticks removed (head zone only). Body below y=80 is identical to live (0 pixel diffs). Front/back unchanged from v3. Scripts: scripts/tk5.py, scripts/tk5_post.py.
+
+## v5 side view (QA on 8ae4ef7, free, no repaint needed)
+Second ghost ear outline above the real ear replaced with hair; fringe lower-left corner rebuilt as a curve down to the brow (flat square block and skin gap above the brow removed); speckles in the fringe cleaned. Live ear/jaw/nape untouched. Script: scripts/tk6.py. No credits used (3 of 6 spent, 3 unused).
