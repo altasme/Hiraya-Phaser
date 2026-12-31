@@ -62,7 +62,7 @@ Head (hair top to chin) is about 32-33 px of a 121 px figure.
 1. **One skeleton.** Female = male torso, shoulders, arms, hands, collar and legs. No narrower waist or shoulders.
 2. **What may differ:** face details, hair, lashes, eye shape, the skirt (or shorts). Facial hair is male only.
 3. **Head size and seat are fixed.** Skull top, eye row, ear row, chin and nape match the template. Hair adds volume up and back only; it never pushes the head down or covers the collar.
-4. **Neck:** never a long bare neck, never none. Front: a short neck inside the V. Side: collar touches the jaw, no skin gap. Back: tabs and patch visible, no skin ring around the nape.
+4. **Neck:** no drawn neck in the front or back view (Director, 2026-12-27). Side: collar touches the jaw, no skin gap. No skin ring around the nape. For hairstyles follow `HAIRSTYLE_GUIDE.md`.
 5. **Face direction equals body direction.** Belt buckle, nose and toes point the same way; the ponytail and satchel trail behind.
 6. **Posture:** head balanced over the hips. No forward head, no hunched back.
 7. **Mouth and chin are always clear of the collar.**
