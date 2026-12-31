@@ -4,7 +4,7 @@ from tk13 import gen_head, sh, ROW
 H,W=288,192; Y,X=np.mgrid[0:H,0:W]
 def hairlike(a): 
     lum=a[...,:3].astype(int).mean(2); return (a[...,3]>0)&(lum<140)&(a[...,0].astype(int)-a[...,2].astype(int)>8)
-KEEP={'front':(X>=74)&(X<=118)&(Y>=50),
+KEEP={'front':((X>=74)&(X<=118)&(Y>=50))|((X>=95)&(X<=118)&(Y>=43)),
       'side':((X<=90)&(Y>=52))|((X>=91)&(X<=108)&(Y>=64)&(Y<=84)),
       'back':np.zeros((H,W),bool)}
 ZB={'front':80,'side':90,'back':80}

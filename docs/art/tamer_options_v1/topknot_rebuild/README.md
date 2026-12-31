@@ -5,3 +5,7 @@ Gates (idle only): reads as a new style; strand detail matches live; same haircu
 Pixel diff vs live OUTSIDE hair-coloured pixels: front 195, side 103, back 52 (hairline/edge pixels where the painted hair edge replaced live skin/outline; face interior boxes are 0).
 NOT done / weak: fringe edge has a few light-orange speckles at 8x (front lower-left, side brow); gate not run: 1x readability beyond a glance, tinting to 6 colours, walk/run frames, grey hair layer, skin layer under the new hairline, 4th direction (right = mirror of left not checked). Idle only, not in game.
 Files: male_topknot_rebuild_sheet.png, frames/ (192x288 idle x2), gen_raw/, gen_ref/, scripts/ (tk13 register+extract, tk14 composite).
+
+## Cleanup pass (QA on 2060be9, free, 0 credits)
+Despeckled light-orange pixels inside/along the hair edge (only pixels that differ from live, only where >=3 neighbours are dark hair; replaced by the median of the dark neighbours). Right front brow: protected box extended up to row 43 (x95-118) so the live brow is kept whole (the painted fringe had cut its top edge into stair steps). No enclosed holes in head zones. Scripts tk14 (composite) + tk15 (despeckle, run twice with the shipped thresholds).
+Still not done: tint test, walk/run, grey hair layer, skin layer under new hairline, mirror check for the right-facing frames, not in game.
