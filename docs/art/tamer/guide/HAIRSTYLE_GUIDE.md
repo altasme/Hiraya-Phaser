@@ -40,10 +40,11 @@ Break one and the style is rejected.
 | Live hair, front idle | x 64 to 127, rows 14 to 79 |
 | Live hair, back idle | x 66 to 127, rows 15 to 79 |
 | Live hair, side idle (faces left) | x 65 to 127, rows 20 to 87 |
+| Current outline top, front idle (cowlick tuft included) | row 11 to 12; side about row 18 |
 | Highest the current figure reaches in any walk frame | front 12, back 13, side 18 (run, 1x: front and back 6, side 9) |
 | **Highest any new hair pixel may go** | row 2 in the worst frame (1x: row 1) |
 
-So a new style can rise **about 10 px (at 192 x 288) above the current front hair**, about 5 px at 1x run frames. Tall buns, high ponytails and spikes do not fit: draw them low or small. Width: stay within about 4 px of the live hair each side.
+So a new style can rise **about 9 px (at 192 x 288) above the current front hair** (more in the side view, but all views must match), about 5 px at 1x run frames. Tall buns, high ponytails and spikes do not fit: draw them low or small. Width: stay within about 4 px of the live hair each side.
 
 Female: front hair x 56 to 129, rows 10 to 80; figure top reaches row 8 (front). Same ceiling applies, so there is even less room.
 
@@ -92,13 +93,15 @@ For **each** of: walk 1x (`tamer_layers`, 96 x 144), walk 2x (`_x2`, 192 x 288) 
 
 A recoloured picture that is not a grey layer cannot be tinted and is not a finished style.
 
+Untested risks (ART): the skin layer under a new hairline has no painted skin where the old hair was (take it from the bald head, or mark it not done); only rigid hair can follow the head bob, so styles whose hair must swing while walking are not possible this way.
+
 ## 7. Gates (all must pass before QA shows the Director)
 Look at every view at **8x beside the live side-swept**, then at 1x.
 
 - [ ] Reads as a new style at 1x, without labels
 - [ ] Strand detail and highlights match the live hair
 - [ ] Same haircut front, side and back
-- [ ] Face, ears, jaw, collar identical to live (pixel diff outside the hair area: zero)
+- [ ] Face, jaw and collar rows identical to live (zero pixel diff there). Around the ear and nape only the painted hair edge may differ; check it by eye
 - [ ] No neck front or back; no skin gap at the side collar
 - [ ] No background showing through; no straight cuts or stair steps
 - [ ] One ear outline, one brow outline, no specks
